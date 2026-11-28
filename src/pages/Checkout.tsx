@@ -50,6 +50,12 @@ export default function Checkout() {
   const [codEligible, setCodEligible] = useState(false)
   const [deliveryMethod, setDeliveryMethod] = useState<string | null>(null)
   const [feeCalculating, setFeeCalculating] = useState(false)
+
+  // Coupon (validated server-side; discount is never trusted from the browser)
+  const [couponCode, setCouponCode] = useState('')
+  const [couponApplied, setCouponApplied] = useState<{ code: string; discount: number } | null>(null)
+  const [couponError, setCouponError] = useState<string | null>(null)
+  const [couponLoading, setCouponLoading] = useState(false)
   const deliveryRequestId = useRef(0)
 
   const [formData, setFormData] = useState({
@@ -188,6 +194,22 @@ export default function Checkout() {
     return () => abortController.abort()
   }, [formData.county, formData.town, subtotal, getSupabase])
 
+  // Re-validate the applied coupon whenever the subtotal changes (e.g. quantity edits).
+  const appliedCouponCode = couponApplied?.code
+  useEffect(() => {
+    if (!appliedCouponCode) return
+    const supabase = getSupabase()
+    if (!supabase) return
+    let active = true
+    supabase.rpc('validate_coupon', { p_code: appliedCouponCode, p_subtotal: subtotal }).then(({ data }) => {
+      if (!active) return
+      const res = data as { valid?: boolean; code?: string; discount?: number } | null
+      if (res?.valid) setCouponApplied({ code: String(res.code), discount: Number(res.discount) || 0 })
+      else setCouponApplied(null)
+    })
+    return () => { active = false }
+  }, [appliedCouponCode, subtotal])
+
   useEffect(() => {
     if (!orderPlaced || selectedPaymentMode !== 'mpesa' || stkPaymentState !== 'pending') return
     const supabase = getSupabase()
@@ -236,7 +258,28 @@ export default function Checkout() {
 
   const hasSupplierItems = items.some((item) => item.availability === 'supplier')
   const shippingFee = deliveryFee
-  const totalAmount = subtotal + shippingFee
+  const couponDiscount = couponApplied?.discount ?? 0
+  const totalAmount = Math.max(0, subtotal - couponDiscount) + shippingFee
+
+  const applyCoupon = async () => {
+    const code = couponCode.trim().toUpperCase()
+    if (!code) { setCouponError('Enter a coupon code.'); return }
+    const supabase = getSupabase()
+    if (!supabase) { setCouponError('Coupons are temporarily unavailable.'); return }
+    setCouponLoading(true)
+    setCouponError(null)
+    const { data, error } = await supabase.rpc('validate_coupon', { p_code: code, p_subtotal: subtotal })
+    setCouponLoading(false)
+    if (error) { setCouponApplied(null); setCouponError('Coupons are temporarily unavailable. Please try again later.'); return }
+    const res = data as { valid?: boolean; code?: string; discount?: number; message?: string } | null
+    if (res?.valid) {
+      setCouponApplied({ code: String(res.code), discount: Number(res.discount) || 0 })
+      setCouponCode(String(res.code))
+    } else {
+      setCouponApplied(null)
+      setCouponError(res?.message || 'That coupon cannot be applied.')
+    }
+  }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -348,7 +391,7 @@ export default function Checkout() {
             county: formData.county,
             town: formData.town.trim(),
             delivery_instructions: formData.deliveryNotes.trim() || null,
-            coupon_code: null,
+            coupon_code: couponApplied?.code ?? null,
             payment_method: selectedPaymentMode === 'mpesa' ? 'mpesa_paybill' : 'cash_on_delivery',
             payment_reference: null,
             checkout_token: checkoutToken,
@@ -814,11 +857,54 @@ export default function Checkout() {
             ))}
           </div>
 
+          <div className="mt-4 border-t border-line pt-3">
+            <label className="text-xs font-bold text-muted">Coupon code</label>
+            {couponApplied ? (
+              <div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg border border-success/30 bg-success/5 px-3 py-2 text-xs">
+                <span className="font-bold text-success">
+                  {couponApplied.code} applied · -{formatKES(couponApplied.discount)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => { setCouponApplied(null); setCouponCode(''); setCouponError(null) }}
+                  className="text-muted hover:text-error"
+                  aria-label="Remove coupon"
+                >
+                  ×
+                </button>
+              </div>
+            ) : (
+              <div className="mt-1.5 flex gap-2">
+                <input
+                  value={couponCode}
+                  onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                  placeholder="Enter code"
+                  className="input h-9 flex-1 text-xs font-mono uppercase"
+                />
+                <button
+                  type="button"
+                  onClick={applyCoupon}
+                  disabled={couponLoading}
+                  className="btn btn-outline !h-9 px-3 text-xs font-bold disabled:opacity-50"
+                >
+                  {couponLoading ? '…' : 'Apply'}
+                </button>
+              </div>
+            )}
+            {couponError && <p className="mt-1 text-[11px] font-semibold text-error">{couponError}</p>}
+          </div>
+
           <div className="mt-4 space-y-2 text-xs">
             <div className="flex justify-between text-muted">
               <span>Items Subtotal:</span>
               <span className="font-bold text-ink">{formatKES(subtotal)}</span>
             </div>
+            {couponApplied && (
+              <div className="flex justify-between text-success">
+                <span>Discount ({couponApplied.code}):</span>
+                <span className="font-bold">-{formatKES(couponApplied.discount)}</span>
+              </div>
+            )}
             {deliverySupported && deliveryZone && (
               <div className="flex justify-between text-sm">
                 <span className="text-muted">Delivery ({deliveryZone}):</span>
