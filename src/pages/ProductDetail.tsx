@@ -540,6 +540,61 @@ export default function ProductDetail() {
           >
             <Heart className={`h-5 w-5 ${inWishlist ? 'fill-current text-error' : 'text-muted hover:text-ink'}`} />
           </button>
+
+          {/* Quantity and buy actions — directly under the image */}
+          <div className="mt-6 space-y-3 border-t border-line pt-5">
+            <div className="flex items-center gap-4">
+              <span className="text-xs font-bold text-muted">Quantity:</span>
+              <div className="flex items-center rounded-lg border border-line bg-white">
+                <button
+                  type="button"
+                  onClick={() => setQuantity((q) => clampQuantity(q - 1, maxStock))}
+                  disabled={quantity <= 1}
+                  className="grid h-9 w-9 place-items-center hover:bg-slate-100 disabled:opacity-40"
+                  aria-label="Decrease quantity"
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+                <span className="w-10 text-center font-bold text-ink">{quantity}</span>
+                <button
+                  type="button"
+                  onClick={() => setQuantity((q) => clampQuantity(q + 1, maxStock))}
+                  disabled={quantity >= maxStock}
+                  className="grid h-9 w-9 place-items-center hover:bg-slate-100 disabled:opacity-40"
+                  aria-label="Increase quantity"
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
+              <span className="text-[11px] text-muted">Max {Math.min(10, maxStock)} per order</span>
+            </div>
+
+            <div className="grid gap-3 pt-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={handleAddToCart}
+                disabled={!isAvailable}
+                className="btn btn-primary !h-12 w-full font-bold shadow-sm disabled:opacity-50"
+              >
+                <ShoppingCart className="h-4 w-4" /> Add to Cart
+              </button>
+
+              <button
+                type="button"
+                onClick={handleBuyNow}
+                disabled={!isAvailable}
+                className="btn btn-dark !h-12 w-full font-bold shadow-sm disabled:opacity-50"
+              >
+                Buy Now
+              </button>
+            </div>
+
+            {feedback && (
+              <div className="rounded-lg border border-primary/20 bg-blue-50 p-3 text-center text-xs font-bold text-primary animate-fade">
+                {feedback}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Right: Product Details & Actions */}
@@ -624,125 +679,7 @@ export default function ProductDetail() {
             )}
           </div>
 
-          {/* Quantity and Actions */}
-          <div className="mt-6 space-y-3 border-t border-line pt-5">
-            <div className="flex items-center gap-4">
-              <span className="text-xs font-bold text-muted">Quantity:</span>
-              <div className="flex items-center rounded-lg border border-line bg-white">
-                <button
-                  type="button"
-                  onClick={() => setQuantity((q) => clampQuantity(q - 1, maxStock))}
-                  disabled={quantity <= 1}
-                  className="grid h-9 w-9 place-items-center hover:bg-slate-100 disabled:opacity-40"
-                  aria-label="Decrease quantity"
-                >
-                  <Minus className="h-4 w-4" />
-                </button>
-                <span className="w-10 text-center font-bold text-ink">{quantity}</span>
-                <button
-                  type="button"
-                  onClick={() => setQuantity((q) => clampQuantity(q + 1, maxStock))}
-                  disabled={quantity >= maxStock}
-                  className="grid h-9 w-9 place-items-center hover:bg-slate-100 disabled:opacity-40"
-                  aria-label="Increase quantity"
-                >
-                  <Plus className="h-4 w-4" />
-                </button>
-              </div>
-              <span className="text-[11px] text-muted">Max {Math.min(10, maxStock)} per order</span>
-            </div>
-
-            <div className="grid gap-3 pt-2 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={handleAddToCart}
-                disabled={!isAvailable}
-                className="btn btn-primary !h-12 w-full font-bold shadow-sm disabled:opacity-50"
-              >
-                <ShoppingCart className="h-4 w-4" /> Add to Cart
-              </button>
-
-              <button
-                type="button"
-                onClick={handleBuyNow}
-                disabled={!isAvailable}
-                className="btn btn-dark !h-12 w-full font-bold shadow-sm disabled:opacity-50"
-              >
-                Buy Now
-              </button>
-            </div>
-
-            {feedback && (
-              <div className="rounded-lg border border-primary/20 bg-blue-50 p-3 text-center text-xs font-bold text-primary animate-fade">
-                {feedback}
-              </div>
-            )}
-
-            {waLink && (
-              <a
-                href={waLink}
-                target="_blank"
-                rel="noreferrer"
-                className="btn btn-outline !h-11 w-full gap-2 text-xs font-bold"
-              >
-                <Phone className="h-4 w-4 text-success" /> Inquire via WhatsApp
-              </a>
-            )}
-
-            {/* Enquire / request a call — logged so the team can follow up */}
-            <form onSubmit={handleSubmitEnquiry} className="mt-3 border rounded-xl p-3 space-y-2">
-              <h4 className="text-[10px] font-bold uppercase tracking-wider text-muted">Request a call or enquire</h4>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <input
-                  type="text"
-                  value={enqName}
-                  onChange={(e) => setEnqName(e.target.value)}
-                  placeholder="Your name"
-                  className="input text-xs"
-                  required
-                />
-                <input
-                  type="tel"
-                  value={enqPhone}
-                  onChange={(e) => setEnqPhone(e.target.value)}
-                  placeholder="Phone (WhatsApp)"
-                  className="input text-xs"
-                />
-              </div>
-              <textarea
-                value={enqMessage}
-                onChange={(e) => setEnqMessage(e.target.value)}
-                rows={2}
-                placeholder="What would you like to know about this product?"
-                className="input w-full text-xs"
-                required
-              />
-              {enqFeedback && (
-                <p className={`text-xs font-bold ${enqFeedback.startsWith('Your enquiry') ? 'text-tealdeep' : 'text-error'}`}>{enqFeedback}</p>
-              )}
-              <button
-                type="submit"
-                disabled={submittingEnq}
-                className="btn btn-primary !h-9 w-full text-xs font-bold shadow-xs disabled:opacity-50"
-              >
-                {submittingEnq ? 'Logging…' : 'Send Enquiry'}
-              </button>
-            </form>
-          </div>
-
-          {/* Guarantees */}
-          <div className="mt-8 grid grid-cols-2 gap-3 rounded-xl border border-line bg-white p-4 text-xs shadow-xs">
-            <div className="flex items-center gap-2">
-              <Truck className="h-4 w-4 text-primary shrink-0" />
-              <span>Delivery options shown at checkout</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-success shrink-0" />
-              <span>{product.warranty || 'See specifications for warranty details'}</span>
-            </div>
-          </div>
-
-          {/* Delivery & Returns panel (honest — no invented services) */}
+          {/* Delivery & Returns — beside the image (honest, server-calculated) */}
           <div className="mt-4 rounded-xl border border-line bg-white p-4 text-xs shadow-xs">
             <div className="flex items-center gap-2 font-bold text-ink">
               <Truck className="h-4 w-4 text-primary" /> Delivery &amp; Returns
@@ -815,6 +752,69 @@ export default function ProductDetail() {
               <Link to="/policies/returns" className="text-primary hover:underline">Returns &amp; refunds</Link>
               <Link to="/policies/warranty" className="text-primary hover:underline">Warranty</Link>
               <Link to="/help" className="text-primary hover:underline">Help centre</Link>
+            </div>
+          </div>
+
+          {waLink && (
+              <a
+                href={waLink}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-outline !h-11 w-full gap-2 text-xs font-bold"
+              >
+                <Phone className="h-4 w-4 text-success" /> Inquire via WhatsApp
+              </a>
+            )}
+
+            {/* Enquire / request a call — logged so the team can follow up */}
+            <form onSubmit={handleSubmitEnquiry} className="mt-3 border rounded-xl p-3 space-y-2">
+              <h4 className="text-[10px] font-bold uppercase tracking-wider text-muted">Request a call or enquire</h4>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <input
+                  type="text"
+                  value={enqName}
+                  onChange={(e) => setEnqName(e.target.value)}
+                  placeholder="Your name"
+                  className="input text-xs"
+                  required
+                />
+                <input
+                  type="tel"
+                  value={enqPhone}
+                  onChange={(e) => setEnqPhone(e.target.value)}
+                  placeholder="Phone (WhatsApp)"
+                  className="input text-xs"
+                />
+              </div>
+              <textarea
+                value={enqMessage}
+                onChange={(e) => setEnqMessage(e.target.value)}
+                rows={2}
+                placeholder="What would you like to know about this product?"
+                className="input w-full text-xs"
+                required
+              />
+              {enqFeedback && (
+                <p className={`text-xs font-bold ${enqFeedback.startsWith('Your enquiry') ? 'text-tealdeep' : 'text-error'}`}>{enqFeedback}</p>
+              )}
+              <button
+                type="submit"
+                disabled={submittingEnq}
+                className="btn btn-primary !h-9 w-full text-xs font-bold shadow-xs disabled:opacity-50"
+              >
+                {submittingEnq ? 'Logging…' : 'Send Enquiry'}
+              </button>
+            </form>
+
+          {/* Guarantees */}
+          <div className="mt-8 grid grid-cols-2 gap-3 rounded-xl border border-line bg-white p-4 text-xs shadow-xs">
+            <div className="flex items-center gap-2">
+              <Truck className="h-4 w-4 text-primary shrink-0" />
+              <span>Delivery options shown at checkout</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-success shrink-0" />
+              <span>{product.warranty || 'See specifications for warranty details'}</span>
             </div>
           </div>
 
