@@ -7,6 +7,7 @@ import { useCartStore } from '@/store/cartStore'
 import { useWishlistStore } from '@/store/wishlistStore'
 import { getSupabase } from '@/lib/supabase'
 import { formatKES, formatNairobi } from '@/lib/commerce'
+import { orderStatusLabel } from '@/lib/orderStatus'
 import { KENYA_COUNTIES } from '@/lib/kenyaCounties'
 import type { CatalogueProduct } from '@/lib/domain'
 import {
@@ -298,7 +299,7 @@ export default function Account() {
               </div>
               <div className="rounded-xl border border-line bg-card p-5 shadow-xs">
                 <h2 className="font-display text-base font-bold text-ink">Recent orders</h2>
-                {orders.length === 0 ? <p className="mt-2 text-xs text-muted">You haven’t placed an order yet.</p> : <div className="mt-3 space-y-2">{orders.slice(0, 4).map((o) => <Link key={o.id} to={`/order-tracking?number=${encodeURIComponent(orderNumber(o))}`} className="flex items-center justify-between rounded-lg border border-line px-3 py-2 text-xs hover:border-primary"><span className="font-mono font-bold text-ink">#{orderNumber(o)}</span><span className="text-muted">{formatNairobi(o.created_at)}</span><span className="font-bold text-primary">{formatKES(o.total)}</span></Link>)}</div>}
+                {orders.length === 0 ? <p className="mt-2 text-xs text-muted">You haven’t placed an order yet.</p> : <div className="mt-3 space-y-2">{orders.slice(0, 4).map((o) => <Link key={o.id} to={`/order-tracking?number=${encodeURIComponent(orderNumber(o))}&id=${o.id}`} className="flex items-center justify-between rounded-lg border border-line px-3 py-2 text-xs hover:border-primary"><span className="font-mono font-bold text-ink">#{orderNumber(o)}</span><span className="text-muted">{formatNairobi(o.created_at)}</span><span className="font-bold text-primary">{formatKES(o.total)}</span></Link>)}</div>}
               </div>
               <div className="rounded-xl border border-line bg-card p-5 shadow-xs">
                 <h2 className="font-display text-base font-bold text-ink">Recent notifications</h2>
@@ -337,13 +338,13 @@ export default function Account() {
                     <div key={o.id} className="rounded-xl border border-line bg-card p-5 shadow-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
                         <div><span className="font-mono text-xs font-bold text-ink">#{orderNumber(o)}</span><span className="ml-2 text-[11px] text-muted">{formatNairobi(o.created_at)}</span></div>
-                        <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-primary">{String(o.status).replace(/_/g, ' ')}</span>
+                        <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-extrabold text-primary">{orderStatusLabel(o.status)}</span>
                       </div>
                       <div className="mt-3 flex flex-wrap gap-2">
                         {(o.order_items || []).slice(0, 4).map((it: any) => { const p = productOf(it.product_id); return <img key={it.id} src={p?.image_url || PLACEHOLDER} alt="" loading="lazy" className="h-12 w-12 rounded border border-line object-contain" onError={(e) => { e.currentTarget.src = PLACEHOLDER }} /> })}
                       </div>
                       <div className="mt-3 space-y-1 text-xs">{(o.order_items || []).map((it: any) => <div key={it.id} className="flex justify-between text-muted"><span>{productOf(it.product_id)?.name || it.product_name || 'Item'} × {it.quantity}</span><span className="font-semibold text-ink">{formatKES(it.line_total)}</span></div>)}</div>
-                      <div className="mt-3 flex items-center justify-between text-xs"><span className="text-muted">Total: <span className="font-extrabold text-ink">{formatKES(o.total)}</span></span><Link to={`/order-tracking?number=${encodeURIComponent(orderNumber(o))}`} className="font-bold text-primary hover:underline">Details & tracking →</Link></div>
+                      <div className="mt-3 flex items-center justify-between text-xs"><span className="text-muted">Total: <span className="font-extrabold text-ink">{formatKES(o.total)}</span></span><Link to={`/order-tracking?number=${encodeURIComponent(orderNumber(o))}&id=${o.id}`} className="font-bold text-primary hover:underline">Details & tracking →</Link></div>
                     </div>
                   ))}
                 </div>
