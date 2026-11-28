@@ -311,7 +311,7 @@ export default function Home() {
               </h2>
               <p className="text-xs text-muted">Limited-time prices while the timer runs.</p>
             </div>
-            <Link to="/shop?offers=1" className="text-xs font-bold text-primary hover:underline">
+            <Link to="/shop?offers=1" className="link-pill">
               All offers →
             </Link>
           </div>
@@ -394,7 +394,7 @@ export default function Home() {
             <h2 className="font-display text-lg sm:text-xl font-bold text-ink">Popular Categories</h2>
             <p className="text-xs text-muted">Browse computers, parts, and electronics by category.</p>
           </div>
-          <Link to="/shop" className="text-xs font-bold text-primary hover:underline">
+          <Link to="/shop" className="link-pill">
             All categories →
           </Link>
         </div>
@@ -442,7 +442,7 @@ export default function Home() {
                 <span className="hidden sm:flex items-center gap-1.5 text-xs font-semibold bg-black/20 px-2.5 py-1 rounded">
                   <Clock className="h-3.5 w-3.5" /> Verified Prices in KSh
                 </span>
-                <Link to="/shop?offers=1" className="text-xs font-bold text-white underline hover:text-amber-200">
+                <Link to="/shop?offers=1" className="link-pill">
                   See all deals →
                 </Link>
               </div>
@@ -471,7 +471,7 @@ export default function Home() {
                 <h2 className="font-display text-lg sm:text-xl font-bold text-ink">{col.title}</h2>
                 <p className="text-xs text-muted">{col.desc}</p>
               </div>
-              <Link to={col.to} className="text-xs font-bold text-primary hover:underline">
+              <Link to={col.to} className="link-pill">
                 View all →
               </Link>
             </div>
@@ -492,7 +492,7 @@ export default function Home() {
               <h2 className="font-display text-lg sm:text-xl font-bold text-ink">New Arrivals</h2>
               <p className="text-xs text-muted">Recently added to our product catalogue.</p>
             </div>
-            <Link to="/shop?sort=newest" className="text-xs font-bold text-primary hover:underline">
+            <Link to="/shop?sort=newest" className="link-pill">
               View newest →
             </Link>
           </div>
@@ -512,7 +512,7 @@ export default function Home() {
             <h2 className="font-display text-lg sm:text-xl font-bold text-ink">Browse by Use</h2>
             <p className="text-xs text-muted">Find the right device for how you work and study.</p>
           </div>
-          <Link to="/shop" className="text-xs font-bold text-primary hover:underline">
+          <Link to="/shop" className="link-pill">
             Shop all →
           </Link>
         </div>
@@ -550,7 +550,7 @@ export default function Home() {
             <h2 className="font-display text-lg sm:text-xl font-bold text-ink">Shop by Brand</h2>
             <p className="text-xs text-muted">Leading enterprise and consumer electronics manufacturers.</p>
           </div>
-          <Link to="/shop" className="text-xs font-bold text-primary hover:underline">
+          <Link to="/shop" className="link-pill">
             All brands →
           </Link>
         </div>
@@ -695,7 +695,7 @@ function HomeSection({ section, products }: { section: any; products: any[] }) {
             </>
           )}
           {section.banner_link && (
-            <Link to={section.banner_link} className="text-xs font-bold text-primary hover:underline">
+            <Link to={section.banner_link} className="link-pill">
               {section.cta_text || 'View all →'}
             </Link>
           )}

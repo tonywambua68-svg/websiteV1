@@ -206,9 +206,9 @@ export default function Account() {
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
-                className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold transition-colors lg:w-full ${tab === t.id ? 'bg-blue-50 text-primary' : 'text-muted hover:bg-slate-100 hover:text-ink'}`}
+                className={`flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg px-3.5 py-3 text-left text-sm font-bold transition-colors lg:w-full ${tab === t.id ? 'bg-blue-50 text-primary' : 'text-muted hover:bg-slate-100 hover:text-ink'}`}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-5 w-5" />
                 {t.label}
                 {t.id === 'notifications' && unread > 0 && <span className="ml-auto rounded-full bg-error px-1.5 text-[10px] font-bold text-white">{unread}</span>}
               </button>
