@@ -27,6 +27,7 @@ import {
   LayoutTemplate,
   Flag,
   ChevronDown,
+  RotateCcw,
 } from 'lucide-react'
 
 interface AdminLayoutProps {
@@ -82,6 +83,7 @@ const NAV_GROUPS: NavGroup[] = [
     group: 'Customer Experience',
     items: [
       { label: 'Review Moderation', to: '/admin/reviews', icon: Star },
+      { label: 'Returns & Refunds', to: '/admin/returns', icon: RotateCcw },
       { label: 'Knowledge Centre', to: '/admin/blog', icon: BookOpen, badge: 'Blog' },
       { label: 'Product Research', to: '/admin/research', icon: Compass },
     ],

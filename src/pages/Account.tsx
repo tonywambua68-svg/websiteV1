@@ -8,6 +8,7 @@ import { useWishlistStore } from '@/store/wishlistStore'
 import { getSupabase } from '@/lib/supabase'
 import { formatKES, formatNairobi } from '@/lib/commerce'
 import { orderStatusLabel } from '@/lib/orderStatus'
+import ReturnsCentre from '@/components/ReturnsCentre'
 import { KENYA_COUNTIES } from '@/lib/kenyaCounties'
 import type { CatalogueProduct } from '@/lib/domain'
 import {
@@ -402,24 +403,7 @@ export default function Account() {
             <div className="space-y-3">{reviews.map((r) => { const p = productOf(r.product_id); return <div key={r.id} className="rounded-xl border border-line bg-card p-4 text-xs shadow-xs"><div className="flex items-center justify-between"><span className="line-clamp-1 font-bold text-ink">{p?.name || 'Product'}</span><span className="rounded bg-blue-50 px-2 py-0.5 text-[10px] font-bold uppercase text-primary">{r.status}</span></div><div className="mt-1 flex gap-0.5">{[1, 2, 3, 4, 5].map((s) => <Star key={s} className={`h-3.5 w-3.5 ${s <= r.rating ? 'fill-amber text-amber' : 'text-slate-300'}`} />)}</div>{editReview === r.id ? <div className="mt-2"><textarea className="input w-full text-xs" rows={3} value={editReviewBody} onChange={(e) => setEditReviewBody(e.target.value)} /><div className="mt-2 flex gap-2"><button type="button" onClick={() => saveReview(r.id)} className="link-pill">Save</button><button type="button" onClick={() => setEditReview(null)} className="link-pill">Cancel</button></div></div> : <p className="mt-1 text-ink/80">{r.body}</p>}<p className="mt-1 text-[10px] text-muted">{formatNairobi(r.created_at)}</p>{editReview !== r.id && <div className="mt-2 flex gap-3"><button type="button" onClick={() => { setEditReview(r.id); setEditReviewBody(r.body) }} className="text-[11px] font-bold text-primary hover:underline">Edit</button><button type="button" onClick={() => deleteReview(r.id)} className="text-[11px] font-bold text-error hover:underline">Delete</button></div>}</div> })}</div>
           ))}
 
-          {tab === 'returns' && (
-            <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-              <div className="space-y-3">
-                <h2 className="font-display text-base font-bold text-ink">My return requests</h2>
-                {returns.length === 0 ? <Empty text="No return requests." /> : returns.map((r) => <div key={r.id} className="rounded-xl border border-line bg-card p-4 text-xs shadow-xs"><div className="flex items-center justify-between"><span className="font-mono font-bold text-ink">Order #{orderNumber(orders.find((o) => o.id === r.order_id) || {}) || r.order_id.slice(0, 8)}</span><span className="rounded bg-blue-50 px-2 py-0.5 text-[10px] font-bold uppercase text-primary">{r.status}</span></div><p className="mt-1 text-muted">{r.reason}</p><p className="mt-1 text-[10px] text-muted">{formatNairobi(r.created_at)}</p></div>)}
-                {refunds.length > 0 && <><h2 className="pt-2 font-display text-base font-bold text-ink">Refunds</h2>{refunds.map((r) => <div key={r.id} className="rounded-xl border border-line bg-card p-4 text-xs shadow-xs"><div className="flex justify-between"><span className="font-bold text-ink">{formatKES(r.amount)}</span><span className="rounded bg-blue-50 px-2 py-0.5 text-[10px] font-bold uppercase text-primary">{r.status}</span></div><p className="mt-1 text-[10px] text-muted">{formatNairobi(r.created_at)}</p></div>)}</>}
-              </div>
-              <form onSubmit={submitReturn} className="h-fit rounded-xl border border-line bg-card p-5 shadow-xs">
-                <h3 className="text-sm font-bold text-ink">Request a return</h3>
-                <select className="input mt-3 w-full text-xs" required value={returnForm.order_id} onChange={(e) => { setReturnForm({ ...returnForm, order_id: e.target.value, product_id: '' }); }}><option value="">Select an order</option>{orders.map((o) => <option key={o.id} value={o.id}>#{orderNumber(o)} — {formatNairobi(o.created_at)}</option>)}</select>
-                <select className="input mt-2 w-full text-xs" value={returnForm.product_id} onChange={(e) => setReturnForm({ ...returnForm, product_id: e.target.value })}><option value="">Product (optional)</option>{(orders.find((o) => o.id === returnForm.order_id)?.order_items || []).map((it: any) => <option key={it.id} value={it.product_id}>{productOf(it.product_id)?.name || it.product_name}</option>)}</select>
-                <select className="input mt-2 w-full text-xs" value={returnForm.reason} onChange={(e) => setReturnForm({ ...returnForm, reason: e.target.value })}>{['Damaged item', 'Wrong item', 'Not as described', 'Changed mind', 'Other'].map((r) => <option key={r}>{r}</option>)}</select>
-                <textarea className="input mt-2 w-full text-xs" rows={3} placeholder="Explain the issue" value={returnForm.details} onChange={(e) => setReturnForm({ ...returnForm, details: e.target.value })} />
-                <button className="btn btn-primary mt-3 !h-10 w-full text-xs font-bold" disabled={returnBusy}>{returnBusy ? 'Submitting…' : 'Submit request'}</button>
-                <p className="mt-2 text-[10px] text-muted">Returns are reviewed by our team. No refund is issued automatically.</p>
-              </form>
-            </div>
-          )}
+          {tab === 'returns' && <ReturnsCentre />}
 
           {tab === 'notifications' && (
             notifications.length === 0 ? <Empty text="You’re all caught up!" /> : (

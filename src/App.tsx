@@ -45,6 +45,9 @@ import AdminHomepageSections from '@/pages/admin/HomepageSections'
 import LaptopFinder from '@/pages/LaptopFinder'
 import { InfoPage, SupportFormPage } from '@/pages/InfoPages'
 import AdminProductReports from '@/pages/admin/ProductReports'
+import AdminReturns from '@/pages/admin/Returns'
+import ReturnsCentre from '@/components/ReturnsCentre'
+import { RotateCcw } from 'lucide-react'
 import EmployeeLayout from '@/pages/employee/EmployeeLayout'
 
 const MAINTENANCE_MODE = import.meta.env.VITE_MAINTENANCE_MODE === 'true'
@@ -79,6 +82,7 @@ function App() {
           <Route path="blog" element={<BlogListing />} />
           <Route path="blog/:slug" element={<BlogArticle />} />
           <Route path="account" element={<Account />} />
+      <Route path="returns" element={<div className="wrap py-8"><div className="mb-6 flex items-center gap-2"><RotateCcw className="h-6 w-6 text-primary" /><h1 className="font-display text-3xl font-bold text-ink">Returns &amp; Refunds</h1></div><ReturnsCentre /></div>} />
           <Route path="reset-password" element={<ResetPassword />} />
         </Route>
 
@@ -112,6 +116,7 @@ function App() {
         <Route path="admin/reviews" element={<AdminReviews />} />
         <Route path="admin/homepage-sections" element={<AdminHomepageSections />} />
         <Route path="admin/product-reports" element={<AdminProductReports />} />
+      <Route path="admin/returns" element={<AdminReturns />} />
 
         {/* Employee routes — protected by Guard inside EmployeeLayout */}
         <Route path="employee" element={<EmployeeLayout />} />
