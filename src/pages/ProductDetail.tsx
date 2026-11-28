@@ -525,7 +525,7 @@ export default function ProductDetail() {
 
       <div className="grid gap-10 lg:grid-cols-2">
         {/* Left: Image Gallery */}
-        <div className="relative">
+        <div className="relative max-w-sm">
           <ProductImageGallery
             images={
               product.images?.length > 0
