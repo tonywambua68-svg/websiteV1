@@ -43,9 +43,10 @@ export default function Login() {
           setLoading(false)
           return
         }
-        const ok = await signup(formData.email.trim(), formData.password, formData.fullName.trim(), formData.phone.trim())
+const ok = await signup(formData.email.trim(), formData.password, formData.fullName.trim(), formData.phone.trim())
         if (ok) {
-          navigate('/account', { replace: true })
+          const dest = from !== '/' && from !== '/login' ? from : '/account'
+          navigate(dest, { replace: true })
         }
       } else {
         const ok = await resetPassword(formData.email.trim())

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { useProductStore } from '@/store/productStore'
 import { useCartStore } from '@/store/cartStore'
 import { useWishlistStore } from '@/store/wishlistStore'
@@ -60,6 +60,9 @@ export default function ProductDetail() {
   const { slug, id } = useParams<{ slug?: string; id?: string }>()
   const identifier = slug || id
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const buyIntent = searchParams.get('buy') === '1'
+  const buyHandled = useRef(false)
 
   const { fetchProductBySlug, fetchRelated } = useProductStore()
   const addItem = useCartStore((state) => state.addItem)
@@ -215,6 +218,18 @@ export default function ProductDetail() {
     }
   }, [product, deliveryCounty, deliveryArea])
 
+  // Resume a "Buy Now" that was interrupted by the login requirement.
+  useEffect(() => {
+    if (!buyIntent || !user || !product || buyHandled.current) return
+    const max = availableUnits(product.owned_available, product.supplier_available)
+    if (max <= 0) return
+    buyHandled.current = true
+    addItem(product, 1).then((ok) => {
+      if (ok) navigate('/checkout')
+      else navigate('/cart')
+    })
+  }, [buyIntent, user, product, addItem, navigate])
+
   const loadReviews = async (productId: string) => {
     const supabase = getSupabase()
     if (!supabase) return
@@ -353,6 +368,10 @@ export default function ProductDetail() {
 
   const handleBuyNow = async () => {
     if (!isAvailable) return
+    if (!user) {
+      navigate('/login', { state: { from: `/product/${product.slug}?buy=1` } })
+      return
+    }
     const success = await addItem(product, quantity)
     if (success) navigate('/checkout')
   }
