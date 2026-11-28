@@ -16,6 +16,8 @@ import {
 } from 'lucide-react'
 import { formatKES, normalizePhone, isKenyanPhone, whatsappHref } from '@/lib/commerce'
 
+const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
+
 const KENYA_COUNTIES = [
   'Nairobi',
   'Mombasa',
@@ -76,9 +78,17 @@ export default function Checkout() {
     email: '',
     county: 'Nairobi',
     town: '',
+    area: '',
     street: '',
     deliveryNotes: '',
   })
+
+  // Saved delivery addresses for registered customers (reuses existing customer_addresses table).
+  type SavedAddress = { id: string; label: string; recipient_name: string; phone: string; location: string; instructions: string | null; is_default: boolean }
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([])
+  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null)
+  const [saveAddress, setSaveAddress] = useState(true)
+  const customerIdRef = useRef<string | null>(null)
 
   useEffect(() => {
     checkAuth().then(() => setAuthReady(true))
@@ -96,6 +106,46 @@ export default function Checkout() {
       email: current.email || user.email || '',
     }))
   }, [authReady, user])
+
+  // Load saved delivery addresses for the signed-in customer.
+  useEffect(() => {
+    if (!authReady || !user) return
+    const supabase = getSupabase()
+    if (!supabase) return
+    let active = true
+    ;(async () => {
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', user.id)
+        .maybeSingle()
+      if (!active || !customer) return
+      customerIdRef.current = customer.id as string
+      const { data } = await supabase
+        .from('customer_addresses')
+        .select('id, label, recipient_name, phone, location, instructions, is_default')
+        .eq('customer_id', customer.id)
+        .order('is_default', { ascending: false })
+      if (active && Array.isArray(data)) setSavedAddresses(data as SavedAddress[])
+    })()
+    return () => { active = false }
+  }, [authReady, user])
+
+  const applySavedAddress = (id: string) => {
+    setSelectedAddressId(id)
+    const addr = savedAddresses.find((a) => a.id === id)
+    if (!addr) return
+    const parts = addr.recipient_name.trim().split(/\s+/).filter(Boolean)
+    setFormData((current) => ({
+      ...current,
+      firstName: parts[0] || current.firstName,
+      lastName: parts.slice(1).join(' ') || current.lastName,
+      phone: addr.phone || current.phone,
+      town: addr.location.split(',')[1]?.trim() || current.town,
+      street: addr.location.split(' - ')[1]?.trim() || current.street,
+      deliveryNotes: addr.instructions || '',
+    }))
+  }
 
   // Calculate delivery fee server-side when location or subtotal changes
   // Never trust a frontend-submitted delivery fee
@@ -287,7 +337,7 @@ export default function Checkout() {
 
     const normalizedPhone = normalizePhone(formData.phone)
     const customerFullName = `${formData.firstName.trim()} ${formData.lastName.trim()}`
-    const fullDestination = `${formData.county}, ${formData.town.trim()} - ${formData.street.trim() || 'N/A'}`
+    const fullDestination = `${formData.county}, ${formData.town.trim()}${formData.area.trim() ? `, ${formData.area.trim()}` : ''} - ${formData.street.trim() || 'N/A'}`
 
     try {
       const supabase = getSupabase()
@@ -344,6 +394,24 @@ export default function Checkout() {
         setConfirmedOrderTotal(confirmedTotal)
         setReferenceSubmitted(false)
         setOrderPlaced(true)
+        // Best-effort: persist the delivery address for the signed-in customer (never blocks the order).
+        if (saveAddress && customerIdRef.current) {
+          void (async () => {
+            try {
+              await supabase.from('customer_addresses').insert({
+                customer_id: customerIdRef.current,
+                label: 'Delivery',
+                recipient_name: customerFullName,
+                phone: normalizedPhone,
+                location: fullDestination,
+                instructions: formData.deliveryNotes.trim() || null,
+                is_default: savedAddresses.length === 0,
+              })
+            } catch {
+              /* address save is optional */
+            }
+          })()
+        }
         const orderState = {
           orderId,
           phone: normalizedPhone,
@@ -568,6 +636,23 @@ export default function Checkout() {
           <div className="rounded-xl border border-line bg-card p-6 shadow-sm">
             <h2 className="font-display text-lg font-bold text-ink">2. Delivery Location (Kenya)</h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {savedAddresses.length > 0 && (
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold text-muted">Saved delivery addresses</label>
+                  <select
+                    value={selectedAddressId ?? ''}
+                    onChange={(e) => applySavedAddress(e.target.value)}
+                    className="input mt-1.5 w-full text-sm"
+                  >
+                    <option value="">Select a saved address (optional)</option>
+                    {savedAddresses.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.label} — {a.location}{a.is_default ? ' (default)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-bold text-muted">County *</label>
                 <select
@@ -593,6 +678,27 @@ export default function Checkout() {
                   className="input mt-1.5 w-full text-sm"
                 />
               </div>
+              <div>
+                <label className="block text-xs font-bold text-muted">Area / Estate</label>
+                <input
+                  type="text"
+                  value={formData.area}
+                  onChange={(e) => setFormData({ ...formData, area: e.target.value })}
+                  placeholder="e.g. Parklands, Kilimani"
+                  className="input mt-1.5 w-full text-sm"
+                />
+              </div>
+              {user && savedAddresses.length >= 0 && (
+                <label className="flex items-center gap-2 text-xs text-muted sm:col-span-2">
+                  <input
+                    type="checkbox"
+                    checked={saveAddress}
+                    onChange={(e) => setSaveAddress(e.target.checked)}
+                    className="h-4 w-4 rounded border-line text-primary focus:ring-primary"
+                  />
+                  Save this address to my account for faster checkout next time
+                </label>
+              )}
               <div className="sm:col-span-2">
                 <label className="block text-xs font-bold text-muted">Specific Building / Street / Landmark</label>
                 <input
@@ -709,8 +815,15 @@ export default function Checkout() {
 
           <div className="mt-4 max-h-60 space-y-3 overflow-y-auto border-b border-line pb-4 text-xs">
             {items.map((line) => (
-              <div key={line.product_id} className="flex justify-between gap-2">
-                <span className="truncate text-muted">
+              <div key={line.product_id} className="flex items-center gap-2.5">
+                <img
+                  src={line.image_url || PLACEHOLDER}
+                  alt={line.name}
+                  loading="lazy"
+                  className="h-11 w-11 shrink-0 rounded-md border border-line bg-white object-contain p-0.5"
+                  onError={(e) => { e.currentTarget.src = PLACEHOLDER }}
+                />
+                <span className="min-w-0 flex-1 truncate text-muted">
                   {line.name} <span className="font-bold text-ink">× {line.quantity}</span>
                 </span>
                 <span className="shrink-0 font-bold text-ink">
