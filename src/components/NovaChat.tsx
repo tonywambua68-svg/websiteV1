@@ -95,7 +95,7 @@ export default function NovaChat() {
     return (
       <button
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-teal text-white shadow-lg transition-all hover:scale-110 hover:bg-tealdeep"
+        className="fixed bottom-20 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-teal text-white shadow-lg transition-all hover:scale-110 hover:bg-tealdeep lg:bottom-6 lg:right-6"
         aria-label="Open NOVA AI Chat"
       >
         <Sparkles className="h-6 w-6" />
@@ -108,7 +108,7 @@ export default function NovaChat() {
   }
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex h-[600px] w-[400px] flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-2xl max-w-[calc(100vw-2rem)]">
+    <div className="fixed bottom-20 right-4 z-50 flex h-[600px] max-h-[calc(100vh-6rem)] w-[400px] flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-2xl max-w-[calc(100vw-2rem)] lg:bottom-6 lg:right-6">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-line bg-ink px-4 py-3">
         <div className="flex items-center gap-2">

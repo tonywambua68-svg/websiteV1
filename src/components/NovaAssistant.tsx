@@ -100,7 +100,7 @@ export default function NovaAssistant({ product }: NovaAssistantProps) {
     return (
       <button
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 z-50 flex items-center gap-2 bg-teal text-white px-4 py-3 rounded-full shadow-lg hover:bg-tealdeep transition-colors"
+        className="fixed bottom-20 right-4 z-50 flex items-center gap-2 bg-teal text-white px-4 py-3 rounded-full shadow-lg hover:bg-tealdeep transition-colors lg:bottom-6 lg:right-6"
       >
         <MessageCircle className="w-5 h-5" />
         <span className="font-semibold">Need Help?</span>
@@ -109,7 +109,7 @@ export default function NovaAssistant({ product }: NovaAssistantProps) {
   }
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 w-96 max-w-[calc(100vw-2rem)] bg-white rounded-lg shadow-2xl border border-gray-200 flex flex-col max-h-[600px]">
+    <div className="fixed bottom-20 right-4 z-50 w-96 max-w-[calc(100vw-2rem)] bg-white rounded-lg shadow-2xl border border-gray-200 flex flex-col max-h-[calc(100vh-6rem)] lg:bottom-6 lg:right-6">
       {/* Header */}
       <div className="bg-teal text-white p-4 rounded-t-lg flex items-center justify-between">
         <div className="flex items-center gap-2">

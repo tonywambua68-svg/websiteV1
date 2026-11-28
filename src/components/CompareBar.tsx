@@ -22,7 +22,7 @@ export default function CompareBar() {
   if (items.length === 0) return null
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 px-3 pb-3">
+    <div className="fixed inset-x-0 bottom-14 z-30 px-3 pb-3 lg:bottom-0 lg:z-40">
       <div className="mx-auto flex max-w-4xl items-center gap-3 rounded-xl border border-line bg-card p-3 shadow-lg backdrop-blur">
         <span className="hidden shrink-0 items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-ink sm:flex">
           <Scale className="h-4 w-4 text-teal" /> Compare

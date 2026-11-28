@@ -49,7 +49,7 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-40 w-full shadow-md">
       {/* 1. TOP INFORMATION BAR (Marketplace Announcements & Trust) */}
-      <div className="bg-[#0b1117] text-white/90 text-[11px] font-medium border-b border-white/10">
+      <div className="hidden sm:block bg-[#0b1117] text-white/90 text-[11px] font-medium border-b border-white/10">
         <div className="wrap flex h-8 items-center justify-between gap-4">
           <div className="flex items-center gap-4 truncate">
             <span className="flex items-center gap-1.5 text-cyan">

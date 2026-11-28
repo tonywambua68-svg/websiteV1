@@ -187,7 +187,7 @@ export default function Home() {
                 {PROMO_SLIDES[slideIndex].badge}
               </span>
 
-              <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight text-white sm:text-4xl lg:text-5xl">
+              <h1 className="mt-3 font-display text-2xl font-extrabold leading-tight text-white sm:text-3xl md:text-4xl lg:text-5xl">
                 {PROMO_SLIDES[slideIndex].title}
               </h1>
 

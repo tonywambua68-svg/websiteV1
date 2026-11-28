@@ -470,7 +470,7 @@ export default function ProductDetail() {
   if (product.colour) specs.push({ label: 'Colour', value: product.colour })
 
   return (
-    <div className="min-h-screen bg-slate-100 py-6">
+    <div className="min-h-screen bg-slate-100 py-6 pb-24 lg:pb-6">
       <div className="mx-auto max-w-[1280px] px-4">
         <div className="mb-4 flex items-center justify-between gap-2">
           <nav className="flex flex-wrap items-center gap-1 text-xs text-muted">
@@ -784,7 +784,7 @@ export default function ProductDetail() {
       </div>
 
       {/* Sticky mobile add to cart */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white p-3 shadow-lg lg:hidden">
+      <div className="fixed inset-x-0 bottom-14 z-30 border-t border-line bg-white p-3 shadow-lg lg:hidden">
         <div className="flex items-center gap-3">
           <div className="min-w-0">
             <p className="truncate text-[11px] text-muted">{product.name}</p>
