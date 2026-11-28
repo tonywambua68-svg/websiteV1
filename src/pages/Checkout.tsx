@@ -15,28 +15,9 @@ import {
   AlertCircle,
 } from 'lucide-react'
 import { formatKES, normalizePhone, isKenyanPhone, whatsappHref } from '@/lib/commerce'
+import { KENYA_COUNTIES } from '@/lib/kenyaCounties'
 
 const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
-
-const KENYA_COUNTIES = [
-  'Nairobi',
-  'Mombasa',
-  'Kiambu',
-  'Nakuru',
-  'Machakos',
-  'Kajiado',
-  'Kisumu',
-  'Uasin Gishu (Eldoret)',
-  'Kilifi',
-  'Meru',
-  'Nyeri',
-  'Murang\'a',
-  'Kakamega',
-  'Trans Nzoia (Kitale)',
-  'Kisii',
-  'Kericho',
-  'Other Kenya County',
-]
 
 export default function Checkout() {
   const navigate = useNavigate()

@@ -39,7 +39,11 @@ import {
   Clock,
   Edit2,
   Flag,
+  MapPin,
+  Store,
+  RotateCcw,
 } from 'lucide-react'
+import { KENYA_COUNTIES } from '@/lib/kenyaCounties'
 
 const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
 
@@ -93,6 +97,27 @@ export default function ProductDetail() {
   // Tabs
   const [activeTab, setActiveTab] = useState<'description' | 'reviews'>('description')
 
+  // Delivery location (reuses the shared 47-county list + server delivery rules)
+  const [deliveryCounty, setDeliveryCounty] = useState('Nairobi')
+  const [deliveryArea, setDeliveryArea] = useState('')
+  const [deliveryInfo, setDeliveryInfo] = useState<{
+    supported: boolean
+    fee: number
+    zone: string | null
+    message: string | null
+    cod: boolean
+    method: string | null
+  } | null>(null)
+  const [deliveryLoading, setDeliveryLoading] = useState(false)
+
+  // Genuine flash sale (only when an active campaign exists for this product)
+  const [flashSale, setFlashSale] = useState<{
+    promo_price: number
+    ends_at: string
+    stock_limit: number | null
+    units_sold: number
+  } | null>(null)
+
   // SEO meta tags — updates document head when product data loads
   const pageTitle = product ? (product.seo_title || product.name) : 'Product · OREMITECH'
   const pageDescription = product ? (product.seo_description || product.description || '') : ''
@@ -113,6 +138,22 @@ export default function ProductDetail() {
       setProduct(found)
       if (found) {
         recordRecentlyViewed(found.id)
+        const supabase = getSupabase()
+        if (supabase) {
+          const nowIso = new Date().toISOString()
+          supabase
+            .from('flash_sales')
+            .select('promo_price, ends_at, stock_limit, units_sold')
+            .eq('product_id', found.id)
+            .eq('is_active', true)
+            .lte('starts_at', nowIso)
+            .gt('ends_at', nowIso)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .then(({ data }) => {
+              if (isMounted) setFlashSale(data && data[0] ? (data[0] as typeof flashSale) : null)
+            })
+        }
         fetchRelated(found).then((rel) => {
           if (isMounted) setRelated(rel)
         })
@@ -125,6 +166,46 @@ export default function ProductDetail() {
       isMounted = false
     }
   }, [identifier, fetchProductBySlug, fetchRelated])
+
+  // Recalculate delivery for the chosen location using the server (never trusted from the browser).
+  useEffect(() => {
+    if (!product || !deliveryArea.trim()) {
+      setDeliveryInfo(null)
+      return
+    }
+    const supabase = getSupabase()
+    if (!supabase) return
+    let active = true
+    setDeliveryLoading(true)
+    supabase.functions
+      .invoke('get-delivery-fees', {
+        body: { county: deliveryCounty, town: deliveryArea.trim(), subtotal: product.selling_price },
+      })
+      .then(({ data, error }) => {
+        if (!active) return
+        if (error || !data) {
+          setDeliveryInfo({ supported: false, fee: 0, zone: null, message: 'Delivery is temporarily unavailable. Please try again later.', cod: false, method: null })
+        } else {
+          setDeliveryInfo({
+            supported: data.supported ?? false,
+            fee: data.delivery_fee ?? 0,
+            zone: data.zone_name ?? null,
+            message: data.message ?? null,
+            cod: data.cod_eligible ?? false,
+            method: data.delivery_method ?? null,
+          })
+        }
+      })
+      .catch(() => {
+        if (active) setDeliveryInfo({ supported: false, fee: 0, zone: null, message: 'Delivery is temporarily unavailable.', cod: false, method: null })
+      })
+      .finally(() => {
+        if (active) setDeliveryLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [product, deliveryCounty, deliveryArea])
 
   const loadReviews = async (productId: string) => {
     const supabase = getSupabase()
@@ -480,6 +561,41 @@ export default function ProductDetail() {
             Category: <span className="text-ink">{product.category_name}</span> · Model: <span className="text-ink">{product.model || product.name}</span>
           </p>
 
+          {/* Genuine flash sale (only when an active campaign is configured) */}
+          {flashSale && (() => {
+            const left = flashSale.stock_limit
+              ? Math.max(0, flashSale.stock_limit - flashSale.units_sold)
+              : Math.max(0, maxStock)
+            const limit = flashSale.stock_limit ?? Math.max(left, 1)
+            const pct = Math.min(100, Math.round((left / limit) * 100))
+            const off = flashSale.promo_price < product.selling_price
+              ? Math.round((1 - flashSale.promo_price / product.selling_price) * 100)
+              : 0
+            return (
+              <div className="mt-4 overflow-hidden rounded-xl border border-error/30">
+                <div className="flex items-center justify-between gap-2 bg-error px-4 py-2 text-white">
+                  <span className="text-sm font-extrabold">Flash Sale</span>
+                  <FlashCountdown endsAt={flashSale.ends_at} />
+                </div>
+                <div className="p-4">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-2xl font-extrabold text-ink">{formatKES(flashSale.promo_price)}</span>
+                    <span className="text-sm text-muted line-through">{formatKES(product.selling_price)}</span>
+                    {off > 0 && (
+                      <span className="rounded bg-error px-2 py-0.5 text-xs font-extrabold text-white">-{off}%</span>
+                    )}
+                  </div>
+                  <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div className="h-full rounded-full bg-error" style={{ width: `${pct}%` }} />
+                  </div>
+                  <p className="mt-1.5 text-xs font-semibold text-muted">
+                    {left > 0 ? `${left} items left in this sale` : 'Sold out in this sale'}
+                  </p>
+                </div>
+              </div>
+            )
+          })()}
+
           {/* Pricing */}
           <div className="mt-5 flex items-baseline gap-3 rounded-xl border border-line bg-white p-4 shadow-xs">
             <span className="font-display text-3xl font-extrabold text-ink">
@@ -631,9 +747,69 @@ export default function ProductDetail() {
             <div className="flex items-center gap-2 font-bold text-ink">
               <Truck className="h-4 w-4 text-primary" /> Delivery &amp; Returns
             </div>
-            <p className="mt-2 text-muted">
-              Delivery is arranged by OREMITECH. Exact areas, fees and timing are confirmed at checkout for your location, or contact us to confirm before ordering.
+            <p className="mt-2 flex items-center gap-1.5 font-semibold text-muted">
+              <MapPin className="h-4 w-4 text-primary" /> Choose your location
             </p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              <select
+                value={deliveryCounty}
+                onChange={(e) => setDeliveryCounty(e.target.value)}
+                className="input w-full text-xs"
+                aria-label="County"
+              >
+                {KENYA_COUNTIES.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+              <input
+                value={deliveryArea}
+                onChange={(e) => setDeliveryArea(e.target.value)}
+                placeholder="Town / area"
+                className="input w-full text-xs"
+                aria-label="Town or area"
+              />
+            </div>
+
+            <div className="mt-3 space-y-2.5">
+              {deliveryLoading && <p className="text-muted">Checking delivery for your area…</p>}
+              {!deliveryLoading && deliveryInfo && (
+                deliveryInfo.supported ? (
+                  <>
+                    <div className="flex items-start gap-2.5">
+                      <Store className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                      <div>
+                        <p className="font-bold text-ink">Delivery</p>
+                        <p className="text-muted">
+                          {deliveryInfo.zone ? `To ${deliveryInfo.zone}: ` : ''}{formatKES(deliveryInfo.fee)}
+                          {deliveryInfo.method ? ` · ${deliveryInfo.method}` : ''}
+                        </p>
+                      </div>
+                    </div>
+                    {deliveryInfo.cod && <p className="font-semibold text-success">Cash on delivery available</p>}
+                  </>
+                ) : (
+                  <p className="text-muted">{deliveryInfo.message || 'Delivery for this area will be confirmed before order completion.'}</p>
+                )
+              )}
+              {!deliveryLoading && !deliveryInfo && (
+                <p className="text-muted">Select your county and area to see delivery options. Any fee is confirmed before order completion.</p>
+              )}
+              <div className="flex items-start gap-2.5">
+                <RotateCcw className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <div>
+                  <p className="font-bold text-ink">Return Policy</p>
+                  <p className="text-muted">Contact us to confirm returns eligibility for this product.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+                <div>
+                  <p className="font-bold text-ink">Warranty</p>
+                  <p className="text-muted">{product.warranty || 'Warranty details are listed in the specifications.'}</p>
+                </div>
+              </div>
+            </div>
+
             <div className="mt-3 flex flex-wrap gap-3 text-[11px] font-bold">
               <Link to="/policies/delivery" className="text-primary hover:underline">Delivery information</Link>
               <Link to="/policies/returns" className="text-primary hover:underline">Returns &amp; refunds</Link>
@@ -948,6 +1124,26 @@ export default function ProductDetail() {
       {/* Recently Viewed Products */}
       <RecentlyViewed currentProductId={product.id} />
     </div>
+  )
+}
+
+function FlashCountdown({ endsAt }: { endsAt: string }) {
+  const end = new Date(endsAt).getTime()
+  const [remaining, setRemaining] = useState(() => Math.max(0, end - Date.now()))
+  useEffect(() => {
+    const t = setInterval(() => setRemaining(Math.max(0, end - Date.now())), 1000)
+    return () => clearInterval(t)
+  }, [end])
+  if (remaining <= 0) return <span className="text-xs font-bold">Sale ended</span>
+  const d = Math.floor(remaining / 86400000)
+  const h = Math.floor((remaining % 86400000) / 3600000)
+  const m = Math.floor((remaining % 3600000) / 60000)
+  const s = Math.floor((remaining % 60000) / 1000)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return (
+    <span className="text-xs font-bold">
+      Time Left: {pad(d)}d : {pad(h)}h : {pad(m)}m : {pad(s)}s
+    </span>
   )
 }
 
