@@ -24,6 +24,7 @@ import {
   type ProductImportRow,
 } from '@/lib/productImports'
 import { generateContent, generateSeo, computeCompleteness } from '@/lib/productContent'
+import { generateProductSeo } from '@/lib/productSeo'
 import { buildImageQuery, imageRelevanceLabel, relevanceTone } from '@/lib/imageRelevance'
 import { computePricing, DEFAULT_MARKUP_TIERS } from '@/lib/pricing'
 import { formatKES } from '@/lib/commerce'
@@ -773,6 +774,7 @@ export default function AdminProductImport() {
       availability_status: row.availability_status || 'available',
       availability_verified: row.availability_verified || false,
       image_query: row.image_query || '',
+      seo: (row.seo || {}) as Record<string, string>,
     })
   }
 
@@ -787,6 +789,7 @@ export default function AdminProductImport() {
         category_slug: editForm.category_slug,
         description: editForm.description,
         specs: editForm.specs,
+        seo: editForm.seo,
         supplier_price: editForm.supplier_price ? Number(editForm.supplier_price) : null,
         supplier_currency: editForm.supplier_currency,
         fx_rate_to_kes: Number(editForm.fx_rate_to_kes) || 1,
@@ -1112,7 +1115,23 @@ export default function AdminProductImport() {
               priceKes: null,
             }
             const content = generateContent(contentInput)
-            const seo = generateSeo(contentInput, content)
+            const seoFields = generateProductSeo({
+              name: found.title,
+              brand: found.brand || undefined,
+              processor: found.specs.processor_model,
+              ram: found.specs.ram,
+              storage: found.specs.storage_capacity,
+              category: categoryName(found.categorySlug),
+            })
+            const seo = {
+              title: seoFields.seo_title,
+              meta_description: seoFields.seo_description,
+              focus_keyword: seoFields.seo_focus_keyword,
+              secondary_keywords: seoFields.seo_secondary_keywords,
+              slug: seoFields.slug,
+              social_title: seoFields.seo_social_title,
+              social_description: seoFields.seo_social_description,
+            }
             await updateImport(row.id, {
               title: found.title,
               brand_name: found.brand,
@@ -2025,6 +2044,27 @@ export default function AdminProductImport() {
                   className="input mt-1 w-full text-xs font-mono"
                 />
               </label>
+              <div className="rounded-lg border border-line bg-page/60 p-3">
+                <p className="text-[10px] font-extrabold uppercase tracking-wide text-muted">SEO fields</p>
+                {([
+                  ['title', 'SEO title'],
+                  ['meta_description', 'Meta description'],
+                  ['slug', 'Slug'],
+                  ['focus_keyword', 'Focus keyword'],
+                  ['secondary_keywords', 'Secondary keywords'],
+                  ['social_title', 'Social title'],
+                  ['social_description', 'Social description'],
+                ] as const).map(([key, label]) => (
+                  <label key={key} className="mt-2 block text-[11px] font-bold text-muted">
+                    {label}
+                    {key === 'meta_description' || key === 'secondary_keywords' || key === 'social_description' ? (
+                      <textarea rows={2} value={String((editForm.seo as Record<string, string>)?.[key] || '')} onChange={(e) => setEditForm({ ...editForm, seo: { ...(editForm.seo as Record<string, string>), [key]: e.target.value } })} className="input mt-1 w-full text-xs" />
+                    ) : (
+                      <input value={String((editForm.seo as Record<string, string>)?.[key] || '')} onChange={(e) => setEditForm({ ...editForm, seo: { ...(editForm.seo as Record<string, string>), [key]: e.target.value } })} className="input mt-1 w-full text-xs" />
+                    )}
+                  </label>
+                ))}
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 <label className="block text-xs font-bold text-muted">
                   Supplier Price
