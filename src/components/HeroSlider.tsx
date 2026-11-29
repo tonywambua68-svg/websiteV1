@@ -72,7 +72,7 @@ interface BannerRow {
 function bannerToSlide(b: BannerRow): HeroSlideData {
   return {
     id: b.id,
-    title: b.title || 'Featured Promotion',
+    title: b.title || '',
     text: b.subtitle || undefined,
     button_text: b.button_label || undefined,
     link: b.link || '/shop',

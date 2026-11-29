@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
+import { getSupabase } from '@/lib/supabase'
 
 export interface ShopCategoryTile {
   slug: string
@@ -46,6 +47,31 @@ export default function ShopByCategory({ tiles = STARTER_TILES }: { tiles?: Shop
   const [canRight, setCanRight] = useState(true)
   const [activePage, setActivePage] = useState(0)
   const [pages, setPages] = useState(1)
+  const [catImages, setCatImages] = useState<Record<string, string>>({})
+
+  // Pull a real product photo for each category so tiles are never blank.
+  useEffect(() => {
+    const supabase = getSupabase()
+    if (!supabase) return
+    const slugs = tiles.map((t) => t.slug)
+    if (slugs.length === 0) return
+    supabase
+      .from('products')
+      .select('category_slug, image_url')
+      .eq('publication_status', 'published')
+      .in('category_slug', slugs)
+      .not('image_url', 'is', null)
+      .limit(1000)
+      .then(({ data }) => {
+        const map: Record<string, string> = {}
+        for (const row of data || []) {
+          const slug = (row as { category_slug: string }).category_slug
+          const img = (row as { image_url: string | null }).image_url
+          if (slug && img && !map[slug]) map[slug] = img
+        }
+        setCatImages(map)
+      })
+  }, [tiles])
 
   const updateScroll = () => {
     const el = trackRef.current
@@ -133,11 +159,15 @@ export default function ShopByCategory({ tiles = STARTER_TILES }: { tiles?: Shop
                 aria-label={tile.name}
               >
                 <img
-                  src={tile.image || FAKE_PHOTOS[tile.slug] || placeholderTile(tile.name)}
+                  src={tile.image || catImages[tile.slug] || FAKE_PHOTOS[tile.slug] || placeholderTile(tile.name)}
                   alt={tile.name}
                   loading="lazy"
                   decoding="async"
                   className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  onError={(e) => {
+                    const fb = FAKE_PHOTOS[tile.slug] || placeholderTile(tile.name)
+                    if (e.currentTarget.src !== fb) e.currentTarget.src = fb
+                  }}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
                 <span className="absolute bottom-2 left-2 right-2 line-clamp-2 text-xs font-extrabold text-white drop-shadow sm:text-[13px]">

@@ -98,7 +98,6 @@ const USE_CARDS = [
 export default function Home() {
   const { products, fetchProducts, loading } = useProductStore()
   const [flashSales, setFlashSales] = useState<any[]>([])
-  const [campaign, setCampaign] = useState<any | null>(null)
   const [homeSections, setHomeSections] = useState<any[]>([])
   const [bestSellerIds, setBestSellerIds] = useState<string[]>([])
 
@@ -119,15 +118,6 @@ export default function Home() {
       .order('created_at', { ascending: false })
       .limit(12)
       .then(({ data }) => setFlashSales(data || []))
-    supabase
-      .from('campaigns')
-      .select('*')
-      .eq('is_active', true)
-      .lte('starts_at', nowIso)
-      .or(`ends_at.is.null,ends_at.gt.${nowIso}`)
-      .order('sort_order')
-      .limit(1)
-      .then(({ data }) => setCampaign(data && data[0] ? data[0] : null))
     supabase
       .from('homepage_sections')
       .select('*')
@@ -180,21 +170,6 @@ export default function Home() {
 
       {/* SHOP BY CATEGORY TILE ROW (Step 2 preview — fake data) */}
       <ShopByCategory />
-
-      {/* CAMPAIGN BANNER (DB-driven, only when an active campaign exists) */}
-      {campaign && (
-        <section className="wrap mt-4">
-          <Link
-            to={campaign.href || '/shop?offers=1'}
-            className="block overflow-hidden rounded-xl border border-line bg-gradient-to-r from-slate-900 to-blue-950 p-6 text-white shadow-sm transition hover:shadow-md"
-          >
-            <p className="text-[11px] font-extrabold uppercase tracking-wider text-cyan">Featured Campaign</p>
-            <h2 className="mt-1 font-display text-xl font-extrabold sm:text-2xl">{campaign.name}</h2>
-            {campaign.description && <p className="mt-1 max-w-2xl text-sm text-slate-300">{campaign.description}</p>}
-            <span className="btn btn-primary mt-4 !h-10 text-xs font-bold">Shop now →</span>
-          </Link>
-        </section>
-      )}
 
       {/* FLASH SALES (DB-driven, only when active sales exist) */}
       {flashSales.length > 0 && (
