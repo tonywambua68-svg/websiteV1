@@ -89,7 +89,7 @@ export default function ShopByCategory({ tiles = STARTER_TILES }: { tiles?: Shop
       <div className="overflow-hidden rounded-xl border border-line bg-white shadow-xs">
         {/* Header bar */}
         <Link
-          to="/shop"
+          to="/categories"
           className="flex items-center justify-between bg-ink px-4 py-3 text-white transition-colors hover:bg-ink/90"
         >
           <span className="flex items-center gap-2 font-display text-sm font-extrabold sm:text-base">
@@ -128,7 +128,7 @@ export default function ShopByCategory({ tiles = STARTER_TILES }: { tiles?: Shop
             {tiles.map((tile) => (
               <Link
                 key={tile.slug}
-                to={tile.to}
+                to={`/category/${tile.slug}`}
                 className="group relative aspect-square w-[calc(100%/2.5)] shrink-0 snap-start overflow-hidden rounded-[10px] sm:w-[calc(100%/4.25)] lg:w-[150px]"
                 aria-label={tile.name}
               >

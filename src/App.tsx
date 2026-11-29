@@ -2,6 +2,8 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import Layout from '@/components/Layout'
 import Home from '@/pages/Home'
 import Shop from '@/pages/Shop'
+import Categories from '@/pages/Categories'
+import CategoryDetail from '@/pages/CategoryDetail'
 import ProductDetail from '@/pages/ProductDetail'
 import BlogListing from '@/pages/BlogListing'
 import BlogArticle from '@/pages/BlogArticle'
@@ -68,6 +70,8 @@ function App() {
         <Route path="/" element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="shop" element={<Shop />} />
+          <Route path="categories" element={<Categories />} />
+          <Route path="category/:slug" element={<CategoryDetail />} />
           <Route path="product/:slug" element={<ProductDetail />} />
           <Route path="cart" element={<Cart />} />
           <Route path="checkout" element={<Checkout />} />
