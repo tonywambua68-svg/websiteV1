@@ -83,6 +83,7 @@ export default function ProductDetail() {
   const [reviewCount, setReviewCount] = useState(0)
   const [userReview, setUserReview] = useState<{ id: string; rating: number; body: string; status: string } | null>(null)
   const [reviewRating, setReviewRating] = useState(0)
+  const [hoverRating, setHoverRating] = useState(0)
   const [reviewBody, setReviewBody] = useState('')
   const [submittingReview, setSubmittingReview] = useState(false)
   const [reviewFeedback, setReviewFeedback] = useState<string | null>(null)
@@ -776,9 +777,21 @@ export default function ProductDetail() {
                 {user && !userReview && canReview !== false && (
                   <form onSubmit={handleSubmitReview} className="space-y-2 rounded-lg border border-line p-3">
                     <p className="text-sm font-bold text-ink">Leave a review</p>
-                    <div className="flex gap-1">
-                      {[5, 4, 3, 2, 1].map((s) => (
-                        <button key={s} type="button" onClick={() => setReviewRating(s)} aria-label={`Rate ${s} stars`} className={`rounded p-1 ${reviewRating === s ? 'text-amber' : 'text-muted'}`}><Star className="h-5 w-5" /></button>
+                    <div className="flex gap-1" onMouseLeave={() => setHoverRating(0)}>
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onMouseEnter={() => setHoverRating(s)}
+                          onFocus={() => setHoverRating(s)}
+                          onBlur={() => setHoverRating(0)}
+                          onClick={() => setReviewRating(s)}
+                          aria-label={`Rate ${s} stars`}
+                          aria-pressed={reviewRating === s}
+                          className={`rounded p-1 transition ${s <= (hoverRating || reviewRating) ? 'text-amber' : 'text-muted'}`}
+                        >
+                          <Star className={`h-5 w-5 ${s <= (hoverRating || reviewRating) ? 'fill-amber' : ''}`} />
+                        </button>
                       ))}
                     </div>
                     <textarea value={reviewBody} onChange={(e) => setReviewBody(e.target.value)} rows={3} placeholder="Share your experience…" className="input w-full text-xs" />
