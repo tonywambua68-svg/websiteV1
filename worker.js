@@ -202,9 +202,94 @@ async function fetchPage(url) {
   return { title, description, images: Array.from(new Set(images)).slice(0, 12), text }
 }
 
+// ---- Dynamic XML sitemap (public, published content only) -------------------
+const SITEMAP_CORE = [
+  ['/', 'daily', '1.0'],
+  ['/shop', 'daily', '0.9'],
+  ['/categories', 'weekly', '0.8'],
+  ['/blog', 'daily', '0.8'],
+  ['/laptop-finder', 'monthly', '0.7'],
+  ['/help', 'monthly', '0.6'],
+  ['/how-to-order', 'monthly', '0.6'],
+  ['/returns', 'monthly', '0.6'],
+  ['/about', 'monthly', '0.6'],
+  ['/faq', 'monthly', '0.6'],
+  ['/contact', 'monthly', '0.6'],
+]
+
+function sitemapEscape(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;')
+}
+
+function sitemapDate(value) {
+  if (!value) return ''
+  const d = new Date(value)
+  return Number.isNaN(d.getTime()) ? '' : d.toISOString()
+}
+
+async function sitemapRest(env, path) {
+  const base = env.SUPABASE_URL || env.VITE_SUPABASE_URL
+  const key = env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY
+  if (!base || !key) return []
+  try {
+    const res = await fetch(`${base.replace(/\/$/, '')}/rest/v1/${path}`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: 'application/json' },
+    })
+    if (!res.ok) return []
+    const data = await res.json()
+    return Array.isArray(data) ? data : []
+  } catch {
+    return []
+  }
+}
+
+async function buildSitemap(env) {
+  const site = (env.SITE_URL || 'https://oremitech.co.ke').replace(/\/+$/, '')
+  const [products, categories, articles] = await Promise.all([
+    sitemapRest(env, 'products?select=slug,published_at&publication_status=eq.published&deleted_at=is.null&order=published_at.desc&limit=5000'),
+    sitemapRest(env, 'categories?select=slug&is_active=eq.true&order=sort_order.asc'),
+    sitemapRest(env, 'blog_articles?select=slug,updated_at,published_at&publication_status=eq.published&order=published_at.desc&limit=2000'),
+  ])
+
+  const entries = SITEMAP_CORE.map(([path, changefreq, priority]) => ({ loc: `${site}${path}`, changefreq, priority }))
+
+  for (const c of categories) {
+    if (!c.slug) continue
+    entries.push({ loc: `${site}/category/${encodeURIComponent(c.slug)}`, changefreq: 'weekly', priority: '0.7' })
+  }
+  for (const a of articles) {
+    if (!a.slug) continue
+    entries.push({ loc: `${site}/blog/${a.slug}`, changefreq: 'monthly', priority: '0.8', lastmod: a.updated_at || a.published_at })
+  }
+  for (const p of products) {
+    if (!p.slug) continue
+    entries.push({ loc: `${site}/product/${encodeURIComponent(p.slug)}`, changefreq: 'weekly', priority: '0.7', lastmod: p.published_at })
+  }
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${entries
+  .map(
+    (e) =>
+      `  <url>\n    <loc>${sitemapEscape(e.loc)}</loc>${sitemapDate(e.lastmod) ? `\n    <lastmod>${sitemapDate(e.lastmod)}</lastmod>` : ''}\n    <changefreq>${e.changefreq}</changefreq>\n    <priority>${e.priority}</priority>\n  </url>`,
+  )
+  .join('\n')}
+</urlset>
+`
+  return new Response(xml, {
+    headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=1800' },
+  })
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
+    if (url.pathname === '/sitemap.xml') return buildSitemap(env)
     if (url.pathname === '/api/discover' && request.method === 'POST') {
       if (!env.SERPER_API_KEY) {
         return Response.json({ error: 'SERPER_API_KEY is not configured on the server.' }, { status: 503 })
