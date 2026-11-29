@@ -233,8 +233,10 @@ function sitemapDate(value) {
 }
 
 async function sitemapRest(env, path) {
-  const base = env.SUPABASE_URL || env.VITE_SUPABASE_URL
-  const key = env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY
+  // Public (RLS-protected) project URL + publishable key so the sitemap works
+  // even when the Worker has no Supabase env vars configured.
+  const base = env.SUPABASE_URL || env.VITE_SUPABASE_URL || 'https://nhhghvtaithxtklaumbq.supabase.co'
+  const key = env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_0fZuUM8PolJhZMDwEp8ZXg_AsbZdI1a'
   if (!base || !key) return []
   try {
     const res = await fetch(`${base.replace(/\/$/, '')}/rest/v1/${path}`, {
