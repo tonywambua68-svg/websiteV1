@@ -4,7 +4,8 @@ import { INFO_ARTICLES } from '@/lib/infoContent'
 import { getSupabase } from '@/lib/supabase'
 import ArticleBody from '@/components/ArticleBody'
 import PolicyNav from '@/components/PolicyNav'
-import { AlertTriangle, ChevronRight, CheckCircle2 } from 'lucide-react'
+import { ChevronRight, CheckCircle2 } from 'lucide-react'
+import POLICY_CONTENT from '@/lib/policyContent.json'
 
 export function InfoPage({ slug }: { slug?: string }) {
   const params = useParams()
@@ -21,17 +22,19 @@ export function InfoPage({ slug }: { slug?: string }) {
   }, [key])
 
   const article = INFO_ARTICLES[key]
+  const bundled = (POLICY_CONTENT as Record<string, { title: string; summary: string; body: string }>)[key]
+  const view = dbArticle || bundled || null
   if (loading) return <div className="wrap py-16 text-sm text-muted">Loading…</div>
-  if (dbArticle) {
+  if (view) {
     return (
       <div className="min-h-screen bg-page pb-16">
         <div className="wrap pt-4">
-          <nav className="flex items-center gap-1 text-[11px] text-muted"><Link to="/" className="hover:text-primary">Home</Link><ChevronRight className="h-3 w-3" /><Link to="/policies/returns" className="hover:text-primary">Policies</Link><ChevronRight className="h-3 w-3" /><span className="text-ink">{dbArticle.title}</span></nav>
+          <nav className="flex items-center gap-1 text-[11px] text-muted"><Link to="/" className="hover:text-primary">Home</Link><ChevronRight className="h-3 w-3" /><Link to="/policies/returns" className="hover:text-primary">Policies</Link><ChevronRight className="h-3 w-3" /><span className="text-ink">{view.title}</span></nav>
           <PolicyNav />
           <div className="mt-4 rounded-xl border border-line bg-card p-6 sm:p-8">
-            <h1 className="font-display text-2xl font-extrabold text-ink">{dbArticle.title}</h1>
-            {dbArticle.summary && <p className="mt-2 text-sm text-muted">{dbArticle.summary}</p>}
-            <div className="mt-6"><ArticleBody body={dbArticle.body} /></div>
+            <h1 className="font-display text-2xl font-extrabold text-ink">{view.title}</h1>
+            {view.summary && <p className="mt-2 text-sm text-muted">{view.summary}</p>}
+            <div className="mt-6"><ArticleBody body={view.body} /></div>
           </div>
         </div>
       </div>
@@ -58,12 +61,6 @@ export function InfoPage({ slug }: { slug?: string }) {
         <PolicyNav />
 
         <div className="mt-4 rounded-xl border border-line bg-card p-6 sm:p-8">
-          {article.draft && (
-            <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-amber-800">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-              <p className="text-xs font-bold">DRAFT — Owner approval required. This is not a published promise.</p>
-            </div>
-          )}
           <h1 className="font-display text-2xl font-extrabold text-ink">{article.title}</h1>
           <p className="mt-2 text-sm text-muted">{article.intro}</p>
           <div className="mt-6 space-y-5">

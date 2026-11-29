@@ -339,3 +339,31 @@ on conflict (slug) do update set
   published_at = coalesce(public.help_articles.published_at, now()),
   updated_at = now(),
   sort_order = excluded.sort_order;
+insert into public.help_articles (slug, category, title, summary, body, status, published_at, sort_order) values
+('cookies','policy','Cookie Policy','What cookies and similar storage the OREMITECH website uses.',
+$body$## Cookie Policy
+This policy explains the cookies and similar browser storage used by the OREMITECH SOLUTIONS website.
+
+## What the Website Uses
+The website uses essential storage to keep your cart, session and preferences working. If analytics or advertising tools are configured, they may set additional cookies. OREMITECH does not claim to use tools that are not configured.
+
+## Essential Storage
+Essential storage is needed for the website to function, including signing in, keeping items in your cart and remembering preferences. You may not be able to use all features without it.
+
+## Analytics and Optional Storage
+Optional analytics or marketing storage is used only where configured. You can control optional storage through your browser settings or the consent controls shown on the website where available.
+
+## Managing Cookies
+You can clear or block cookies in your browser settings. Blocking essential storage may affect sign-in, the cart and checkout.
+
+## Contact
+Email oremitechsolutions@gmail.com with questions about this policy.$body$,'published',now(),11)
+on conflict (slug) do update set
+  category = excluded.category,
+  title = excluded.title,
+  summary = excluded.summary,
+  body = excluded.body,
+  status = 'published',
+  published_at = coalesce(public.help_articles.published_at, now()),
+  updated_at = now(),
+  sort_order = excluded.sort_order;
