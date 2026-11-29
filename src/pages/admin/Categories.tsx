@@ -3,7 +3,18 @@ import AdminLayout from './AdminLayout'
 import { getSupabase } from '@/lib/supabase'
 import type { Category } from '@/lib/domain'
 import { slugify } from '@/lib/commerce'
-import { Plus, CheckCircle2, Layers, ToggleLeft, ToggleRight, Trash2 } from 'lucide-react'
+import { Plus, CheckCircle2, Layers, ToggleLeft, ToggleRight, Trash2, ImageIcon } from 'lucide-react'
+
+async function uploadCategoryImage(file: File): Promise<string> {
+  const supabase = getSupabase()
+  if (!supabase) throw new Error('Storage is not configured.')
+  const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg'
+  const path = `categories/${crypto.randomUUID()}.${ext}`
+  const { error } = await supabase.storage.from('banners').upload(path, file, { upsert: false, cacheControl: '31536000' })
+  if (error) throw error
+  const { data } = supabase.storage.from('banners').getPublicUrl(path)
+  return data.publicUrl
+}
 
 export default function AdminCategories() {
   const [categories, setCategories] = useState<Category[]>([])
@@ -99,6 +110,22 @@ export default function AdminCategories() {
     }
   }
 
+  const handleImageUpload = async (cat: Category, file: File | undefined) => {
+    if (!file) return
+    const supabase = getSupabase()
+    if (!supabase) { setMessage('Storage is not configured.'); return }
+    setMessage(`Uploading image for ${cat.name}…`)
+    try {
+      const url = await uploadCategoryImage(file)
+      const { error } = await supabase.from('categories').update({ image_url: url }).eq('id', cat.id)
+      if (error) throw error
+      setMessage(`Image updated for ${cat.name}.`)
+      loadCategories()
+    } catch (err) {
+      setMessage(`Image upload failed: ${(err as Error).message}`)
+    }
+  }
+
   return (
     <AdminLayout
       title="Product Categories"
@@ -120,6 +147,7 @@ export default function AdminCategories() {
             <thead className="border-b border-line text-[11px] font-extrabold uppercase text-muted">
               <tr>
                 <th className="px-5 py-3">Name & Slug</th>
+                <th className="px-4 py-3">Image</th>
                 <th className="px-4 py-3">Menu Group</th>
                 <th className="px-4 py-3">Sort Order</th>
                 <th className="px-4 py-3">Status</th>
@@ -132,6 +160,24 @@ export default function AdminCategories() {
                   <td className="px-5 py-3">
                     <p className="font-bold text-ink">{c.name}</p>
                     <p className="text-[11px] text-muted">{c.slug}</p>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-2">
+                      <div className="h-10 w-10 shrink-0 overflow-hidden rounded border border-line bg-mist">
+                        {c.image_url ? (
+                          <img src={c.image_url} alt={c.name} className="h-full w-full object-cover" />
+                        ) : (
+                          <div className="grid h-full w-full place-items-center text-muted"><ImageIcon className="h-4 w-4" /></div>
+                        )}
+                      </div>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => { void handleImageUpload(c, e.target.files?.[0]); e.target.value = '' }}
+                        className="w-24 text-[10px]"
+                        title="Upload category image"
+                      />
+                    </div>
                   </td>
                   <td className="px-4 py-3 uppercase text-[11px] font-bold text-muted">
                     {c.menu_group}

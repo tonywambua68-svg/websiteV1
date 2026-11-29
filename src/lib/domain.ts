@@ -27,6 +27,7 @@ export interface Category {
   menu_group: string
   sort_order: number
   is_active: boolean
+  image_url?: string | null
   seo_title: string | null
   seo_description: string | null
   seo_focus_keyword: string | null

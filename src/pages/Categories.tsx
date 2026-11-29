@@ -26,6 +26,7 @@ function tileGradient(name: string): string {
 export default function Categories() {
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
+  const [prodImages, setProdImages] = useState<Record<string, string>>({})
 
   useEffect(() => {
     const supabase = getSupabase()
@@ -39,6 +40,22 @@ export default function Categories() {
       .then(({ data }) => {
         setCategories((data || []) as Category[])
         setLoading(false)
+      })
+    // Real product photo per category as a representative image fallback.
+    supabase
+      .from('products')
+      .select('category_slug, image_url')
+      .eq('publication_status', 'published')
+      .not('image_url', 'is', null)
+      .limit(1000)
+      .then(({ data }) => {
+        const map: Record<string, string> = {}
+        for (const row of data || []) {
+          const slug = (row as { category_slug: string }).category_slug
+          const img = (row as { image_url: string | null }).image_url
+          if (slug && img && !map[slug]) map[slug] = img
+        }
+        setProdImages(map)
       })
   }, [])
 
@@ -91,10 +108,14 @@ export default function Categories() {
                     className="group relative flex h-32 flex-col justify-end overflow-hidden rounded-xl border border-line bg-white p-3 shadow-xs transition hover:-translate-y-0.5 hover:shadow-md"
                   >
                     <img
-                      src={tileGradient(c.name)}
+                      src={c.image_url || prodImages[c.slug] || tileGradient(c.name)}
                       alt=""
                       aria-hidden
                       className="absolute inset-0 h-full w-full object-cover opacity-90 transition-transform duration-300 group-hover:scale-105"
+                      onError={(e) => {
+                        const fb = prodImages[c.slug] || tileGradient(c.name)
+                        if (e.currentTarget.src !== fb) e.currentTarget.src = fb
+                      }}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                     <div className="relative flex items-end justify-between gap-2">
