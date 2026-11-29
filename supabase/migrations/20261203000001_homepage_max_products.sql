@@ -1,0 +1,1 @@
+alter table public.homepage_sections add column if not exists max_products int not null default 12 check (max_products between 1 and 24);

@@ -359,7 +359,7 @@ export default function Home() {
       ))}
 
       {/* PRODUCT ROWS (real catalogue data, horizontal scroll) */}
-      {deals.length > 0 && (
+      {deals.length >= 3 && (
         <div className="wrap mt-10">
           <ProductRow
             config={{
@@ -427,7 +427,7 @@ export default function Home() {
       </section>
 
       {/* 3. TODAY'S FLASH DEALS (Jumia / Amazon Explosive Deals Section) */}
-      {deals.length > 0 && (
+      {deals.length >= 3 && (
         <section className="wrap mt-10">
           <div className="rounded-xl border border-line bg-white shadow-sm overflow-hidden">
             {/* Header banner */}
@@ -658,7 +658,7 @@ function HomeSection({ section, products }: { section: any; products: any[] }) {
     .map((id: string) => products.find((p) => p.id === id))
     .filter(Boolean)
   // Auto-fill when no explicit products are chosen: fall back to newest published.
-  const items = (selected.length > 0 ? selected : products).slice(0, 12)
+  const items = (selected.length > 0 ? selected : products).slice(0, section.max_products || 12)
   if (items.length === 0 && !section.banner_image) return null
 
   const scrollerRef = useRef<HTMLDivElement>(null)

@@ -25,6 +25,7 @@ interface Section {
   subtitle: string | null
   layout: Layout
   product_ids: string[]
+  max_products: number | null
   banner_image: string | null
   banner_link: string | null
   cta_text: string | null
@@ -49,6 +50,7 @@ const EMPTY_FORM = {
   subtitle: '',
   layout: 'carousel' as Layout,
   product_ids: [] as string[],
+  max_products: '12',
   banner_image: '',
   banner_link: '',
   cta_text: '',
@@ -131,6 +133,7 @@ export default function AdminHomepageSections() {
       subtitle: s.subtitle ?? '',
       layout: s.layout,
       product_ids: s.product_ids ?? [],
+      max_products: String(s.max_products ?? 12),
       banner_image: s.banner_image ?? '',
       banner_link: s.banner_link ?? '',
       cta_text: s.cta_text ?? '',
@@ -170,7 +173,8 @@ export default function AdminHomepageSections() {
       title: form.title.trim(),
       subtitle: form.subtitle.trim() || null,
       layout: form.layout,
-      product_ids: form.product_ids,
+product_ids: form.product_ids,
+      max_products: Math.min(24, Math.max(1, Number(form.max_products) || 12)),
       banner_image: form.banner_image.trim() || null,
       banner_link: form.banner_link.trim() || null,
       cta_text: form.cta_text.trim() || null,
@@ -227,7 +231,8 @@ export default function AdminHomepageSections() {
     title: form.title || 'Section Title',
     subtitle: form.subtitle || null,
     layout: form.layout,
-    product_ids: form.product_ids,
+product_ids: form.product_ids,
+    max_products: Number(form.max_products) || 12,
     banner_image: form.banner_image || null,
     banner_link: form.banner_link || null,
     cta_text: form.cta_text || null,
@@ -291,6 +296,18 @@ export default function AdminHomepageSections() {
                 maxLength={300}
                 className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-primary"
                 placeholder="Optional supporting line"
+              />
+            </label>
+
+            <label>
+              <span className="text-[11px] font-bold uppercase tracking-wide text-muted">Max products shown</span>
+              <input
+                type="number"
+                min={1}
+                max={24}
+                value={form.max_products}
+                onChange={(e) => setForm({ ...form, max_products: e.target.value })}
+                className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-primary"
               />
             </label>
 
