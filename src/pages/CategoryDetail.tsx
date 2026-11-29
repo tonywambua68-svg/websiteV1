@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ChevronRight, Check, Package, Plus, Star } from 'lucide-react'
+import { ChevronRight, Check, Package, Plus } from 'lucide-react'
+import RatingStars from '@/components/RatingStars'
 import { getSupabase } from '@/lib/supabase'
 import { useProductStore } from '@/store/productStore'
 import { useCartStore } from '@/store/cartStore'
@@ -120,13 +121,9 @@ export default function CategoryDetail() {
                       {p.name}
                     </Link>
                     {p.brand_name && <p className="mt-0.5 text-xs font-semibold text-muted">{p.brand_name}</p>}
-                    {p.review_count > 0 && p.rating > 0 && (
-                      <div className="mt-1 flex items-center gap-1">
-                        <Star className="h-3.5 w-3.5 fill-amber text-amber" />
-                        <span className="text-xs font-bold text-ink">{p.rating.toFixed(1)}</span>
-                        <span className="text-[11px] text-muted">({p.review_count})</span>
-                      </div>
-                    )}
+                    <div className="mt-1">
+                      <RatingStars rating={p.rating} count={p.review_count} />
+                    </div>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {p.ram && <span className="rounded-md bg-muted/10 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{p.ram}</span>}
                       {p.storage_capacity && <span className="rounded-md bg-muted/10 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{p.storage_capacity}</span>}

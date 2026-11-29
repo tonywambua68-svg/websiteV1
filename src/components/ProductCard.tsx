@@ -4,7 +4,8 @@ import { availabilityLabel, conditionLabel, formatKES, specSummary } from '@/lib
 import { useCartStore } from '@/store/cartStore'
 import { useWishlistStore } from '@/store/wishlistStore'
 import { useCompareStore } from '@/store/compareStore'
-import { Heart, Check, Scale, Star, Plus } from 'lucide-react'
+import { Heart, Check, Scale, Plus } from 'lucide-react'
+import RatingStars from '@/components/RatingStars'
 import { useState } from 'react'
 
 const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
@@ -130,21 +131,8 @@ export default function ProductCard({ product }: { product: CatalogueProduct }) 
           </Link>
         </h3>
 
-        {/* Genuine rating & review count (only when real data exists) */}
-        {hasRating && (
-          <div className="flex items-center gap-1 text-[11px]">
-            <span className="flex items-center gap-0.5">
-              {[1, 2, 3, 4, 5].map((s) => (
-                <Star
-                  key={s}
-                  className={`h-3 w-3 ${s <= Math.round(rating!) ? 'fill-current text-amber' : 'text-slate-300'}`}
-                />
-              ))}
-            </span>
-            <span className="font-bold text-ink">{rating!.toFixed(1)}</span>
-            <span className="text-muted">({reviewCount})</span>
-          </div>
-        )}
+        {/* Rating stars (always shown; grey + dash when no reviews yet) */}
+        <RatingStars rating={product.rating} count={product.review_count} starClass="h-3 w-3" />
 
         {/* Hardware Specifications Snippet */}
         <p className="line-clamp-1 text-[11px] font-medium text-slate-500 bg-slate-50 px-2 py-1 rounded border border-slate-100">

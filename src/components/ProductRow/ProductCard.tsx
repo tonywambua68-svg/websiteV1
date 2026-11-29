@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { Plus, Star } from 'lucide-react'
+import { Plus } from 'lucide-react'
+import RatingStars from '@/components/RatingStars'
 
 export interface ProductRowItem {
   id?: string
@@ -69,13 +70,7 @@ export default function ProductCard({
           </Link>
         </h3>
 
-        {hasRating && (
-          <div className="flex items-center gap-1">
-            <Star className="h-3.5 w-3.5 fill-amber text-amber" />
-            <span className="text-xs font-bold text-ink">{product.rating.toFixed(1)}</span>
-            <span className="text-xs text-muted">({product.reviews})</span>
-          </div>
-        )}
+        <RatingStars rating={product.rating} count={product.reviews} starClass="h-3.5 w-3.5" />
 
         <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1">
           <span className="text-base font-extrabold text-ink">{formatKES(product.price)}</span>
