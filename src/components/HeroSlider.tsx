@@ -108,7 +108,10 @@ export default function HeroSlider({ slides: slidesProp }: { slides?: HeroSlideD
       })
   }, [slidesProp])
 
-  const slides: HeroSlideData[] = slidesProp ?? (dbSlides && dbSlides.length > 0 ? dbSlides : [OFFICIAL_SLIDE])
+  // Uploaded business banners rotate together with the official OREMITECH slide
+  // (always last), so the hero always auto-scrolls and never looks empty.
+  const slides: HeroSlideData[] = slidesProp
+    ?? (dbSlides && dbSlides.length > 0 ? [...dbSlides, OFFICIAL_SLIDE] : [OFFICIAL_SLIDE])
   const count = slides.length
 
   useEffect(() => {
