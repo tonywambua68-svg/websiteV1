@@ -253,7 +253,7 @@ async function sitemapRest(env, path) {
 async function buildSitemap(env) {
   const site = (env.SITE_URL || 'https://oremitech.co.ke').replace(/\/+$/, '')
   const [products, categories, articles] = await Promise.all([
-    sitemapRest(env, 'products?select=slug,published_at&publication_status=eq.published&deleted_at=is.null&order=published_at.desc&limit=5000'),
+    sitemapRest(env, 'catalogue_products?select=slug&order=slug.asc&limit=5000'),
     sitemapRest(env, 'categories?select=slug&is_active=eq.true&order=sort_order.asc'),
     sitemapRest(env, 'blog_articles?select=slug,updated_at,published_at&publication_status=eq.published&order=published_at.desc&limit=2000'),
   ])

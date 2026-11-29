@@ -56,9 +56,8 @@ export default function ShopByCategory({ tiles = STARTER_TILES }: { tiles?: Shop
     const slugs = tiles.map((t) => t.slug)
     if (slugs.length === 0) return
     supabase
-      .from('products')
+      .from('catalogue_products')
       .select('category_slug, image_url')
-      .eq('publication_status', 'published')
       .in('category_slug', slugs)
       .not('image_url', 'is', null)
       .limit(1000)

@@ -43,9 +43,8 @@ export default function Categories() {
       })
     // Real product photo per category as a representative image fallback.
     supabase
-      .from('products')
+      .from('catalogue_products')
       .select('category_slug, image_url')
-      .eq('publication_status', 'published')
       .not('image_url', 'is', null)
       .limit(1000)
       .then(({ data }) => {
