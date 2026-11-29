@@ -9,7 +9,7 @@ async function uploadCategoryImage(file: File): Promise<string> {
   const supabase = getSupabase()
   if (!supabase) throw new Error('Storage is not configured.')
   const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg'
-  const path = `categories/${crypto.randomUUID()}.${ext}`
+  const path = `categories/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
   const { error } = await supabase.storage.from('banners').upload(path, file, { upsert: false, cacheControl: '31536000' })
   if (error) throw error
   const { data } = supabase.storage.from('banners').getPublicUrl(path)
@@ -170,13 +170,18 @@ export default function AdminCategories() {
                           <div className="grid h-full w-full place-items-center text-muted"><ImageIcon className="h-4 w-4" /></div>
                         )}
                       </div>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => { void handleImageUpload(c, e.target.files?.[0]); e.target.value = '' }}
-                        className="w-24 text-[10px]"
+                      <label
+                        className="cursor-pointer rounded border border-line bg-mist px-2 py-1 text-[10px] font-bold text-ink hover:border-teal hover:text-teal"
                         title="Upload category image"
-                      />
+                      >
+                        Upload
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleImageUpload(cat, f); e.target.value = '' }}
+                        />
+                      </label>
                     </div>
                   </td>
                   <td className="px-4 py-3 uppercase text-[11px] font-bold text-muted">
