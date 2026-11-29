@@ -220,5 +220,7 @@ Legend for admin: ✅ exists · ➕ to build · n/a.
 - Return request backend reused: `submit_return` RPC, evidence upload, `ReturnsCentre` in Account (`/account?tab=returns`), admin `/admin/returns` review/approve/reject/inspect/refund.
 - Business details: OREMITECH SOLUTIONS, oremitechsolutions@gmail.com, 0143198930, https://oremitech.co.ke. Registration stated as pending.
 - Honest wording: no invented refund period, warranty duration, free/nationwide/same-day delivery or payment methods. Change-of-mind 7-day window matches enforced `submit_return` rule.
-- Test: `tsc` clean, build success. Public visibility and form E2E pending DB migration + staging deploy. Browser/screenshot E2E BLOCKED (no browser).
+- Test: `tsc` clean, build success. Staging deploy `377f5d5b` (2026-11-29): `/returns`, `/policies/{refunds,warranty,delivery,cancellation,payment,privacy,terms,cookies}`, `/help`, `/faq`, `/about`, `/contact` all HTTP 200. Policy text bundled in `src/lib/policyContent.json` so pages are complete and public without DB login; no DRAFT banner is rendered.
+- CMS publication: migration `20261205000001_policy_content.sql` is ready but NOT applied (DB password unavailable this session). Once applied, `help_articles` becomes the source of truth and the bundled copy is the fallback.
+- Browser/screenshot E2E BLOCKED (no browser). Return form/admin E2E requires owner login.
 - Limitations: admin policy content editor not added (DB/admin Help covers articles); registration pending; no email/SMS notifications.
