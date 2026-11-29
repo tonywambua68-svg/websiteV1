@@ -1,7 +1,7 @@
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useState } from 'react'
 import AdminLayout from './AdminLayout'
 import { getSupabase } from '@/lib/supabase'
-import { Trash2, Plus } from 'lucide-react'
+import { Trash2, Plus, Monitor, Smartphone, ImageIcon } from 'lucide-react'
 
 interface BannerRow {
   id: string
@@ -38,6 +38,12 @@ export default function AdminBanners() {
   const [mobile, setMobile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
+
+  // Local previews (object URLs) so the admin can see artwork before publishing.
+  const desktopPreview = useMemo(() => (desktop ? URL.createObjectURL(desktop) : ''), [desktop])
+  const mobilePreview = useMemo(() => (mobile ? URL.createObjectURL(mobile) : ''), [mobile])
+  useEffect(() => () => { if (desktopPreview) URL.revokeObjectURL(desktopPreview) }, [desktopPreview])
+  useEffect(() => () => { if (mobilePreview) URL.revokeObjectURL(mobilePreview) }, [mobilePreview])
 
   const load = async () => {
     const supabase = getSupabase()
@@ -115,6 +121,22 @@ export default function AdminBanners() {
 
         {message && <p className="rounded-lg border border-line bg-card p-3 text-xs font-bold text-ink">{message}</p>}
 
+        {/* Canva dimension guidance */}
+        <div className="rounded-xl border border-line bg-card p-4 text-xs text-muted">
+          <p className="mb-2 flex items-center gap-1.5 font-extrabold text-ink"><ImageIcon className="h-4 w-4 text-primary" /> Recommended Canva sizes</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <div className="flex items-start gap-2">
+              <Monitor className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <p><span className="font-bold text-ink">Desktop:</span> 1920 × 600 px (wide, ~3.2:1). Keep key text in the centre; important content away from edges.</p>
+            </div>
+            <div className="flex items-start gap-2">
+              <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <p><span className="font-bold text-ink">Mobile:</span> 1080 × 1350 px (portrait, 4:5) or 750 × 1000. Big readable text, minimal detail.</p>
+            </div>
+          </div>
+          <p className="mt-2">Images keep their proportions (never stretched). If you omit a mobile image, the desktop image is shown responsively on phones.</p>
+        </div>
+
         <form onSubmit={save} className="rounded-xl border border-line bg-card p-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <label><span className="text-[11px] font-bold uppercase text-muted">Placement</span>
@@ -150,6 +172,35 @@ export default function AdminBanners() {
               <input type="file" accept="image/*" onChange={(e) => setMobile(e.target.files?.[0] || null)} className="input mt-1 w-full text-xs" />
             </label>
           </div>
+
+          {/* Live preview (desktop + mobile) */}
+          {(desktopPreview || mobilePreview) && (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {desktopPreview && (
+                <div>
+                  <p className="mb-1 flex items-center gap-1.5 text-[11px] font-bold uppercase text-muted"><Monitor className="h-3.5 w-3.5" /> Desktop preview</p>
+                  <div className="overflow-hidden rounded-lg border border-line bg-slate-50">
+                    <img src={desktopPreview} alt="Desktop preview" className="max-h-48 w-full object-contain" />
+                  </div>
+                  {(form.title || form.button_label) && (
+                    <div className="mt-1 rounded-lg bg-ink/90 p-2 text-center text-white">
+                      {form.title && <p className="text-xs font-extrabold">{form.title}</p>}
+                      {form.button_label && <span className="mt-1 inline-block rounded bg-white px-2 py-0.5 text-[10px] font-bold text-primary">{form.button_label}</span>}
+                    </div>
+                  )}
+                </div>
+              )}
+              {mobilePreview && (
+                <div>
+                  <p className="mb-1 flex items-center gap-1.5 text-[11px] font-bold uppercase text-muted"><Smartphone className="h-3.5 w-3.5" /> Mobile preview</p>
+                  <div className="overflow-hidden rounded-lg border border-line bg-slate-50">
+                    <img src={mobilePreview} alt="Mobile preview" className="mx-auto max-h-48 w-auto object-contain" />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="mt-3 flex items-center justify-between">
             <label className="flex items-center gap-2 text-xs font-bold text-ink"><input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} />Active</label>
             <button disabled={busy} className="btn btn-primary !h-10 text-xs font-bold disabled:opacity-50"><Plus className="h-4 w-4" />{busy ? 'Saving…' : 'Publish banner'}</button>

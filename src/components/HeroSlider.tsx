@@ -24,6 +24,7 @@ export interface HeroSlideData {
   products?: HeroProduct[]
   image?: string
   mobile_image?: string
+  variant?: 'default'
 }
 
 const BG: Record<HeroBackground, string> = {
@@ -49,15 +50,13 @@ function formatKES(value: number): string {
 // Single official OREMITECH slide shown when no admin hero banners exist.
 const OFFICIAL_SLIDE: HeroSlideData = {
   id: 'official',
-  tag: 'GENUINE LAPTOPS & ACCESSORIES',
-  title: 'High-Performance Laptops in Kenya',
-  text: 'Core i5 & i7 EliteBooks, Latitudes & ThinkPads with full specifications on every product.',
-  button_text: 'Shop Now',
-  link: '/shop?category=laptops',
+  variant: 'default',
+  tag: 'OREMITECH · TECHNOLOGY MARKETPLACE',
+  title: 'Technology. Quality. Smart Choices.',
+  text: 'Discover laptops, workstations, accessories and technology designed to help you study, work and achieve more.',
+  button_text: 'Explore Products',
+  link: '/shop',
   background: 'navy',
-  products: [
-    { name: 'Business Laptops', price: 25800, old_price: 32000, image: '' },
-  ],
 }
 
 interface BannerRow {
@@ -188,13 +187,46 @@ export default function HeroSlider({ slides: slidesProp }: { slides?: HeroSlideD
             const accent = s.accent ?? ACCENT[s.background ?? 'navy']
             const products = s.products ?? []
             const isImageBanner = !!s.image && products.length === 0
+            const isDefault = s.variant === 'default'
             return (
               <div
                 key={s.id}
                 className={`absolute inset-0 transition-opacity duration-500 ${i === index ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'}`}
                 aria-hidden={i !== index}
               >
-                {isImageBanner ? (
+                {isDefault ? (
+                  <div className="relative flex h-full w-full flex-col overflow-hidden bg-gradient-to-br from-[#0b1a33] via-[#0a2a5e] to-[#087BFF] text-white lg:flex-row">
+                    {/* decorative glow */}
+                    <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-cyan/20 blur-3xl" />
+                    <div className="pointer-events-none absolute -bottom-20 left-10 h-56 w-56 rounded-full bg-blue-500/20 blur-3xl" />
+
+                    {/* Left: copy + CTAs */}
+                    <div className="relative flex flex-1 flex-col justify-center gap-2.5 p-5 sm:p-8 lg:p-12">
+                      {s.tag && (
+                        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-cyan backdrop-blur">
+                          {s.tag}
+                        </span>
+                      )}
+                      <h2 className="font-display text-2xl font-extrabold leading-tight sm:text-3xl lg:text-5xl line-clamp-2">
+                        {s.title}
+                      </h2>
+                      {s.text && <p className="max-w-xl text-xs text-slate-200 sm:text-sm lg:text-base line-clamp-3">{s.text}</p>}
+                      <div className="mt-2 flex flex-wrap items-center gap-2.5">
+                        <Link to={s.link} className="btn !h-11 bg-white px-5 text-sm font-extrabold text-primary shadow-lg hover:bg-slate-100">
+                          {s.button_text || 'Explore Products'}
+                        </Link>
+                        <Link to="/laptop-finder" className="btn !h-11 border border-white/40 bg-white/5 px-5 text-sm font-bold text-white backdrop-blur hover:bg-white/15">
+                          Find Your Laptop
+                        </Link>
+                      </div>
+                    </div>
+
+                    {/* Right: electronics illustration */}
+                    <div className="relative hidden items-center justify-center lg:flex lg:w-[44%]">
+                      <DefaultHeroArt />
+                    </div>
+                  </div>
+                ) : isImageBanner ? (
                   // Full-bleed admin image banner with overlay text.
                   <Link to={s.link} className="relative block h-full w-full">
                     <picture>
@@ -307,5 +339,49 @@ export default function HeroSlider({ slides: slidesProp }: { slides?: HeroSlideD
         )}
       </div>
     </section>
+  )
+}
+
+// Inline electronics illustration for the default hero (laptop + phone + buds).
+function DefaultHeroArt() {
+  return (
+    <svg viewBox="0 0 420 320" className="h-[80%] w-[80%] drop-shadow-2xl" role="img" aria-label="Laptop, smartphone and earbuds illustration">
+      <defs>
+        <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#0ea5e9" />
+          <stop offset="1" stopColor="#2563eb" />
+        </linearGradient>
+        <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#e2e8f0" />
+          <stop offset="1" stopColor="#94a3b8" />
+        </linearGradient>
+      </defs>
+      {/* Glow platform */}
+      <ellipse cx="210" cy="286" rx="150" ry="18" fill="#0ea5e9" opacity="0.25" />
+      {/* Laptop */}
+      <g>
+        <rect x="70" y="96" width="230" height="150" rx="10" fill="url(#body)" />
+        <rect x="80" y="106" width="210" height="130" rx="6" fill="url(#screen)" />
+        <rect x="92" y="120" width="70" height="8" rx="4" fill="#fff" opacity="0.85" />
+        <rect x="92" y="138" width="120" height="6" rx="3" fill="#fff" opacity="0.55" />
+        <rect x="92" y="152" width="150" height="6" rx="3" fill="#fff" opacity="0.4" />
+        <rect x="92" y="166" width="100" height="6" rx="3" fill="#fff" opacity="0.3" />
+        {/* Base */}
+        <path d="M50 246 h270 l18 22 a6 6 0 0 1 -5 9 H37 a6 6 0 0 1 -5 -9 z" fill="#cbd5e1" />
+        <rect x="150" y="250" width="70" height="6" rx="3" fill="#94a3b8" />
+      </g>
+      {/* Phone */}
+      <g>
+        <rect x="300" y="150" width="70" height="130" rx="14" fill="#0f172a" />
+        <rect x="306" y="158" width="58" height="114" rx="8" fill="url(#screen)" />
+        <rect x="322" y="164" width="26" height="6" rx="3" fill="#fff" opacity="0.8" />
+      </g>
+      {/* Earbuds case */}
+      <g>
+        <rect x="250" y="70" width="54" height="40" rx="12" fill="#e2e8f0" />
+        <circle cx="264" cy="90" r="6" fill="#94a3b8" />
+        <circle cx="290" cy="90" r="6" fill="#94a3b8" />
+      </g>
+    </svg>
   )
 }

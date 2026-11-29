@@ -5,6 +5,7 @@ import SocialLinks from '@/components/SocialLinks'
 import { getSupabase } from '@/lib/supabase'
 import { useSettingsStore } from '@/store/settingsStore'
 import { Phone, MapPin, Mail, ShieldCheck, Truck, CreditCard, RotateCcw } from 'lucide-react'
+import WhereToFindUs from '@/components/WhereToFindUs'
 
 export default function Footer() {
   const settings = useSettingsStore((state) => state.settings)
@@ -71,6 +72,12 @@ export default function Footer() {
 
           <SocialLinks className="mt-5" />
         </div>
+
+      {/* Where to Find Us */}
+      <div className="wrap pt-10">
+        <WhereToFindUs theme="dark" />
+      </div>
+
       <div className="wrap grid gap-8 py-12 sm:grid-cols-2 lg:grid-cols-5">
         {/* Brand info */}
         <div>

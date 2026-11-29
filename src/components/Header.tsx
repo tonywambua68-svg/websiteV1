@@ -34,7 +34,7 @@ export default function Header() {
   const subtotal = items.reduce((sum, item) => sum + item.unit_price * item.quantity, 0)
   const { user, isAuthenticated, logout } = useAuthStore()
   const saved = useWishlistStore((state) => state.ids.length)
-  const supportPhone = useSettingsStore((state) => state.settings.whatsapp_e164) || '+254 700 000 000'
+  const supportPhone = useSettingsStore((state) => state.settings.whatsapp_e164)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [megaOpen, setMegaOpen] = useState(false)
   const navigate = useNavigate()
@@ -67,16 +67,20 @@ export default function Header() {
             <Link to="/order-tracking" className="hover:text-cyan transition-colors">
               Track Order
             </Link>
-            <span className="text-white/30">|</span>
-            <a
-              href={`https://wa.me/${supportPhone.replace(/\D/g, '')}`}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-1 hover:text-cyan transition-colors"
-            >
-              <Phone className="h-3 w-3 text-success" />
-              <span>WhatsApp Support</span>
-            </a>
+            {supportPhone && (
+              <>
+                <span className="text-white/30">|</span>
+                <a
+                  href={`https://wa.me/${supportPhone.replace(/\D/g, '')}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-1 hover:text-cyan transition-colors"
+                >
+                  <Phone className="h-3 w-3 text-success" />
+                  <span>WhatsApp Support</span>
+                </a>
+              </>
+            )}
           </div>
         </div>
       </div>

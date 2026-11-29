@@ -6,6 +6,7 @@ import ProductRow from '@/components/ProductRow/ProductRow'
 import type { ProductRowItem } from '@/components/ProductRow/ProductCard'
 import type { CatalogueProduct } from '@/lib/domain'
 import RecentlyViewed from '@/components/RecentlyViewed'
+import WhereToFindUs from '@/components/WhereToFindUs'
 import ShopByCategory from '@/components/ShopByCategory'
 import HeroSlider from '@/components/HeroSlider'
 import { getSupabase } from '@/lib/supabase'
@@ -492,6 +493,11 @@ export default function Home() {
 
       {/* Recently Viewed Products */}
       <RecentlyViewed />
+
+      {/* WHERE TO FIND US */}
+      <div className="wrap mt-14">
+        <WhereToFindUs />
+      </div>
 
       {/* EDUCATIONAL / BUYING GUIDES */}
       <section className="wrap mt-14">
