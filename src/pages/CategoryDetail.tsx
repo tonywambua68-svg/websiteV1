@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ChevronRight, ShoppingCart, Check, Package } from 'lucide-react'
+import { ChevronRight, Check, Package, Plus } from 'lucide-react'
 import { getSupabase } from '@/lib/supabase'
 import { useProductStore } from '@/store/productStore'
 import { useCartStore } from '@/store/cartStore'
@@ -94,14 +94,26 @@ export default function CategoryDetail() {
                   key={p.id}
                   className="group flex flex-col gap-4 rounded-xl border border-line bg-white p-4 shadow-xs transition hover:shadow-md sm:flex-row sm:items-center"
                 >
-                  <Link to={`/product/${p.slug}`} className="relative block h-40 w-full shrink-0 overflow-hidden rounded-xl border border-line bg-white sm:h-32 sm:w-32">
-                    <img src={p.image_url || PLACEHOLDER} alt={p.name} loading="lazy" className="h-full w-full object-contain p-2" />
-                    {onSale && (
-                      <span className="absolute left-2 top-2 rounded-md bg-error px-1.5 py-0.5 text-[10px] font-extrabold text-white">
-                        -{Math.round(((p.comparison_price! - p.selling_price) / p.comparison_price!) * 100)}%
-                      </span>
-                    )}
-                  </Link>
+                  <div className="relative h-40 w-full shrink-0 sm:h-32 sm:w-32">
+                    <Link to={`/product/${p.slug}`} className="relative block h-full w-full overflow-hidden rounded-xl border border-line bg-white">
+                      <img src={p.image_url || PLACEHOLDER} alt={p.name} loading="lazy" className="h-full w-full object-contain p-2" />
+                      {onSale && (
+                        <span className="absolute left-2 top-2 rounded-md bg-error px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                          -{Math.round(((p.comparison_price! - p.selling_price) / p.comparison_price!) * 100)}%
+                        </span>
+                      )}
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => handleAdd(p)}
+                      disabled={soldOut}
+                      aria-label={`Add ${p.name} to cart`}
+                      title={soldOut ? 'Out of stock' : 'Add to cart'}
+                      className={`absolute bottom-2 right-2 z-10 grid h-9 w-9 place-items-center rounded-full text-white shadow-md transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${addedId === p.id ? 'bg-success' : 'bg-ink hover:scale-105'}`}
+                    >
+                      {addedId === p.id ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                    </button>
+                  </div>
 
                   <div className="min-w-0 flex-1">
                     <Link to={`/product/${p.slug}`} className="line-clamp-2 font-display text-base font-extrabold text-ink hover:text-primary sm:text-lg">
@@ -125,14 +137,6 @@ export default function CategoryDetail() {
                       <p className="font-display text-lg font-extrabold text-ink">{formatKES(p.selling_price)}</p>
                       {onSale && <p className="text-xs text-muted line-through">{formatKES(p.comparison_price)}</p>}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleAdd(p)}
-                      disabled={soldOut}
-                      className="btn btn-primary !h-10 px-4 text-xs font-bold disabled:opacity-50"
-                    >
-                      {soldOut ? 'Sold out' : addedId === p.id ? <><Check className="h-4 w-4" /> Added</> : <><ShoppingCart className="h-4 w-4" /> Add to cart</>}
-                    </button>
                   </div>
                 </article>
               )

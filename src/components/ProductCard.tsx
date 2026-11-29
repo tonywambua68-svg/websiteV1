@@ -4,7 +4,7 @@ import { availabilityLabel, conditionLabel, formatKES, specSummary } from '@/lib
 import { useCartStore } from '@/store/cartStore'
 import { useWishlistStore } from '@/store/wishlistStore'
 import { useCompareStore } from '@/store/compareStore'
-import { Heart, ShoppingCart, Check, Scale, Star } from 'lucide-react'
+import { Heart, Check, Scale, Star, Plus } from 'lucide-react'
 import { useState } from 'react'
 
 const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
@@ -33,6 +33,7 @@ export default function ProductCard({ product }: { product: CatalogueProduct }) 
   const handleAddToCart = async (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
+    if (!available) return
     const ok = await addItem(product, 1)
     if (ok) {
       setAdded(true)
@@ -99,6 +100,20 @@ export default function ProductCard({ product }: { product: CatalogueProduct }) 
             <Scale className="h-3.5 w-3.5" />
           </button>
         </div>
+
+        {/* Compact plus add-to-cart (consistent across all product cards) */}
+        <button
+          type="button"
+          aria-label={`Add ${product.name} to cart`}
+          title={available ? 'Add to cart' : 'Out of stock'}
+          disabled={!available}
+          onClick={handleAddToCart}
+          className={`absolute bottom-2 right-2 z-10 grid h-9 w-9 place-items-center rounded-full text-white shadow-md transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${
+            added ? 'bg-success' : 'bg-ink hover:scale-105'
+          }`}
+        >
+          {added ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+        </button>
       </div>
 
       {/* Product Information */}
@@ -158,37 +173,6 @@ export default function ProductCard({ product }: { product: CatalogueProduct }) 
               {availabilityLabel(product.availability)}
             </span>
           )}
-        </div>
-
-        {/* Action Buttons: Details and Add to Cart */}
-        <div className="mt-auto grid grid-cols-2 gap-2 pt-2.5">
-          <Link
-            to={`/product/${product.slug}`}
-            className="flex h-9 items-center justify-center rounded-md border border-line bg-white text-xs font-bold text-slate-700 hover:border-primary hover:text-primary hover:bg-blue-50/40 transition-colors"
-          >
-            Details
-          </Link>
-
-          <button
-            type="button"
-            disabled={!available}
-            onClick={handleAddToCart}
-            className={`flex h-9 items-center justify-center gap-1 rounded-md text-xs font-bold text-white transition-all shadow-sm ${
-              added
-                ? 'bg-success text-white'
-                : 'bg-primary hover:bg-primary-hover shadow-primary/25'
-            }`}
-          >
-            {added ? (
-              <>
-                <Check className="h-3.5 w-3.5" /> Added
-              </>
-            ) : (
-              <>
-                <ShoppingCart className="h-3.5 w-3.5" /> Add
-              </>
-            )}
-          </button>
         </div>
       </div>
     </article>
