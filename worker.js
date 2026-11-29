@@ -99,9 +99,76 @@ function categoryOf(title, text) {
   return 'laptops'
 }
 
+// Seller / store branding and generic chrome that must never be imported as a
+// product image. Returns { accepted, skipped } so the importer can show a
+// collapsed "Skipped by importer" list with the reason for each drop.
+const IMAGE_URL_BLOCK = [
+  [/\.svg(\?|#|$)/i, 'svg'],
+  [/facebook|twitter\.com\/|x\.com\/|instagram|youtube|pinterest|linkedin/i, 'social'],
+  [/whatsapp|wa\.me|t\.me\/|telegram/i, 'chat'],
+  [/logo|brand-mark|wordmark/i, 'logo'],
+  [/\bicon\b|sprite|symbol|badge|ribbon/i, 'icon_or_badge'],
+  [/favicon/i, 'favicon'],
+  [/avatar|profile-pic|user-image/i, 'avatar'],
+  [/banner|hero-image|promo|advert|carousel|slider/i, 'banner'],
+  [/placeholder|default-product|no-image|coming-soon|dummy|fallback/i, 'placeholder'],
+  [/shipping|delivery|free-shipping|cod|cash-on-delivery/i, 'shipping_graphic'],
+  [/return-policy|returns|warranty-badge|warranty-sticker/i, 'policy_graphic'],
+  [/payment|visa|mastercard|mpesa|m-pesa|paypal|amex|card-icons/i, 'payment_graphic'],
+  [/header|footer|navbar|top-bar|sidebar|menu-|navigation/i, 'page_chrome'],
+  [/customer|review-star|rating-star|testimonial/i, 'review_graphic'],
+  [/supplier|vendor|seller|store-|shop-|quality-electronics/i, 'seller_branding'],
+  [/ssl-images-amazon|fls-na\.amazon|uedata|tracking|pixel|analytics/i, 'third_party_tracking'],
+  [/\/news\/|\/blog\/|\/category\/|\/collection\//i, 'listing_page'],
+]
+
 function cleanImages(images) {
-  return images.filter((u) => !/\.svg|\.png$/i.test(u) || /product|upload|photo|img/i.test(u))
-    .filter((u) => !/facebook|whatsapp|logo|icon|shipping|customer|return|placeholder|sprite|fls-na.amazon|ssl-images-amazon|fallback|prime|uedata|tracking|pixel|supplier|quality-electronics/i.test(u))
+  const accepted = []
+  const skipped = []
+  const seen = new Set()
+  for (const raw of images) {
+    const u = String(raw || '').trim()
+    if (!u) continue
+    let reason = ''
+    for (const [re, label] of IMAGE_URL_BLOCK) {
+      if (re.test(u)) { reason = label; break }
+    }
+    if (reason) {
+      skipped.push({ url: u, reason })
+      continue
+    }
+    const key = u.toLowerCase()
+    if (seen.has(key)) { skipped.push({ url: u, reason: 'duplicate' }); continue }
+    seen.add(key)
+    accepted.push(u)
+  }
+  return { accepted, skipped }
+}
+
+// Remove seller / store branding and contact noise from product text.
+// blockedNames is a list of seller/store names supplied by the admin.
+function cleanProductText(text, blockedNames) {
+  let out = decode(text)
+  const names = (blockedNames || []).map((n) => String(n || '').trim()).filter((n) => n.length >= 3)
+  for (const name of names) {
+    const safe = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    out = out.replace(new RegExp(`(^|[\\s|,;:-])${safe}(?=$|[\\s|,;.:\\-]|$)`, 'gi'), '$1')
+    out = out.replace(new RegExp(`\\s*[|\\-:]\\s*${safe}\\s*$`, 'i'), '')
+  }
+  out = out
+    .replace(/\bfor sale in (nairobi|kenya|mom(《)?basa)\b/gi, '')
+    .replace(/\b(call us|call|sms|text|whats\s?app|phone|tel|mobile)\b\s*[:\-]?\s*\+?\d[\d\s\-]{6,}/gi, '')
+    .replace(/\+?\d[\d\s\-]{7,}\d/g, '')
+    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '')
+    .replace(/https?:\/\/\S+/gi, '')
+    .replace(/\bwhats\s?app\b\s*[:\-]?\s*\+?\d*/gi, '')
+    .replace(/\b(?:nairobi|kenya)\b/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([,.|])/g, '$1')
+    .replace(/([|])\s*([|])+/g, '$1')
+    .trim()
+    .replace(/^[\s|,:\-]+|[\s|,:\-]+$/g, '')
+  return out
 }
 
 async function fetchPage(url) {
@@ -117,11 +184,16 @@ async function fetchPage(url) {
   const ogImage = meta('og:image')
   const images = []
   if (ogImage) images.push(ogImage)
-  const imgRe = /<img[^>]+src=["']([^"']+)["']/gi
-  let m
-  while ((m = imgRe.exec(html)) && images.length < 6) {
-    try { images.push(new URL(m[1], url).href) } catch { /* ignore */ }
+  const collect = (attr) => {
+    const re = new RegExp(`<img[^>]+${attr}=["']([^"']+)["']`, 'gi')
+    let m
+    while ((m = re.exec(html)) && images.length < 10) {
+      try { images.push(new URL(m[1], url).href) } catch { /* ignore */ }
+    }
   }
+  collect('src')
+  collect('data-src')
+  collect('data-original')
   const text = html
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
@@ -138,7 +210,12 @@ export default {
         return Response.json({ error: 'SERPER_API_KEY is not configured on the server.' }, { status: 503 })
       }
       let name = ''
-      try { name = String((await request.json()).name || '').trim() } catch { /* ignore */ }
+      let blockedNames = []
+      try {
+        const body = await request.json()
+        name = String(body.name || '').trim()
+        if (Array.isArray(body.blockedNames)) blockedNames = body.blockedNames
+      } catch { /* ignore */ }
       if (!name) return Response.json({ error: 'Product name is required.' }, { status: 400 })
 
       try {
@@ -166,10 +243,13 @@ export default {
         if (!page || !best) return Response.json({ error: 'Source pages could not be read.' }, { status: 502 })
 
         const title = page.title || best.title
-        const specs = extractSpecs(title, page.text.slice(0, 20000))
+        const cleanedImages = cleanImages(page.images)
+        const cleanedTitle = cleanProductText(title, blockedNames)
+        const cleanedDescription = page.description ? cleanProductText(page.description, blockedNames) : null
+        const specs = extractSpecs(cleanedTitle || title, page.text.slice(0, 20000))
         const brand = (title.match(/^(hp|dell|lenovo|asus|acer|samsung|apple|msi|logitech|jbl|sony|canon|epson)\b/i) || [])[1] || null
         const queryModel = modelOf(name)
-        const titleModel = modelOf(title)
+        const titleModel = modelOf(cleanedTitle || title)
         const conflicts = []
         if (queryModel && titleModel && queryModel !== titleModel && !queryModel.includes(titleModel) && !titleModel.includes(queryModel)) conflicts.push('Model in title differs from the supplied name')
         const queryGen = (name.match(/(\d{1,2}(?:st|nd|rd|th)\s+gen)/i) || [])[1]
@@ -180,12 +260,13 @@ export default {
         const missing = ['processor_model','ram','storage_capacity','screen_size'].filter((k) => !specs[k])
 
         return Response.json({
-          title,
+          title: cleanedTitle || title,
           brand: brand ? brand.toUpperCase() : null,
           categorySlug: categoryOf(title, name),
-          description: page.description,
-          image: cleanImages(page.images)[0] || null,
-          images: cleanImages(page.images),
+          description: cleanedDescription,
+          image: cleanedImages.accepted[0] || null,
+          images: cleanedImages.accepted,
+          imageSkipped: cleanedImages.skipped,
           specs,
           sourceUrl: best.link,
           confidence: Math.min(99, Math.round(best.score * 100)),

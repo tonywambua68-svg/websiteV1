@@ -16,6 +16,7 @@ import {
   deleteImports,
   deleteAllImports,
   addImportImage,
+  updateImportImage,
   approveImport,
   bulkPublish,
   type SupplierOption,
@@ -232,6 +233,10 @@ export default function AdminProductImport() {
   // Queue of imports
   const [queue, setQueue] = useState<ProductImportRow[]>([])
   const [queueFilter, setQueueFilter] = useState('')
+  const [blockedSellerNames, setBlockedSellerNames] = useState<string[]>([])
+  const [skippedOpen, setSkippedOpen] = useState(false)
+  const [skippedRows, setSkippedRows] = useState<Array<{ imageId: string; importId: string; title: string; url: string; reason: string }>>([])
+  const [skippedLoading, setSkippedLoading] = useState(false)
 
   // Selection and bulk delete state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
@@ -274,14 +279,66 @@ export default function AdminProductImport() {
       .catch(() => setQueue([]))
   }
 
+  const loadSkipped = async () => {
+    const supabase = getSupabase()
+    if (!supabase) { setSkippedRows([]); return }
+    setSkippedLoading(true)
+    const { data, error } = await supabase
+      .from('product_import_images')
+      .select('id, import_id, url, skipped_reason')
+      .eq('status', 'rejected')
+      .not('skipped_reason', 'is', null)
+      .order('created_at', { ascending: false })
+      .limit(200)
+    if (error || !data) { setSkippedRows([]); setSkippedLoading(false); return }
+    const imports = await fetchImports().catch(() => [] as ProductImportRow[])
+    const titleById = new Map(imports.map((r) => [r.id, r.title]))
+    setSkippedRows((data as Array<{ id: string; import_id: string; url: string; skipped_reason: string }>).map((r) => ({
+      imageId: r.id,
+      importId: r.import_id,
+      title: titleById.get(r.import_id) || 'Imported product',
+      url: r.url,
+      reason: r.skipped_reason || 'unknown',
+    })))
+    setSkippedLoading(false)
+  }
+
+  const restoreSkipped = async (imageId: string) => {
+    setBusy(true)
+    setError(null)
+    try {
+      await updateImportImage(imageId, { status: 'pending', relevance: 'unverified', skipped_reason: null, verification_note: 'Restored by administrator.' } as any)
+      setMessage('Image restored to the review queue.')
+      await loadSkipped()
+      refreshQueue()
+    } catch (err: any) {
+      setError(err.message || 'Could not restore the image.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   useEffect(() => {
     loadSuppliers()
       .then(setSuppliers)
       .catch(() => setSuppliers([]))
     refreshQueue()
+    loadSkipped()
+    const supabase = getSupabase()
+    if (supabase) {
+      void supabase.from('business_settings').select('value').eq('key', 'blocked_seller_names').maybeSingle()
+        .then(({ data }) => {
+          const raw = String(data?.value || '')
+          setBlockedSellerNames(raw.split(/[\n,]/).map((s) => s.trim()).filter((s) => s.length >= 3))
+        })
+    }
   }, [])
 
   const selectedSupplier = useMemo(() => suppliers.find((s) => s.id === supplierId) || null, [suppliers, supplierId])
+
+  useEffect(() => {
+    if (skippedOpen) void loadSkipped()
+  }, [skippedOpen])
 
   useEffect(() => {
     if (selectedSupplier) {
@@ -1096,7 +1153,7 @@ export default function AdminProductImport() {
           supplier_price: null,
         })
         if (discoveryConfigured()) {
-          const found = await discoverProduct(name).catch(() => null)
+          const found = await discoverProduct({ name, blockedNames: blockedSellerNames }).catch(() => null)
           if (found) {
             const sourceDuplicate = await detectDuplicate({ sourceUrl: found.sourceUrl }).catch(() => null)
             if (sourceDuplicate && sourceDuplicate.importId !== row.id) {
@@ -1146,28 +1203,48 @@ export default function AdminProductImport() {
               discovery_confidence: found.confidence,
               discovery_source: found.sourceUrl,
             })
-            let imageSaved = 0
-            let imageFailed = 0
-            for (const [index, url] of found.images.slice(0, 5).entries()) {
-              if (!/^https?:\/\//i.test(url)) { imageFailed += 1; continue }
-              try {
-                await addImportImage(row.id, {
-                  url,
-                  alt: `${found.title} image ${index + 1}`,
-                  is_primary: index === 0,
-                  status: 'pending',
-                  source_url: found.sourceUrl,
-relevance: 'unverified',
-                method: 'discovery',
-                })
-                imageSaved += 1
-              } catch {
-                imageFailed += 1
+             let imageSaved = 0
+             let imageFailed = 0
+             for (const [index, url] of found.images.slice(0, 5).entries()) {
+               if (!/^https?:\/\//i.test(url)) { imageFailed += 1; continue }
+               try {
+                 await addImportImage(row.id, {
+                   url,
+                   alt: `${found.title} image ${index + 1}`,
+                   is_primary: index === 0,
+                   status: 'pending',
+                   source_url: found.sourceUrl,
+                 relevance: 'unverified',
+                 method: 'discovery',
+                 })
+                 imageSaved += 1
+               } catch {
+                 imageFailed += 1
+               }
+             }
+             for (const skipped of found.imageSkipped ?? []) {
+               try {
+                 await addImportImage(row.id, {
+                   url: skipped.url,
+                   alt: null,
+                   is_primary: false,
+                   status: 'rejected',
+                   source_url: found.sourceUrl,
+                   relevance: 'rejected',
+                   method: 'discovery',
+                   verification_note: `Skipped by importer: ${skipped.reason}`,
+                    skipped_reason: skipped.reason,
+                  })
+                } catch {
+                  /* ignore */
+                }
               }
-            }
-            if (imageFailed > 0) {
-              await updateImport(row.id, { extraction_notes: `Discovered ${found.sourceUrl} (confidence ${found.confidence}%); images saved ${imageSaved}, failed ${imageFailed}${found.flags?.length ? `; flags: ${found.flags.join(', ')}` : ''}${found.conflicts?.length ? `; conflicts: ${found.conflicts.join(', ')}` : ''}` }).catch(() => null)
-            }
+             const skipCount = (found.imageSkipped ?? []).length
+             if (skipCount > 0) setSkippedOpen(true)
+             const skipNote = skipCount > 0 ? `; skipped ${skipCount} image(s)` : ''
+             if (imageFailed > 0 || skipNote) {
+               await updateImport(row.id, { extraction_notes: `Discovered ${found.sourceUrl} (confidence ${found.confidence}%); images saved ${imageSaved}, failed ${imageFailed}${skipNote}${found.flags?.length ? `; flags: ${found.flags.join(', ')}` : ''}${found.conflicts?.length ? `; conflicts: ${found.conflicts.join(', ')}` : ''}` }).catch(() => null)
+             }
           }
         }
         added += 1
@@ -1734,6 +1811,51 @@ relevance: 'unverified',
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Create Draft & Open Review
           </button>
         </form>
+      )}
+
+      {/* SKIPPED BY IMPORTER */}
+      {skippedRows.length > 0 && (
+        <div className="mb-6 rounded-xl border border-amber/40 bg-amber/5 shadow-xs">
+          <button
+            type="button"
+            onClick={() => setSkippedOpen((v) => !v)}
+            className="flex w-full items-center justify-between px-4 py-3 text-left"
+          >
+            <span className="flex items-center gap-2 text-xs font-extrabold text-amberdeep">
+              <AlertTriangle className="h-4 w-4" />
+              Skipped by importer ({skippedRows.length})
+            </span>
+            <span className="text-[11px] font-bold text-muted">{skippedOpen ? 'Hide' : 'Show'}</span>
+          </button>
+          {skippedOpen && (
+            <div className="border-t border-amber/30 px-4 py-3">
+              {skippedLoading ? (
+                <p className="text-xs text-muted">Loading skipped images…</p>
+              ) : (
+                <ul className="space-y-2">
+                  {skippedRows.map((row) => (
+                    <li key={row.imageId} className="flex flex-col gap-2 rounded-lg border border-line bg-card p-2.5 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="min-w-0">
+                        <p className="truncate text-[11px] font-bold text-ink">{row.title}</p>
+                        <p className="truncate text-[10px] text-muted">{row.url}</p>
+                        <span className="mt-0.5 inline-block rounded bg-amber/15 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-amberdeep">{row.reason.replace(/_/g, ' ')}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => restoreSkipped(row.imageId)}
+                        disabled={busy}
+                        className="btn btn-outline !h-7 !px-2.5 text-[10px] font-bold disabled:opacity-50"
+                      >
+                        Restore
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="mt-2 text-[10px] text-muted">These images were filtered out because they matched seller branding, page chrome, or non-product graphics. Restore any that are genuinely the product.</p>
+            </div>
+          )}
+        </div>
       )}
 
       {/* STAGING QUEUE & INLINE PRICE EDITOR */}

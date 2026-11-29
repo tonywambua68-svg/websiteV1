@@ -32,6 +32,7 @@ export default function AdminSettings() {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [orderAlertPhone, setOrderAlertPhone] = useState('')
+  const [blockedSellerNames, setBlockedSellerNames] = useState('')
 
   useEffect(() => {
     load()
@@ -39,6 +40,8 @@ export default function AdminSettings() {
     if (supabase && isOwner) {
       void supabase.from('business_settings').select('value').eq('key', 'order_alert_phone').maybeSingle()
         .then(({ data }) => setOrderAlertPhone(data?.value || ''))
+      void supabase.from('business_settings').select('value').eq('key', 'blocked_seller_names').maybeSingle()
+        .then(({ data }) => setBlockedSellerNames(data?.value || ''))
     }
   }, [load, isOwner])
 
@@ -95,6 +98,8 @@ export default function AdminSettings() {
       const savedAlertPhone = orderAlertPhone.trim() ? `+${normalizePhone(orderAlertPhone)}` : ''
       const { error: alertPhoneError } = await supabase.from('business_settings').upsert({ key: 'order_alert_phone', value: savedAlertPhone }, { onConflict: 'key' })
       if (alertPhoneError) throw alertPhoneError
+      const { error: blockedError } = await supabase.from('business_settings').upsert({ key: 'blocked_seller_names', value: blockedSellerNames.trim() }, { onConflict: 'key' })
+      if (blockedError) throw blockedError
       setForm(savedForm)
       setOrderAlertPhone(savedAlertPhone)
       setSettings({ ...settings, ...savedForm })
@@ -215,6 +220,20 @@ export default function AdminSettings() {
             <p className="mt-2 text-xs text-muted">Private number to notify when an order is placed. Use +254… format. SMS delivery also requires Africa’s Talking credentials to be configured securely in Supabase.</p>
             <label className="mt-4 block text-xs font-bold text-muted">Owner alert phone number</label>
             <input type="tel" value={orderAlertPhone} onChange={(e) => setOrderAlertPhone(e.target.value)} placeholder="+2547…" className="input mt-1.5 w-full text-xs font-bold" />
+          </div>
+
+          <div className="rounded-xl border border-line bg-card p-6 shadow-xs">
+            <h2 className="font-display text-sm font-bold uppercase tracking-wider text-muted">Product Import · Blocked Seller Names</h2>
+            <p className="mt-2 text-xs text-muted">
+              Seller, store or marketplace names stripped from imported product titles, descriptions and image alt text. One per line or comma-separated. Matching is case-insensitive and whole-word. The store's own name and domain are always stripped automatically.
+            </p>
+            <textarea
+              rows={5}
+              value={blockedSellerNames}
+              onChange={(e) => setBlockedSellerNames(e.target.value)}
+              placeholder={'Quality Electronics\nComputer Store Nairobi\nExample Seller'}
+              className="input mt-4 w-full py-2 text-xs"
+            />
           </div>
 
           <div className="rounded-xl border border-line bg-card p-6 shadow-xs">

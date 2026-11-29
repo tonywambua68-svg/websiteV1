@@ -68,6 +68,7 @@ export interface ImportImage {
   width: number | null
   height: number | null
   verification_note: string | null
+  skipped_reason: string | null
 }
 
 export interface AcquisitionCostRow {
@@ -439,6 +440,7 @@ export interface ImportImageInput {
   width?: number | null
   height?: number | null
   verification_note?: string | null
+  skipped_reason?: string | null
 }
 
 export async function replaceImportImages(importId: string, images: ImportImageInput[]): Promise<void> {
@@ -460,6 +462,7 @@ export async function replaceImportImages(importId: string, images: ImportImageI
     width: img.width ?? null,
     height: img.height ?? null,
     verification_note: img.verification_note ?? null,
+    skipped_reason: img.skipped_reason ?? null,
   }))
   const { error } = await supabase.from('product_import_images').insert(rows)
   if (error) throw new Error(error.message)
@@ -489,6 +492,7 @@ export async function addImportImage(importId: string, image: ImportImageInput):
     width: image.width ?? null,
     height: image.height ?? null,
     verification_note: image.verification_note ?? 'Uploaded manually by the administrator.',
+    skipped_reason: image.skipped_reason ?? null,
   })
   if (error) throw new Error(error.message)
 }
