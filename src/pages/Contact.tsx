@@ -46,9 +46,10 @@ export default function Contact() {
           <div className="lg:col-span-4 space-y-6">
             <div>
               <h2 className="text-2xl font-bold text-ink mb-2">Get in Touch</h2>
-              <p className="text-muted">
-                Have a question about an order, a product, or our verification process? Reach out and we&rsquo;ll
-                respond within 24 hours.
+              <p className="text-sm font-bold text-primary">{settings.business_name || 'OREMITECH SOLUTIONS'} · {settings.tagline || 'Technology. Quality. Smart Choices.'}</p>
+              <p className="mt-1 text-muted">
+                Have a question about an order, a product, or our verification process? Reach out and the team will
+                respond during business hours.
               </p>
             </div>
 

@@ -50,6 +50,17 @@ export default function AboutUs() {
           </div>
         </div>
 
+        <div className="mt-8 rounded-xl border border-line bg-card p-6">
+          <h2 className="font-display text-lg font-bold text-ink">Business Details</h2>
+          <p className="mt-2 text-sm text-muted">OREMITECH SOLUTIONS · Technology. Quality. Smart Choices.</p>
+          <div className="mt-3 grid gap-1 text-sm text-slate-600">
+            <p>Website: <a href="https://oremitech.co.ke" className="font-semibold text-primary hover:underline">https://oremitech.co.ke</a></p>
+            <p>Email: <a href="mailto:oremitechsolutions@gmail.com" className="font-semibold text-primary hover:underline">oremitechsolutions@gmail.com</a></p>
+            <p>Phone: <a href="tel:0143198930" className="font-semibold text-primary hover:underline">0143198930</a></p>
+          </div>
+          <p className="mt-3 text-[11px] leading-relaxed text-muted">Business registration is pending. OREMITECH does not claim that registration is complete while it is still pending.</p>
+        </div>
+
         <div className="mt-8">
           <p className="text-sm font-bold text-ink mb-2">Follow OREMITECH</p>
           <SocialLinks />

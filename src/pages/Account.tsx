@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useProductStore } from '@/store/productStore'
@@ -56,7 +56,9 @@ export default function Account() {
   const toggleWishlist = useWishlistStore((s) => s.toggle)
   const navigate = useNavigate()
 
-  const [tab, setTab] = useState<Tab>('overview')
+  const [searchParams] = useSearchParams()
+  const initialTab = (['overview', 'profile', 'orders', 'addresses', 'wishlist', 'recent', 'reviews', 'returns', 'notifications', 'security'].includes(searchParams.get('tab') || '') ? searchParams.get('tab') : 'overview') as Tab
+  const [tab, setTab] = useState<Tab>(initialTab)
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
 

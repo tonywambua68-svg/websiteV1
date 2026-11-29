@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { INFO_ARTICLES } from '@/lib/infoContent'
 import { getSupabase } from '@/lib/supabase'
 import ArticleBody from '@/components/ArticleBody'
+import PolicyNav from '@/components/PolicyNav'
 import { AlertTriangle, ChevronRight, CheckCircle2 } from 'lucide-react'
 
 export function InfoPage({ slug }: { slug?: string }) {
@@ -25,7 +26,8 @@ export function InfoPage({ slug }: { slug?: string }) {
     return (
       <div className="min-h-screen bg-page pb-16">
         <div className="wrap pt-4">
-          <nav className="flex items-center gap-1 text-[11px] text-muted"><Link to="/" className="hover:text-primary">Home</Link><ChevronRight className="h-3 w-3" /><span className="text-ink">{dbArticle.title}</span></nav>
+          <nav className="flex items-center gap-1 text-[11px] text-muted"><Link to="/" className="hover:text-primary">Home</Link><ChevronRight className="h-3 w-3" /><Link to="/policies/returns" className="hover:text-primary">Policies</Link><ChevronRight className="h-3 w-3" /><span className="text-ink">{dbArticle.title}</span></nav>
+          <PolicyNav />
           <div className="mt-4 rounded-xl border border-line bg-card p-6 sm:p-8">
             <h1 className="font-display text-2xl font-extrabold text-ink">{dbArticle.title}</h1>
             {dbArticle.summary && <p className="mt-2 text-sm text-muted">{dbArticle.summary}</p>}
@@ -49,8 +51,11 @@ export function InfoPage({ slug }: { slug?: string }) {
         <nav className="flex items-center gap-1 text-[11px] text-muted">
           <Link to="/" className="hover:text-primary">Home</Link>
           <ChevronRight className="h-3 w-3" />
+          <Link to="/policies/returns" className="hover:text-primary">Policies</Link>
+          <ChevronRight className="h-3 w-3" />
           <span className="text-ink">{article.title}</span>
         </nav>
+        <PolicyNav />
 
         <div className="mt-4 rounded-xl border border-line bg-card p-6 sm:p-8">
           {article.draft && (

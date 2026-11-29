@@ -50,8 +50,8 @@ import AdminSpecTemplates from '@/pages/admin/SpecTemplates'
 import AdminHelp from '@/pages/admin/HelpContent'
 import HelpCentre from '@/pages/HelpCentre'
 import HelpArticle from '@/pages/HelpArticle'
-import ReturnsCentre from '@/components/ReturnsCentre'
-import { RotateCcw } from 'lucide-react'
+import Returns from '@/pages/Returns'
+
 import EmployeeLayout from '@/pages/employee/EmployeeLayout'
 
 const MAINTENANCE_MODE = import.meta.env.VITE_MAINTENANCE_MODE === 'true'
@@ -87,7 +87,7 @@ function App() {
           <Route path="blog" element={<BlogListing />} />
           <Route path="blog/:slug" element={<BlogArticle />} />
           <Route path="account" element={<Account />} />
-      <Route path="returns" element={<div className="wrap py-8"><div className="mb-6 flex items-center gap-2"><RotateCcw className="h-6 w-6 text-primary" /><h1 className="font-display text-3xl font-bold text-ink">Returns &amp; Refunds</h1></div><ReturnsCentre /></div>} />
+      <Route path="returns" element={<Returns />} />
           <Route path="reset-password" element={<ResetPassword />} />
         </Route>
 

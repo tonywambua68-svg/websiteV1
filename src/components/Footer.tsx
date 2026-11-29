@@ -141,9 +141,12 @@ export default function Footer() {
           <div className="mt-3 grid gap-2 text-xs">
             <Link to="/how-to-order" className="hover:text-white transition-colors">How to Order</Link>
             <Link to="/policies/delivery" className="hover:text-white transition-colors">Delivery Information</Link>
-            <Link to="/policies/returns" className="hover:text-white transition-colors">Returns &amp; Refunds</Link>
+            <Link to="/returns" className="hover:text-white transition-colors">Returns &amp; Refunds</Link>
+            <Link to="/policies/refunds" className="hover:text-white transition-colors">Refund Policy</Link>
+            <Link to="/policies/cancellation" className="hover:text-white transition-colors">Order Cancellation</Link>
             <Link to="/policies/warranty" className="hover:text-white transition-colors">Warranty</Link>
             <Link to="/policies/payment" className="hover:text-white transition-colors">Payment Information</Link>
+            <Link to="/help" className="hover:text-white transition-colors">Help Centre</Link>
             <Link to="/faq" className="hover:text-white transition-colors">FAQs</Link>
           </div>
         </div>
@@ -153,6 +156,7 @@ export default function Footer() {
           <p className="text-xs font-extrabold uppercase tracking-wider text-white">Company</p>
           <div className="mt-3 grid gap-2 text-xs">
             <Link to="/about" className="hover:text-white transition-colors">About OREMITECH</Link>
+            <Link to="/contact" className="hover:text-white transition-colors">Contact Us</Link>
             <Link to="/blog" className="hover:text-white transition-colors">Tech Guides &amp; Blog</Link>
             <Link to="/product-request" className="hover:text-white transition-colors">Request a Product</Link>
             <Link to="/bulk-orders" className="hover:text-white transition-colors">Bulk &amp; Corporate Orders</Link>

@@ -212,3 +212,13 @@ Legend for admin: ✅ exists · ➕ to build · n/a.
 - Notifications: in-app IMPLEMENTED/TESTED; email/SMS/WhatsApp BLOCKED (no creds).
 - Screenshots: BLOCKED (no image capture in this environment).
 - Help Centre content: 64 published articles across 7 categories + 22 FAQs, DB-backed, admin `/admin/help` CRUD, public `/help`, `/help/:slug`, `/faq`, policies via `/policies/:slug`. IMPLEMENTED / TESTED (DB+RLS draft-hidden) / VERIFIED (counts). Owner approval still required for policy wording.
+
+## Policy publication pass — 2026-11-29
+- Full policies written and published (status `published`, public read): returns, refunds, warranty, delivery, cancellation, payment, privacy, terms, about, contact. Migration: `20261205000001_policy_content.sql`.
+- Returns page rebuilt (`/returns`, `src/pages/Returns.tsx`): 10-step illustrated process, eligibility, exclusions, faults, conditions, status, FAQs, guest alternative, Create a Return CTA. Sub-nav Returns | Refunds | Create a Return.
+- Shared `PolicyNav` on all `/policies/:slug` pages; breadcrumb Home > Policies > title.
+- Return request backend reused: `submit_return` RPC, evidence upload, `ReturnsCentre` in Account (`/account?tab=returns`), admin `/admin/returns` review/approve/reject/inspect/refund.
+- Business details: OREMITECH SOLUTIONS, oremitechsolutions@gmail.com, 0143198930, https://oremitech.co.ke. Registration stated as pending.
+- Honest wording: no invented refund period, warranty duration, free/nationwide/same-day delivery or payment methods. Change-of-mind 7-day window matches enforced `submit_return` rule.
+- Test: `tsc` clean, build success. Public visibility and form E2E pending DB migration + staging deploy. Browser/screenshot E2E BLOCKED (no browser).
+- Limitations: admin policy content editor not added (DB/admin Help covers articles); registration pending; no email/SMS notifications.
