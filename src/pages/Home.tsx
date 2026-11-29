@@ -7,6 +7,7 @@ import type { ProductRowItem } from '@/components/ProductRow/ProductCard'
 import type { CatalogueProduct } from '@/lib/domain'
 import RecentlyViewed from '@/components/RecentlyViewed'
 import ShopByCategory from '@/components/ShopByCategory'
+import HeroSlider from '@/components/HeroSlider'
 import { getSupabase } from '@/lib/supabase'
 import { classifyProduct, COLLECTION_LABELS } from '@/lib/classification'
 import BannerSlot from '@/components/BannerSlot'
@@ -18,8 +19,6 @@ import {
   BadgeCheck,
   RotateCcw,
   ChevronRight,
-  Sparkles,
-  ArrowRight,
   Laptop,
   Briefcase,
   Monitor,
@@ -49,27 +48,6 @@ const TOP_BRANDS = [
   { name: 'Apple', slug: 'apple', tag: 'MacBook Air & MacBook Pro' },
   { name: 'ASUS', slug: 'asus', tag: 'ZenBook, VivoBook & ROG' },
   { name: 'Acer', slug: 'acer', tag: 'Swift, Aspire & TravelMate' },
-]
-
-const PROMO_SLIDES = [
-  {
-    title: 'High-Performance Laptops in Kenya',
-    subtitle: 'Core i5 & i7 EliteBooks, Latitudes & ThinkPads from leading brands, with full specifications listed on every product.',
-    cta: 'Explore Laptops',
-    link: '/shop?category=laptops',
-    badge: 'GENUINE LAPTOPS & ACCESSORIES',
-    bg: 'from-slate-900 via-[#101820] to-blue-950',
-    accent: 'text-cyan',
-  },
-  {
-    title: 'Business & Student Workstations',
-    subtitle: 'Browse brand-new and refurbished business workstations at competitive prices, clearly described before you buy.',
-    cta: 'Shop All Products',
-    link: '/shop',
-    badge: 'BUY WITH CONFIDENCE',
-    bg: 'from-blue-950 via-slate-900 to-[#101820]',
-    accent: 'text-amber',
-  },
 ]
 
 // Consistent 6-per-row product grid on large desktops.
@@ -119,12 +97,10 @@ const USE_CARDS = [
 
 export default function Home() {
   const { products, fetchProducts, loading } = useProductStore()
-  const [slideIndex, setSlideIndex] = useState(0)
   const [flashSales, setFlashSales] = useState<any[]>([])
   const [campaign, setCampaign] = useState<any | null>(null)
   const [homeSections, setHomeSections] = useState<any[]>([])
   const [bestSellerIds, setBestSellerIds] = useState<string[]>([])
-  const [heroBanners, setHeroBanners] = useState<any[]>([])
 
   useEffect(() => {
     fetchProducts()
@@ -162,34 +138,7 @@ export default function Home() {
       .then(({ data }) => setHomeSections(data || []))
     supabase.rpc('bestseller_product_ids', { p_limit: 12 })
       .then(({ data }) => setBestSellerIds((data || []).map((row: any) => row.product_id)))
-    supabase
-      .from('banners')
-      .select('id, title, subtitle, button_label, link, desktop_url, mobile_url, sort_order')
-      .eq('placement', 'hero')
-      .eq('is_active', true)
-      .or(`starts_at.is.null,starts_at.lte.${nowIso}`)
-      .or(`ends_at.is.null,ends_at.gt.${nowIso}`)
-      .order('sort_order')
-      .then(({ data }) => setHeroBanners(data || []))
   }, [])
-
-  // Unified hero slides: DB banners (admin uploads) rotate automatically; if none
-  // exist, the built-in promo slides are used as a fallback.
-  type HeroSlide =
-    | { kind: 'banner'; id: string; title: string; subtitle: string; button_label: string; link: string; desktop_url: string; mobile_url: string | null }
-    | { kind: 'promo'; id: string; badge: string; title: string; subtitle: string; cta: string; link: string; bg: string; accent: string }
-  const heroSlides: HeroSlide[] = heroBanners.length > 0
-    ? heroBanners.map((b) => ({ kind: 'banner' as const, id: b.id, title: b.title, subtitle: b.subtitle, button_label: b.button_label, link: b.link || '/shop', desktop_url: b.desktop_url, mobile_url: b.mobile_url }))
-    : PROMO_SLIDES.map((s, i) => ({ kind: 'promo' as const, id: `promo-${i}`, badge: s.badge, title: s.title, subtitle: s.subtitle, cta: s.cta, link: s.link, bg: s.bg, accent: s.accent }))
-
-  // Automatic hero slider rotation (DB banners + promo fallback)
-  useEffect(() => {
-    if (heroSlides.length <= 1) return
-    const timer = setInterval(() => {
-      setSlideIndex((prev) => (prev + 1) % heroSlides.length)
-    }, 6000)
-    return () => clearInterval(timer)
-  }, [heroSlides.length])
 
   const published = products.filter((p) => p.publication_status === 'published' || p.availability !== 'unavailable')
   const genuineDeals = published.filter((p) => p.comparison_price && p.comparison_price > p.selling_price)
@@ -226,93 +175,10 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-page pb-16">
-      {/* 1. FULL-WIDTH HERO BANNER (DB banners auto-rotate; promo fallback) */}
+      {/* 1. HERO SLIDER (auto-sliding promos; old hero is the last slide) */}
+      <HeroSlider />
+
       <section className="wrap pt-4 md:pt-6">
-        <div className="relative overflow-hidden rounded-xl border border-line shadow-sm">
-          {(heroSlides.length > 0 ? heroSlides[slideIndex % heroSlides.length] : null) && (() => {
-            const slide = heroSlides[slideIndex % heroSlides.length]
-            if (slide.kind === 'banner') {
-              return (
-                <Link to={slide.link} className="relative block min-h-[300px] sm:min-h-[360px] lg:min-h-[400px] w-full">
-                  <picture>
-                    {slide.mobile_url && <source media="(max-width: 640px)" srcSet={slide.mobile_url} />}
-                    <img src={slide.desktop_url} alt={slide.title || 'OREMITECH promotion'} className="h-full w-full object-cover" />
-                  </picture>
-                  {(slide.title || slide.button_label) && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/30 p-4 text-center text-white">
-                      {slide.title && <p className="font-display text-xl font-extrabold sm:text-3xl lg:text-4xl">{slide.title}</p>}
-                      {slide.subtitle && <p className="max-w-xl text-xs sm:text-sm text-slate-200">{slide.subtitle}</p>}
-                      {slide.button_label && (
-                        <span className="mt-1 rounded-lg bg-white px-3 py-1.5 text-[11px] font-extrabold text-primary">{slide.button_label}</span>
-                      )}
-                    </div>
-                  )}
-                </Link>
-              )
-            }
-            return (
-              <div className={`p-6 sm:p-10 lg:p-12 text-white min-h-[300px] sm:min-h-[360px] lg:min-h-[400px] flex flex-col justify-center bg-gradient-to-r ${slide.bg}`}>
-                <div className="max-w-2xl">
-                  <span className={`inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider backdrop-blur ${slide.accent}`}>
-                    <Sparkles className="h-3.5 w-3.5" />
-                    {slide.badge}
-                  </span>
-                  <h1 className="mt-3 font-display text-2xl font-extrabold leading-tight text-white sm:text-3xl md:text-4xl lg:text-5xl">
-                    {slide.title}
-                  </h1>
-                  <p className="mt-3 max-w-xl text-sm sm:text-base text-slate-300 leading-relaxed">
-                    {slide.subtitle}
-                  </p>
-                  <div className="mt-7 flex flex-wrap items-center gap-3">
-                    <Link to={slide.link} className="btn btn-primary !h-11 px-6 text-sm font-bold shadow-lg">
-                      {slide.cta} <ArrowRight className="h-4 w-4" />
-                    </Link>
-                    <Link to="/shop" className="btn btn-light !h-11 px-6 text-sm font-semibold">
-                      All Products
-                    </Link>
-                    <Link to="/shop?offers=1" className="btn btn-light !h-11 px-6 text-sm font-semibold">
-                      View Tech Deals
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            )
-          })()}
-
-          {/* Slider Controls (auto-rotating) */}
-          {heroSlides.length > 1 && (
-            <div className="absolute bottom-4 right-4 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setSlideIndex((prev) => (prev === 0 ? heroSlides.length - 1 : prev - 1))}
-                className="grid h-8 w-8 place-items-center rounded-full bg-black/40 text-white hover:bg-black/60 transition-colors"
-                aria-label="Previous slide"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <div className="flex gap-1.5">
-                {heroSlides.map((s, idx) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => setSlideIndex(idx)}
-                    className={`h-2 rounded-full transition-all ${idx === slideIndex % heroSlides.length ? 'w-6 bg-primary' : 'w-2 bg-white/40'}`}
-                    aria-label={`Slide ${idx + 1}`}
-                  />
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => setSlideIndex((prev) => (prev + 1) % heroSlides.length)}
-                className="grid h-8 w-8 place-items-center rounded-full bg-black/40 text-white hover:bg-black/60 transition-colors"
-                aria-label="Next slide"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          )}
-        </div>
-
         {/* Slim full-width assurance strip (replaces the old right-side panel) */}
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="flex items-center gap-3 rounded-lg border border-line bg-white px-4 py-3 shadow-xs">
