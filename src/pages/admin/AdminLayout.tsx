@@ -228,7 +228,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
           </header>
 
           {/* Mobile Navigation Horizontal Bar */}
-          <nav className="flex gap-1 overflow-x-auto border-b border-line bg-card px-3 sm:px-4 py-2 lg:hidden" aria-label="Admin navigation">
+          <nav className="no-scrollbar flex gap-1.5 overflow-x-auto border-b border-line bg-card px-3 py-2 lg:hidden" aria-label="Admin navigation">
             {NAV_GROUPS.flatMap((g) => g.items)
               .filter((item) => !item.ownerOnly || isOwner)
               .map((item) => {
@@ -238,8 +238,8 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                   <Link
                     key={item.to}
                     to={item.to}
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold ${
-                      active ? 'bg-emerald text-white' : 'text-muted hover:bg-mist hover:text-ink'
+                    className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-bold transition ${
+                      active ? 'bg-emerald text-white shadow-xs' : 'bg-mist text-muted hover:text-ink'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
