@@ -108,6 +108,8 @@ export interface CatalogueProduct {
   variants: CatalogueVariant[]
   extra_specs: Record<string, string>
   search_text: string
+  rating?: number | null
+  review_count?: number | null
 }
 
 export interface PublicSettings {

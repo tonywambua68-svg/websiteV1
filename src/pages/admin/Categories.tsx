@@ -179,7 +179,7 @@ export default function AdminCategories() {
                           type="file"
                           accept="image/*"
                           className="hidden"
-                          onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleImageUpload(cat, f); e.target.value = '' }}
+                          onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleImageUpload(c, f); e.target.value = '' }}
                         />
                       </label>
                     </div>

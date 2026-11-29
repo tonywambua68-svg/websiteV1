@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { ChevronRight, Check, Package, Plus, X } from 'lucide-react'
+import { ChevronRight, Check, Package, Plus, X, SlidersHorizontal } from 'lucide-react'
 import RatingStars from '@/components/RatingStars'
 import { getSupabase } from '@/lib/supabase'
 import { useProductStore } from '@/store/productStore'
@@ -17,6 +17,10 @@ function uniq(values: (string | null | undefined)[]): string[] {
   return Array.from(new Set(values.filter((v): v is string => !!v))).sort((a, b) => a.localeCompare(b))
 }
 
+function parseList(value: string | null): string[] {
+  return value ? value.split(',').map((v) => v.trim()).filter(Boolean) : []
+}
+
 export default function CategoryDetail() {
   const { slug = '' } = useParams()
   const [params, setParams] = useSearchParams()
@@ -24,6 +28,7 @@ export default function CategoryDetail() {
   const addItem = useCartStore((s) => s.addItem)
   const [category, setCategory] = useState<Category | null>(null)
   const [addedId, setAddedId] = useState<string | null>(null)
+  const [drawerOpen, setDrawerOpen] = useState(false)
 
   useEffect(() => {
     const supabase = getSupabase()
@@ -37,12 +42,17 @@ export default function CategoryDetail() {
     if (slug) fetchProducts({ category: slug })
   }, [slug, fetchProducts])
 
+  // Lock body scroll while the mobile drawer is open.
+  useEffect(() => {
+    document.body.style.overflow = drawerOpen ? 'hidden' : ''
+    return () => { document.body.style.overflow = '' }
+  }, [drawerOpen])
+
   const items = useMemo(
     () => products.filter((p) => p.publication_status === 'published' || p.availability !== 'unavailable'),
     [products],
   )
 
-  // Filter options derived from the real catalogue (only meaningful values).
   const options = useMemo(() => ({
     brands: uniq(items.map((p) => p.brand_name)),
     rams: uniq(items.map((p) => p.ram)),
@@ -53,11 +63,11 @@ export default function CategoryDetail() {
   }), [items])
 
   const selected = useMemo(() => ({
-    brand: params.get('brand') || '',
-    ram: params.get('ram') || '',
-    storage: params.get('storage') || '',
-    cpu: params.get('cpu') || '',
-    screen: params.get('screen') || '',
+    brands: parseList(params.get('brand')),
+    rams: parseList(params.get('ram')),
+    storages: parseList(params.get('storage')),
+    cpus: parseList(params.get('cpu')),
+    screens: parseList(params.get('screen')),
     pmin: params.get('pmin') || '',
     pmax: params.get('pmax') || '',
     stock: params.get('stock') || '',
@@ -73,17 +83,31 @@ export default function CategoryDetail() {
     }, { replace: true })
   }
 
+  // Toggle a value within a multi-select facet (OR within the facet).
+  const toggleMulti = (key: string, value: string) => {
+    setParams((prev) => {
+      const next = new URLSearchParams(prev)
+      const list = parseList(next.get(key))
+      const idx = list.indexOf(value)
+      if (idx >= 0) list.splice(idx, 1)
+      else list.push(value)
+      if (list.length) next.set(key, list.join(','))
+      else next.delete(key)
+      return next
+    }, { replace: true })
+  }
+
   const clearAll = () => setParams(new URLSearchParams(), { replace: true })
 
   const filtered = useMemo(() => {
     const pmin = selected.pmin ? Number(selected.pmin) : 0
     const pmax = selected.pmax ? Number(selected.pmax) : Infinity
     const list = items.filter((p) => {
-      if (selected.brand && p.brand_name !== selected.brand) return false
-      if (selected.ram && p.ram !== selected.ram) return false
-      if (selected.storage && p.storage_capacity !== selected.storage) return false
-      if (selected.cpu && p.processor_model !== selected.cpu) return false
-      if (selected.screen && p.screen_size !== selected.screen) return false
+      if (selected.brands.length && !selected.brands.includes(p.brand_name || '')) return false
+      if (selected.rams.length && !selected.rams.includes(p.ram || '')) return false
+      if (selected.storages.length && !selected.storages.includes(p.storage_capacity || '')) return false
+      if (selected.cpus.length && !selected.cpus.includes(p.processor_model || '')) return false
+      if (selected.screens.length && !selected.screens.includes(p.screen_size || '')) return false
       if (p.selling_price < pmin || p.selling_price > pmax) return false
       if (selected.stock === 'in' && (p.availability !== 'in_stock' && p.owned_available < 1 && p.supplier_available < 1)) return false
       return true
@@ -94,14 +118,21 @@ export default function CategoryDetail() {
   }, [items, selected])
 
   const activeChips = [
-    selected.brand && { key: 'brand', label: selected.brand },
-    selected.ram && { key: 'ram', label: selected.ram },
-    selected.storage && { key: 'storage', label: selected.storage },
-    selected.cpu && { key: 'cpu', label: selected.cpu },
-    selected.screen && { key: 'screen', label: selected.screen },
-    (selected.pmin || selected.pmax) && { key: 'price', label: `${selected.pmin ? formatKES(Number(selected.pmin)) : 'KSh 0'} – ${selected.pmax ? formatKES(Number(selected.pmax)) : 'any'}` },
-    selected.stock && { key: 'stock', label: 'In stock' },
-  ].filter(Boolean) as Array<{ key: string; label: string }>
+    ...selected.brands.map((v) => ({ key: 'brand', value: v, label: v })),
+    ...selected.rams.map((v) => ({ key: 'ram', value: v, label: v })),
+    ...selected.storages.map((v) => ({ key: 'storage', value: v, label: v })),
+    ...selected.cpus.map((v) => ({ key: 'cpu', value: v, label: v })),
+    ...selected.screens.map((v) => ({ key: 'screen', value: v, label: v })),
+    ...(selected.pmin || selected.pmax) ? [{ key: 'price', value: '', label: `${selected.pmin ? formatKES(Number(selected.pmin)) : 'KSh 0'} – ${selected.pmax ? formatKES(Number(selected.pmax)) : 'any'}` }] : [],
+    ...(selected.stock ? [{ key: 'stock', value: '', label: 'In stock' }] : []),
+  ]
+  const activeCount = activeChips.length
+
+  const removeChip = (chip: { key: string; value: string }) => {
+    if (chip.key === 'price') { setParam('pmin', ''); setParam('pmax', '') }
+    else if (chip.key === 'stock') setParam('stock', '')
+    else if (chip.value) toggleMulti(chip.key, chip.value)
+  }
 
   const handleAdd = async (p: CatalogueProduct) => {
     const ok = await addItem(p, 1, true)
@@ -112,7 +143,15 @@ export default function CategoryDetail() {
   }
 
   const title = category?.name || slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-  const hasFilters = activeChips.length > 0
+  const hasFilters = activeCount > 0
+
+  const facetSections: Array<{ key: string; label: string; values: string[] }> = [
+    { key: 'brand', label: 'Brand', values: options.brands },
+    { key: 'ram', label: 'RAM', values: options.rams },
+    { key: 'storage', label: 'Storage', values: options.storages },
+    { key: 'cpu', label: 'Processor', values: options.cpus },
+    { key: 'screen', label: 'Screen size', values: options.screens },
+  ]
 
   return (
     <div className="min-h-screen bg-page pb-16">
@@ -124,14 +163,10 @@ export default function CategoryDetail() {
             <span className="text-slate-200">{title}</span>
           </nav>
           <div className="flex items-center gap-3">
-            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white/10">
-              <Package className="h-6 w-6" />
-            </div>
+            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white/10"><Package className="h-6 w-6" /></div>
             <div>
               <h1 className="font-display text-2xl font-extrabold sm:text-3xl">{title}</h1>
-              <p className="text-sm text-slate-300">
-                {loading ? 'Loading products…' : `${filtered.length} of ${items.length} product${items.length === 1 ? '' : 's'}`}
-              </p>
+              <p className="text-sm text-slate-300">{loading ? 'Loading products…' : `${filtered.length} of ${items.length} product${items.length === 1 ? '' : 's'}`}</p>
             </div>
           </div>
           {category?.description && <p className="mt-3 max-w-2xl text-sm text-slate-300">{category.description}</p>}
@@ -141,50 +176,55 @@ export default function CategoryDetail() {
       <div className="wrap pt-6">
         <BannerSlot placement="category" className="mb-4" />
 
-        {/* Filter bar (URL-synced) */}
-        <div className="mb-4 rounded-xl border border-line bg-white p-3 shadow-xs sm:p-4">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-            <FilterSelect label="Brand" value={selected.brand} options={options.brands} onChange={(v) => setParam('brand', v)} />
-            <FilterSelect label="RAM" value={selected.ram} options={options.rams} onChange={(v) => setParam('ram', v)} />
-            <FilterSelect label="Storage" value={selected.storage} options={options.storages} onChange={(v) => setParam('storage', v)} />
-            <FilterSelect label="Processor" value={selected.cpu} options={options.cpus} onChange={(v) => setParam('cpu', v)} />
-            <FilterSelect label="Screen" value={selected.screen} options={options.screens} onChange={(v) => setParam('screen', v)} />
-            <div>
-              <label className="block text-[10px] font-extrabold uppercase text-muted">Sort</label>
-              <select value={selected.sort} onChange={(e) => setParam('sort', e.target.value === 'newest' ? '' : e.target.value)} className="input mt-1 w-full !h-9 text-xs">
-                <option value="newest">Newest</option>
-                <option value="price_asc">Price: Low to High</option>
-                <option value="price_desc">Price: High to Low</option>
-              </select>
+        {/* Toolbar: mobile Filter button + desktop quick bar */}
+        <div className="mb-4">
+          <div className="mb-3 flex items-center justify-between gap-2 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-4 py-2 text-sm font-bold text-ink shadow-xs"
+            >
+              <SlidersHorizontal className="h-4 w-4 text-primary" />
+              Filters
+              {activeCount > 0 && <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-extrabold text-white">{activeCount}</span>}
+            </button>
+            <span className="text-xs font-semibold text-muted">{filtered.length} result{filtered.length === 1 ? '' : 's'}</span>
+          </div>
+
+          {/* Desktop filter bar (unchanged behaviour, now multi-value aware) */}
+          <div className="hidden rounded-xl border border-line bg-white p-3 shadow-xs sm:p-4 lg:block">
+            <div className="grid grid-cols-3 gap-2 lg:grid-cols-6">
+              <FilterSelect label="Brand" values={selected.brands} options={options.brands} onChange={(v) => setParam('brand', v)} />
+              <FilterSelect label="RAM" values={selected.rams} options={options.rams} onChange={(v) => setParam('ram', v)} />
+              <FilterSelect label="Storage" values={selected.storages} options={options.storages} onChange={(v) => setParam('storage', v)} />
+              <FilterSelect label="Processor" values={selected.cpus} options={options.cpus} onChange={(v) => setParam('cpu', v)} />
+              <FilterSelect label="Screen" values={selected.screens} options={options.screens} onChange={(v) => setParam('screen', v)} />
+              <div>
+                <label className="block text-[10px] font-extrabold uppercase text-muted">Sort</label>
+                <select value={selected.sort} onChange={(e) => setParam('sort', e.target.value === 'newest' ? '' : e.target.value)} className="input mt-1 w-full !h-9 text-xs">
+                  <option value="newest">Newest</option>
+                  <option value="price_asc">Price: Low to High</option>
+                  <option value="price_desc">Price: High to Low</option>
+                </select>
+              </div>
+            </div>
+            <div className="mt-2 grid grid-cols-4 gap-2">
+              <div><label className="block text-[10px] font-extrabold uppercase text-muted">Min (KSh)</label><input type="number" min={0} value={selected.pmin} onChange={(e) => setParam('pmin', e.target.value)} placeholder="0" className="input mt-1 w-full !h-9 text-xs" /></div>
+              <div><label className="block text-[10px] font-extrabold uppercase text-muted">Max (KSh)</label><input type="number" min={0} value={selected.pmax} onChange={(e) => setParam('pmax', e.target.value)} placeholder={String(options.maxPrice)} className="input mt-1 w-full !h-9 text-xs" /></div>
+              <label className="col-span-2 flex items-end"><span className="mr-2 inline-flex items-center gap-2 text-xs font-bold text-ink"><input type="checkbox" checked={selected.stock === 'in'} onChange={(e) => setParam('stock', e.target.checked ? 'in' : '')} className="h-4 w-4 rounded border-line" />In-stock only</span></label>
+            </div>
+            <div className="mt-2 flex items-center gap-2">
+              <button type="button" onClick={() => setDrawerOpen(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-ink hover:border-primary hover:text-primary"><SlidersHorizontal className="h-3.5 w-3.5" />More filters</button>
+              {hasFilters && <button type="button" onClick={clearAll} className="text-xs font-bold text-error hover:underline">Clear all</button>}
+              <span className="ml-auto text-xs font-semibold text-muted">{filtered.length} result{filtered.length === 1 ? '' : 's'}</span>
             </div>
           </div>
 
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <div>
-              <label className="block text-[10px] font-extrabold uppercase text-muted">Min Price (KSh)</label>
-              <input type="number" min={0} value={selected.pmin} onChange={(e) => setParam('pmin', e.target.value)} placeholder="0" className="input mt-1 w-full !h-9 text-xs" />
-            </div>
-            <div>
-              <label className="block text-[10px] font-extrabold uppercase text-muted">Max Price (KSh)</label>
-              <input type="number" min={0} value={selected.pmax} onChange={(e) => setParam('pmax', e.target.value)} placeholder={String(options.maxPrice)} className="input mt-1 w-full !h-9 text-xs" />
-            </div>
-            <label className="col-span-2 flex items-end">
-              <span className="mr-2 inline-flex items-center gap-2 text-xs font-bold text-ink">
-                <input type="checkbox" checked={selected.stock === 'in'} onChange={(e) => setParam('stock', e.target.checked ? 'in' : '')} className="h-4 w-4 rounded border-line" />
-                In-stock only
-              </span>
-            </label>
-          </div>
-
+          {/* Active chips (all sizes) */}
           {hasFilters && (
-            <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
-              {activeChips.map((chip) => (
-                <button
-                  key={chip.key}
-                  type="button"
-                  onClick={() => { if (chip.key === 'price') { setParam('pmin', ''); setParam('pmax', '') } else setParam(chip.key, '') }}
-                  className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary"
-                >
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              {activeChips.map((chip, i) => (
+                <button key={`${chip.key}-${chip.value}-${i}`} type="button" onClick={() => removeChip(chip)} className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary">
                   {chip.label} <X className="h-3 w-3" />
                 </button>
               ))}
@@ -194,9 +234,7 @@ export default function CategoryDetail() {
         </div>
 
         {loading ? (
-          <div className="space-y-3">
-            {Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-36 animate-pulse rounded-xl border border-line bg-white" />)}
-          </div>
+          <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-36 animate-pulse rounded-xl border border-line bg-white" />)}</div>
         ) : filtered.length === 0 ? (
           <div className="rounded-xl border border-line bg-white py-16 text-center">
             <p className="text-sm text-muted">{items.length === 0 ? 'No products in this category yet.' : 'No products match these filters.'}</p>
@@ -214,18 +252,10 @@ export default function CategoryDetail() {
                       <img src={p.image_url || PLACEHOLDER} alt={p.name} loading="lazy" className="h-full w-full object-contain p-2" />
                       {onSale && <span className="absolute left-2 top-2 rounded-md bg-error px-1.5 py-0.5 text-[10px] font-extrabold text-white">-{Math.round(((p.comparison_price! - p.selling_price) / p.comparison_price!) * 100)}%</span>}
                     </Link>
-                    <button
-                      type="button"
-                      onClick={() => handleAdd(p)}
-                      disabled={soldOut}
-                      aria-label={`Add ${p.name} to cart`}
-                      title={soldOut ? 'Out of stock' : 'Add to cart'}
-                      className={`absolute bottom-2 right-2 z-10 grid h-9 w-9 place-items-center rounded-full text-white shadow-md transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${addedId === p.id ? 'bg-success' : 'bg-ink hover:scale-105'}`}
-                    >
+                    <button type="button" onClick={() => handleAdd(p)} disabled={soldOut} aria-label={`Add ${p.name} to cart`} title={soldOut ? 'Out of stock' : 'Add to cart'} className={`absolute bottom-2 right-2 z-10 grid h-9 w-9 place-items-center rounded-full text-white shadow-md transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${addedId === p.id ? 'bg-success' : 'bg-ink hover:scale-105'}`}>
                       {addedId === p.id ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
                     </button>
                   </div>
-
                   <div className="min-w-0 flex-1">
                     <Link to={`/product/${p.slug}`} className="line-clamp-2 font-display text-base font-extrabold text-ink hover:text-primary sm:text-lg">{p.name}</Link>
                     {p.brand_name && <p className="mt-0.5 text-xs font-semibold text-muted">{p.brand_name}</p>}
@@ -237,12 +267,8 @@ export default function CategoryDetail() {
                     </div>
                     <p className="mt-2 text-[11px] font-semibold">{soldOut ? <span className="text-error">Sold out</span> : <span className="text-success">In stock</span>}</p>
                   </div>
-
                   <div className="flex items-center justify-between gap-3 border-t border-line pt-3 sm:w-48 sm:flex-col sm:items-end sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
-                    <div className="text-right">
-                      <p className="font-display text-lg font-extrabold text-ink">{formatKES(p.selling_price)}</p>
-                      {onSale && <p className="text-xs text-muted line-through">{formatKES(p.comparison_price)}</p>}
-                    </div>
+                    <div className="text-right"><p className="font-display text-lg font-extrabold text-ink">{formatKES(p.selling_price)}</p>{onSale && <p className="text-xs text-muted line-through">{formatKES(p.comparison_price)}</p>}</div>
                   </div>
                 </article>
               )
@@ -250,14 +276,65 @@ export default function CategoryDetail() {
           </div>
         )}
       </div>
+
+      {/* Mobile filter drawer */}
+      {drawerOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Filters">
+          <button type="button" aria-label="Close filters" onClick={() => setDrawerOpen(false)} className="absolute inset-0 bg-black/40" />
+          <div className="absolute inset-x-0 bottom-0 flex max-h-[85vh] flex-col rounded-t-2xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-line px-4 py-3">
+              <h2 className="font-display text-base font-extrabold text-ink">Filters</h2>
+              <button type="button" onClick={() => setDrawerOpen(false)} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-full bg-mist text-ink"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="flex-1 space-y-2 overflow-y-auto px-4 py-3">
+              {facetSections.filter((s) => s.values.length > 0).map((section) => (
+                <details key={section.key} open className="rounded-lg border border-line p-3">
+                  <summary className="cursor-pointer list-none text-xs font-extrabold uppercase tracking-wide text-ink">{section.label}</summary>
+                  <div className="mt-2 grid grid-cols-2 gap-1.5">
+                    {section.values.map((v) => {
+                      const list = section.key === 'brand' ? selected.brands : section.key === 'ram' ? selected.rams : section.key === 'storage' ? selected.storages : section.key === 'cpu' ? selected.cpus : selected.screens
+                      const checked = list.includes(v)
+                      return (
+                        <label key={v} className="flex items-center gap-2 text-xs font-semibold text-ink">
+                          <input type="checkbox" checked={checked} onChange={() => toggleMulti(section.key, v)} className="h-4 w-4 rounded border-line" />
+                          <span className="truncate">{v}</span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                </details>
+              ))}
+              <details open className="rounded-lg border border-line p-3">
+                <summary className="cursor-pointer list-none text-xs font-extrabold uppercase tracking-wide text-ink">Price range (KSh)</summary>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <input type="number" min={0} value={selected.pmin} onChange={(e) => setParam('pmin', e.target.value)} placeholder="Min" className="input w-full !h-9 text-xs" />
+                  <input type="number" min={0} value={selected.pmax} onChange={(e) => setParam('pmax', e.target.value)} placeholder={String(options.maxPrice)} className="input w-full !h-9 text-xs" />
+                </div>
+              </details>
+              <details open className="rounded-lg border border-line p-3">
+                <summary className="cursor-pointer list-none text-xs font-extrabold uppercase tracking-wide text-ink">Availability</summary>
+                <label className="mt-2 flex items-center gap-2 text-xs font-semibold text-ink"><input type="checkbox" checked={selected.stock === 'in'} onChange={(e) => setParam('stock', e.target.checked ? 'in' : '')} className="h-4 w-4 rounded border-line" />In-stock only</label>
+              </details>
+            </div>
+            <div className="border-t border-line p-3">
+              <div className="mb-2 text-center text-xs font-bold text-muted">{filtered.length} matching product{filtered.length === 1 ? '' : 's'}</div>
+              <div className="flex gap-2">
+                <button type="button" onClick={clearAll} className="btn btn-outline !h-11 flex-1 text-sm font-bold">Clear all</button>
+                <button type="button" onClick={() => setDrawerOpen(false)} className="btn btn-primary !h-11 flex-[2] text-sm font-bold">Apply filters</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
 
-function FilterSelect({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (v: string) => void }) {
+function FilterSelect({ label, values, options, onChange }: { label: string; values: string[]; options: string[]; onChange: (v: string) => void }) {
+  const value = values[0] || ''
   return (
     <div>
-      <label className="block text-[10px] font-extrabold uppercase text-muted">{label}</label>
+      <label className="block text-[10px] font-extrabold uppercase text-muted">{label}{values.length > 1 ? ` (${values.length})` : ''}</label>
       <select value={value} onChange={(e) => onChange(e.target.value)} className="input mt-1 w-full !h-9 text-xs">
         <option value="">All</option>
         {options.map((o) => <option key={o} value={o}>{o}</option>)}

@@ -7,11 +7,13 @@ export default function RatingStars({
   count,
   starClass = 'h-3.5 w-3.5',
 }: {
-  rating: number
-  count: number
+  rating: number | null | undefined
+  count: number | null | undefined
   starClass?: string
 }) {
-  const safe = Number.isFinite(rating) && rating > 0 ? Math.max(0, Math.min(5, rating)) : 0
+  const r = typeof rating === 'number' ? rating : 0
+  const c = typeof count === 'number' ? count : 0
+  const safe = Number.isFinite(r) && r > 0 ? Math.max(0, Math.min(5, r)) : 0
   const pct = (safe / 5) * 100
   return (
     <div className="flex items-center gap-1" aria-label={safe > 0 ? `Rated ${safe.toFixed(1)} out of 5` : 'No reviews yet'}>
@@ -30,7 +32,7 @@ export default function RatingStars({
         </span>
       </span>
       <span className="text-xs font-bold text-ink">{safe > 0 ? safe.toFixed(1) : '—'}</span>
-      {count > 0 && <span className="text-[11px] text-muted">({count})</span>}
+      {c > 0 && <span className="text-[11px] text-muted">({c})</span>}
     </div>
   )
 }
