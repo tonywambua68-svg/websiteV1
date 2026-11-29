@@ -16,10 +16,8 @@ const RAM_OPTIONS = ['8GB', '16GB', '32GB', '64GB']
 const STORAGE_OPTIONS = ['256GB', '512GB', '1TB', '2TB']
 const PROCESSOR_OPTIONS = ['Intel Core i5', 'Intel Core i7', 'Intel Core i9', 'Ryzen 5', 'Ryzen 7', 'Apple M']
 const CONDITION_OPTIONS = [
-  { value: 'new', label: 'Brand New' },
+  { value: 'new', label: 'New' },
   { value: 'refurbished', label: 'Refurbished' },
-  { value: 'open_box', label: 'Open Box' },
-  { value: 'used_excellent', label: 'Used - Excellent' },
 ]
 
 export default function Shop() {

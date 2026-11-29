@@ -52,8 +52,8 @@ export function availabilityLabel(availability: string): string {
 }
 
 export function conditionLabel(value: string | null | undefined): string {
-  if (!value || value === 'unspecified') return 'Condition not stated'
-  return value.replace(/_/g, ' ')
+  if (value === 'new') return 'New'
+  return 'Refurbished'
 }
 
 export function specSummary(parts: Array<string | null | undefined>): string {

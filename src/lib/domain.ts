@@ -181,11 +181,6 @@ export function asCatalogue(row: Record<string, unknown>): CatalogueProduct {
 export const CONDITION_OPTIONS = [
   'new',
   'refurbished',
-  'open_box',
-  'used_excellent',
-  'used_good',
-  'for_parts',
-  'unspecified',
 ] as const
 
 export interface BlogCategory {

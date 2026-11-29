@@ -218,7 +218,7 @@ export default function AdminProductForm() {
         selling_price: String(product.selling_price),
         comparison_price: product.comparison_price ? String(product.comparison_price) : '',
         purchase_cost: '',
-        laptop_condition: product.laptop_condition || 'unspecified',
+        laptop_condition: product.laptop_condition === 'new' ? 'new' : 'refurbished',
         warranty: product.warranty || '',
         processor_manufacturer: product.processor_manufacturer || '',
         processor_model: product.processor_model || '',
@@ -674,11 +674,8 @@ export default function AdminProductForm() {
                 <div>
                   <label className="block text-xs font-bold text-muted">Inspected condition *</label>
                   <select required value={verifiedCondition} onChange={(event) => setVerifiedCondition(event.target.value)} className="input mt-1.5 w-full text-xs">
-                    <option value="new">Brand New Sealed</option>
-                    <option value="refurbished">Certified Refurbished</option>
-                    <option value="open_box">Open Box</option>
-                    <option value="used_excellent">Used — Excellent</option>
-                    <option value="used_good">Used — Good</option>
+<option value="new">New</option>
+                    <option value="refurbished">Refurbished</option>
                   </select>
                 </div>
                 <div className="sm:col-span-2">
