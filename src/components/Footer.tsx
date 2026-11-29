@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Logo from '@/components/Logo'
+import SocialLinks from '@/components/SocialLinks'
 import { getSupabase } from '@/lib/supabase'
 import { useSettingsStore } from '@/store/settingsStore'
 import { Phone, MapPin, Mail, ShieldCheck, Truck, CreditCard, RotateCcw } from 'lucide-react'
@@ -66,10 +67,10 @@ export default function Footer() {
               <p className="text-[11px] text-slate-400">Follow Your Delivery</p>
             </div>
           </div>
-        </div>
-      </div>
+          </div>
 
-      {/* Main Footer Links */}
+          <SocialLinks className="mt-5" />
+        </div>
       <div className="wrap grid gap-8 py-12 sm:grid-cols-2 lg:grid-cols-5">
         {/* Brand info */}
         <div>

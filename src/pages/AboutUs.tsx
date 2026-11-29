@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ShieldCheck, Truck, Headphones, Zap, Laptop, Users, Award } from 'lucide-react'
+import SocialLinks from '@/components/SocialLinks'
 
 export default function AboutUs() {
   return (
@@ -47,6 +48,11 @@ export default function AboutUs() {
               </p>
             </div>
           </div>
+        </div>
+
+        <div className="mt-8">
+          <p className="text-sm font-bold text-ink mb-2">Follow OREMITECH</p>
+          <SocialLinks />
         </div>
       </div>
     </div>

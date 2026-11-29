@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Phone, Mail, MapPin } from 'lucide-react'
 import { getSupabase } from '@/lib/supabase'
 import { useSettingsStore } from '@/store/settingsStore'
+import SocialLinks from '@/components/SocialLinks'
 
 export default function Contact() {
   const settings = useSettingsStore((state) => state.settings)
@@ -81,6 +82,10 @@ export default function Contact() {
               ))}
             </div>
 
+            <div>
+              <p className="text-sm font-bold text-ink mb-2">Follow OREMITECH</p>
+              <SocialLinks />
+            </div>
           </div>
 
           {/* Contact Form */}

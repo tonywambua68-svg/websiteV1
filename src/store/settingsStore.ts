@@ -12,6 +12,8 @@ const fallback: PublicSettings = {
   store_location: '',
   ga_measurement_id: '',
   gsc_verification: '',
+  social_x_url: '',
+  social_facebook_url: '',
 }
 
 interface SettingsState {

@@ -12,6 +12,7 @@ import ProductCard from '@/components/ProductCard'
 import ProductRow from '@/components/ProductRow/ProductRow'
 import type { ProductRowItem } from '@/components/ProductRow/ProductCard'
 import RecentlyViewed, { recordRecentlyViewed } from '@/components/RecentlyViewed'
+import SocialLinks from '@/components/SocialLinks'
 import { formatKES, availabilityLabel, conditionLabel, whatsappHref, clampQuantity, availableUnits } from '@/lib/commerce'
 import { KENYA_COUNTIES } from '@/lib/kenyaCounties'
 import DOMPurify from 'dompurify'
@@ -34,9 +35,6 @@ import {
   Store,
   RotateCcw,
   X,
-  Facebook,
-  Twitter,
-  MessageCircle,
 } from 'lucide-react'
 
 const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
@@ -551,9 +549,7 @@ export default function ProductDetail() {
 
             <div className="mt-3 flex items-center gap-2 text-xs text-muted">
               <span className="font-semibold">Share this product</span>
-              <a href={waLink || '#'} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="grid h-7 w-7 place-items-center rounded-full border border-line hover:text-success"><MessageCircle className="h-3.5 w-3.5" /></a>
-              <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`} target="_blank" rel="noreferrer" aria-label="Facebook" className="grid h-7 w-7 place-items-center rounded-full border border-line hover:text-primary"><Facebook className="h-3.5 w-3.5" /></a>
-              <a href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(window.location.href)}`} target="_blank" rel="noreferrer" aria-label="X" className="grid h-7 w-7 place-items-center rounded-full border border-line hover:text-ink"><Twitter className="h-3.5 w-3.5" /></a>
+              <SocialLinks variant="share" size="sm" />
             </div>
             <button type="button" onClick={() => setReportOpen(true)} className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline">
               <Flag className="h-3.5 w-3.5" /> Report incorrect product information

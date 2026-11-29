@@ -25,6 +25,8 @@ export default function AdminSettings() {
     store_location: settings.store_location || '',
     ga_measurement_id: settings.ga_measurement_id || '',
     gsc_verification: settings.gsc_verification || '',
+    social_x_url: settings.social_x_url || '',
+    social_facebook_url: settings.social_facebook_url || '',
   })
 
   const [loading, setLoading] = useState(false)
@@ -51,6 +53,8 @@ export default function AdminSettings() {
       store_location: settings.store_location || '',
       ga_measurement_id: settings.ga_measurement_id || '',
       gsc_verification: settings.gsc_verification || '',
+      social_x_url: settings.social_x_url || '',
+      social_facebook_url: settings.social_facebook_url || '',
     })
   }, [settings])
 
@@ -238,6 +242,37 @@ export default function AdminSettings() {
                   value={form.store_email}
                   onChange={(e) => setForm({ ...form, store_email: e.target.value })}
                   placeholder="support@example.co.ke"
+                  className="input mt-1.5 w-full text-xs"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-line bg-card p-6 shadow-xs">
+            <h2 className="font-display text-sm font-bold uppercase tracking-wider text-muted">
+              2b. Social Media Profiles
+            </h2>
+            <p className="mt-2 text-[11px] text-muted">
+              Paste the official OREMITECH profile URLs. Leave a field blank to hide that icon site-wide. WhatsApp uses the number above.
+            </p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-bold text-muted">X (Twitter) profile URL</label>
+                <input
+                  type="url"
+                  value={form.social_x_url}
+                  onChange={(e) => setForm({ ...form, social_x_url: e.target.value })}
+                  placeholder="https://x.com/oremitech"
+                  className="input mt-1.5 w-full text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-muted">Facebook profile URL</label>
+                <input
+                  type="url"
+                  value={form.social_facebook_url}
+                  onChange={(e) => setForm({ ...form, social_facebook_url: e.target.value })}
+                  placeholder="https://facebook.com/oremitech"
                   className="input mt-1.5 w-full text-xs"
                 />
               </div>

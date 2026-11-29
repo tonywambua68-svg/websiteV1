@@ -117,6 +117,8 @@ export interface PublicSettings {
   store_location: string
   ga_measurement_id: string
   gsc_verification: string
+  social_x_url: string
+  social_facebook_url: string
 }
 
 export interface DeliveryZone {
