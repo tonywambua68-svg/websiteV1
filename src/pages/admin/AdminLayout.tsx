@@ -123,8 +123,8 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
   return (
     <Guard roles={['owner', 'manager']}>
       <div className="flex min-h-screen bg-mist text-ink">
-        {/* Fixed Desktop Sidebar */}
-        <aside className="hidden w-64 flex-col border-r border-line bg-card lg:flex">
+        {/* Fixed Desktop Sidebar (stays in place while content scrolls) */}
+        <aside className="hidden w-64 shrink-0 flex-col border-r border-line bg-card lg:sticky lg:top-0 lg:flex lg:h-screen">
           <div className="flex h-16 items-center justify-between border-b border-line px-5">
             <Logo compact />
             <span className="rounded bg-emerald/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald">
