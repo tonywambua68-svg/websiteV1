@@ -1,12 +1,40 @@
-import { FormEvent, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { INFO_ARTICLES } from '@/lib/infoContent'
 import { getSupabase } from '@/lib/supabase'
+import ArticleBody from '@/components/ArticleBody'
 import { AlertTriangle, ChevronRight, CheckCircle2 } from 'lucide-react'
 
 export function InfoPage({ slug }: { slug?: string }) {
   const params = useParams()
-  const article = INFO_ARTICLES[slug ?? params.slug ?? '']
+  const key = slug ?? params.slug ?? ''
+  const [dbArticle, setDbArticle] = useState<{ title: string; summary: string; body: string } | null>(null)
+  const [loading, setLoading] = useState(false)
+  useEffect(() => {
+    if (!key) return
+    const supabase = getSupabase()
+    if (!supabase) return
+    setLoading(true)
+    supabase.from('help_articles').select('title, summary, body').eq('slug', key).eq('category', 'policy').eq('status', 'published').maybeSingle()
+      .then(({ data }) => { setDbArticle((data as any) || null); setLoading(false) })
+  }, [key])
+
+  const article = INFO_ARTICLES[key]
+  if (loading) return <div className="wrap py-16 text-sm text-muted">Loading…</div>
+  if (dbArticle) {
+    return (
+      <div className="min-h-screen bg-page pb-16">
+        <div className="wrap pt-4">
+          <nav className="flex items-center gap-1 text-[11px] text-muted"><Link to="/" className="hover:text-primary">Home</Link><ChevronRight className="h-3 w-3" /><span className="text-ink">{dbArticle.title}</span></nav>
+          <div className="mt-4 rounded-xl border border-line bg-card p-6 sm:p-8">
+            <h1 className="font-display text-2xl font-extrabold text-ink">{dbArticle.title}</h1>
+            {dbArticle.summary && <p className="mt-2 text-sm text-muted">{dbArticle.summary}</p>}
+            <div className="mt-6"><ArticleBody body={dbArticle.body} /></div>
+          </div>
+        </div>
+      </div>
+    )
+  }
   if (!article) {
     return (
       <div className="wrap py-16 text-center">

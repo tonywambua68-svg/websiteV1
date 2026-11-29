@@ -1,85 +1,67 @@
-import { useState } from 'react'
-import { ChevronDown, ChevronUp, HelpCircle, Link as LinkIcon } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { getSupabase } from '@/lib/supabase'
+import { ChevronDown, HelpCircle, Search } from 'lucide-react'
 
-const FAQS = [
-  {
-    q: 'How does order verification work?',
-    a: 'Every order is verified before fulfilment. Our team physically checks the device, confirms it matches the listing, and only then processes payment. You&rsquo;re protected until you receive exactly what you ordered.',
-  },
-  {
-    q: 'What payment methods do you accept?',
-    a: 'The available payment methods are shown at checkout. An order is only marked as paid once your payment has been verified by our team.',
-  },
-  {
-    q: 'Do you deliver nationwide in Kenya?',
-    a: 'Enter your county and address at checkout to see the delivery options available for your location. Any delivery fees are calculated there before you pay.',
-  },
-  {
-    q: 'What is your return policy?',
-    a: 'If an item does not match its listing, contact our support team to request a return. Our team will confirm the process and any applicable conditions with you.',
-  },
-  {
-    q: 'How long does delivery take?',
-    a: 'Delivery timing depends on your location and courier availability. Our team will confirm the estimated timing for your area when your order is processed.',
-  },
-  {
-    q: 'Can I track my order?',
-    a: 'Yes. Use the order number and phone number from your checkout confirmation on our Track Order page to see real-time status updates.',
-  },
-]
+interface Faq { id: string; category: string; question: string; answer: string }
+const CATEGORY_LABEL: Record<string, string> = {
+  ordering: 'Ordering', products: 'Products', payments: 'Payments', delivery: 'Delivery',
+  returns: 'Returns and refunds', warranty: 'Warranty', account: 'Customer accounts',
+  business: 'Business and bulk orders', general: 'General enquiries',
+}
 
 export default function FAQ() {
-  const [open, setOpen] = useState<Set<number>>(new Set())
+  const [faqs, setFaqs] = useState<Faq[]>([])
+  const [loading, setLoading] = useState(true)
+  const [open, setOpen] = useState<Set<string>>(new Set())
+  const [q, setQ] = useState('')
+  const [cat, setCat] = useState('all')
 
-  const toggle = (index: number) => {
-    setOpen((prev) => {
-      const next = new Set(prev)
-      if (next.has(index)) next.delete(index)
-      else next.add(index)
-      return next
-    })
-  }
+  useEffect(() => {
+    const supabase = getSupabase()
+    if (!supabase) { setLoading(false); return }
+    supabase.from('faqs').select('id, category, question, answer').eq('is_active', true).order('sort_order')
+      .then(({ data }) => { setFaqs((data || []) as Faq[]); setLoading(false) })
+  }, [])
+
+  const categories = useMemo(() => Array.from(new Set(faqs.map((f) => f.category))), [faqs])
+  const visible = faqs.filter((f) => (cat === 'all' || f.category === cat) && (!q.trim() || `${f.question} ${f.answer}`.toLowerCase().includes(q.trim().toLowerCase())))
+  const toggle = (id: string) => setOpen((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n })
 
   return (
-    <div className="wrap py-12">
-      <div className="max-w-3xl mx-auto">
-        <div className="flex items-center gap-2 mb-8">
-          <HelpCircle className="w-6 h-6 text-teal-600" />
-          <h1 className="text-3xl font-bold text-ink">Frequently Asked Questions</h1>
-        </div>
+    <div className="min-h-screen bg-page pb-16">
+      <div className="wrap py-8">
+        <div className="mx-auto max-w-3xl">
+          <div className="flex items-center gap-2"><HelpCircle className="h-6 w-6 text-primary" /><h1 className="font-display text-2xl font-extrabold text-ink">Frequently Asked Questions</h1></div>
+          <p className="mt-2 text-sm text-muted">Quick answers about ordering, payments, delivery, returns, warranty and accounts.</p>
+          <div className="relative mt-4">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+            <input className="input w-full pl-9 text-sm" placeholder="Search questions" value={q} onChange={(e) => setQ(e.target.value)} />
+          </div>
+          <div className="mt-3 flex gap-1.5 overflow-x-auto no-scrollbar">
+            <button type="button" onClick={() => setCat('all')} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold ${cat === 'all' ? 'border-primary bg-blue-50 text-primary' : 'border-line text-muted'}`}>All</button>
+            {categories.map((c) => <button key={c} type="button" onClick={() => setCat(c)} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold ${cat === c ? 'border-primary bg-blue-50 text-primary' : 'border-line text-muted'}`}>{CATEGORY_LABEL[c] || c}</button>)}
+          </div>
 
-        <div className="space-y-3">
-          {FAQS.map(({ q, a }, i) => (
-            <div key={i} className="rounded-xl border border-line bg-card overflow-hidden">
-              <button
-                type="button"
-                onClick={() => toggle(i)}
-                className="flex w-full items-center justify-between px-6 py-4 text-left text-lg font-bold text-ink hover:bg-mist transition"
-                aria-expanded={open.has(i)}
-              >
-                {q}
-                {open.has(i) ? (
-                  <ChevronUp className="w-5 h-5 text-muted" />
-                ) : (
-                  <ChevronDown className="w-5 h-5 text-muted" />
-                )}
-              </button>
-              {open.has(i) && (
-                <div className="px-6 pb-4 text-sm text-muted leading-relaxed border-t border-line/50">
-                  {a}
+          {loading ? <p className="mt-6 text-sm text-muted">Loading…</p> : visible.length === 0 ? (
+            <div className="mt-6 rounded-xl border border-line bg-card p-10 text-center text-sm text-muted">No questions found.</div>
+          ) : (
+            <div className="mt-5 space-y-2">
+              {visible.map((f) => (
+                <div key={f.id} className="overflow-hidden rounded-xl border border-line bg-card">
+                  <button type="button" onClick={() => toggle(f.id)} className="flex w-full items-center justify-between px-5 py-4 text-left text-sm font-bold text-ink hover:bg-mist" aria-expanded={open.has(f.id)}>
+                    <span>{f.question}</span><ChevronDown className={`h-4 w-4 shrink-0 text-muted transition-transform ${open.has(f.id) ? 'rotate-180' : ''}`} />
+                  </button>
+                  {open.has(f.id) && <p className="border-t border-line px-5 py-3 text-sm leading-relaxed text-slate-600">{f.answer}</p>}
                 </div>
-              )}
+              ))}
             </div>
-          ))}
-        </div>
+          )}
 
-        <div className="mt-12 p-6 rounded-xl border border-line bg-mist/50">
-          <p className="text-sm font-bold text-muted uppercase tracking-wider mb-3">Still need help?</p>
-          <p className="text-ink mb-4">Contact our support team and we&rsquo;ll get back to you within 24 hours.</p>
-          <Link to="/contact" className="inline-flex items-center gap-2 text-teal-600 font-bold hover:underline">
-            Go to Contact Page <LinkIcon className="w-4 h-4" />
-          </Link>
+          <div className="mt-8 rounded-xl border border-line bg-card p-5 text-sm">
+            <p className="font-bold text-ink">Need more help?</p>
+            <p className="mt-1 text-muted">Browse the <Link to="/help" className="font-bold text-primary hover:underline">Help Centre</Link> or <Link to="/contact" className="font-bold text-primary hover:underline">contact us</Link>.</p>
+          </div>
         </div>
       </div>
     </div>

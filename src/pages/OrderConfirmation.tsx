@@ -223,6 +223,7 @@ export default function OrderConfirmation() {
 
         {emailMessage && <p className="mt-4 flex items-center gap-2 text-sm text-muted"><Mail className="h-4 w-4" />{emailMessage}</p>}
         {settings.store_email && <p className="mt-5 text-center text-xs text-muted">Questions? Contact <a className="font-semibold text-teal underline" href={`mailto:${settings.store_email}`}>{settings.store_email}</a></p>}
+        <p className="mt-2 text-center text-xs"><a href="/help" className="font-bold text-primary hover:underline">Read the Help Centre: what happens after checkout</a></p>
         <footer className="mt-7 border-t border-line pt-5 text-center text-xs text-muted">
           {settings.store_location && <p>{settings.store_location}</p>}
           <p className="mt-1">OREMITECH · {settings.tagline}</p>

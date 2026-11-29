@@ -47,6 +47,9 @@ import { InfoPage, SupportFormPage } from '@/pages/InfoPages'
 import AdminProductReports from '@/pages/admin/ProductReports'
 import AdminReturns from '@/pages/admin/Returns'
 import AdminSpecTemplates from '@/pages/admin/SpecTemplates'
+import AdminHelp from '@/pages/admin/HelpContent'
+import HelpCentre from '@/pages/HelpCentre'
+import HelpArticle from '@/pages/HelpArticle'
 import ReturnsCentre from '@/components/ReturnsCentre'
 import { RotateCcw } from 'lucide-react'
 import EmployeeLayout from '@/pages/employee/EmployeeLayout'
@@ -74,7 +77,8 @@ function App() {
           <Route path="laptop-finder" element={<LaptopFinder />} />
           <Route path="policies/:slug" element={<InfoPage />} />
           <Route path="how-to-order" element={<InfoPage slug="how-to-order" />} />
-          <Route path="help" element={<InfoPage slug="help" />} />
+          <Route path="help" element={<HelpCentre />} />
+      <Route path="help/:slug" element={<HelpArticle />} />
           <Route path="product-request" element={<SupportFormPage kind="request" />} />
           <Route path="report-product" element={<SupportFormPage kind="report" />} />
           <Route path="bulk-orders" element={<SupportFormPage kind="bulk" />} />
@@ -119,6 +123,7 @@ function App() {
         <Route path="admin/product-reports" element={<AdminProductReports />} />
       <Route path="admin/returns" element={<AdminReturns />} />
       <Route path="admin/spec-templates" element={<AdminSpecTemplates />} />
+      <Route path="admin/help" element={<AdminHelp />} />
 
         {/* Employee routes — protected by Guard inside EmployeeLayout */}
         <Route path="employee" element={<EmployeeLayout />} />

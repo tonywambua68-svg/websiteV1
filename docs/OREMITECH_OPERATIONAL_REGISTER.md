@@ -211,3 +211,4 @@ Legend for admin: ✅ exists · ➕ to build · n/a.
 - Admin connections: Products/Categories/Brands/Inventory/Orders/Reviews/Reports/Marketing/Homepage/Finance/Delivery/Returns/Spec-templates exist. Customers/inquiries view, policies/FAQ/footer content admin: NOT STARTED.
 - Notifications: in-app IMPLEMENTED/TESTED; email/SMS/WhatsApp BLOCKED (no creds).
 - Screenshots: BLOCKED (no image capture in this environment).
+- Help Centre content: 64 published articles across 7 categories + 22 FAQs, DB-backed, admin `/admin/help` CRUD, public `/help`, `/help/:slug`, `/faq`, policies via `/policies/:slug`. IMPLEMENTED / TESTED (DB+RLS draft-hidden) / VERIFIED (counts). Owner approval still required for policy wording.
