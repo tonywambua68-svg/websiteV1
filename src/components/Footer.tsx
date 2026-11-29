@@ -164,6 +164,13 @@ export default function Footer() {
             <Link to="/policies/privacy" className="hover:text-white transition-colors">Privacy Policy</Link>
             <Link to="/policies/terms" className="hover:text-white transition-colors">Terms &amp; Conditions</Link>
             <Link to="/policies/cookies" className="hover:text-white transition-colors">Cookie Policy</Link>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event('oremitech:open-cookie-settings'))}
+              className="text-left hover:text-white transition-colors"
+            >
+              Cookie Settings
+            </button>
           </div>
         </div>
       </div>

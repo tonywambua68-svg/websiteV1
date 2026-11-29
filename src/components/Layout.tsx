@@ -8,6 +8,7 @@ import ScrollToTop from './ScrollToTop'
 import CompareBar from './CompareBar'
 import CartDrawer from './CartDrawer'
 import MobileBottomNav from './MobileBottomNav'
+import CookieConsent from './CookieConsent'
 import { useAuthStore } from '@/store/authStore'
 import { useSettingsStore } from '@/store/settingsStore'
 
@@ -33,6 +34,7 @@ export default function Layout() {
       <CartDrawer />
       <MobileBottomNav />
       <Footer />
+      <CookieConsent />
     </div>
   )
 }

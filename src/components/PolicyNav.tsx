@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { FileText, RotateCcw, ShieldCheck, Truck, XCircle, CreditCard, Lock, ScrollText } from 'lucide-react'
+import { FileText, RotateCcw, ShieldCheck, Truck, XCircle, CreditCard, Lock, ScrollText, Cookie } from 'lucide-react'
 
 const LINKS = [
   { to: '/policies/returns', label: 'Returns', icon: RotateCcw },
@@ -9,6 +9,7 @@ const LINKS = [
   { to: '/policies/cancellation', label: 'Cancellation', icon: XCircle },
   { to: '/policies/payment', label: 'Payment', icon: CreditCard },
   { to: '/policies/privacy', label: 'Privacy', icon: Lock },
+  { to: '/policies/cookies', label: 'Cookies', icon: Cookie },
   { to: '/policies/terms', label: 'Terms', icon: ScrollText },
 ]
 

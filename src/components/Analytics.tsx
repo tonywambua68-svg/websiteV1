@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useSettingsStore } from '@/store/settingsStore'
 import { applySeo } from '@/lib/seo'
+import { getConsent, onConsentChange } from '@/lib/consent'
 
 const MEASUREMENT = /^G-[A-Z0-9]+$/
 
@@ -25,16 +26,24 @@ export default function Analytics() {
 
   useEffect(() => {
     const id = settings.ga_measurement_id?.trim()
-    if (!id || !MEASUREMENT.test(id) || document.getElementById('ga4')) return
-    const script = document.createElement('script')
-    script.id = 'ga4'
-    script.async = true
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${id}`
-    document.head.appendChild(script)
-    const inline = document.createElement('script')
-    inline.id = 'ga4-inline'
-    inline.text = `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${id}');`
-    document.head.appendChild(inline)
+    if (!id || !MEASUREMENT.test(id)) return
+    // Only load GA4 after the visitor has consented to analytics cookies.
+    const load = () => {
+      if (!getConsent()?.analytics) return
+      if (document.getElementById('ga4')) return
+      const script = document.createElement('script')
+      script.id = 'ga4'
+      script.async = true
+      script.src = `https://www.googletagmanager.com/gtag/js?id=${id}`
+      document.head.appendChild(script)
+      const inline = document.createElement('script')
+      inline.id = 'ga4-inline'
+      inline.text = `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${id}');`
+      document.head.appendChild(inline)
+    }
+    load()
+    const off = onConsentChange(() => load())
+    return off
   }, [settings.ga_measurement_id])
 
   useEffect(() => {

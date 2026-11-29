@@ -6,6 +6,7 @@ import ProductRow from '@/components/ProductRow/ProductRow'
 import type { ProductRowItem } from '@/components/ProductRow/ProductCard'
 import type { CatalogueProduct } from '@/lib/domain'
 import RecentlyViewed from '@/components/RecentlyViewed'
+import ShopByCategory from '@/components/ShopByCategory'
 import { getSupabase } from '@/lib/supabase'
 import { classifyProduct, COLLECTION_LABELS } from '@/lib/classification'
 import BannerSlot from '@/components/BannerSlot'
@@ -314,6 +315,9 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* SHOP BY CATEGORY TILE ROW (Step 2 preview — fake data) */}
+      <ShopByCategory />
 
       {/* CAMPAIGN BANNER (DB-driven, only when an active campaign exists) */}
       {campaign && (
