@@ -45,3 +45,5 @@ create policy banners_storage_update on storage.objects for update to authentica
 -- Name-list discovery status is stored on the existing import row.
 alter table public.product_imports add column if not exists discovery_confidence int;
 alter table public.product_imports add column if not exists discovery_source text;
+grant select on public.banners to anon, authenticated;
+grant insert, update, delete on public.banners to authenticated;
