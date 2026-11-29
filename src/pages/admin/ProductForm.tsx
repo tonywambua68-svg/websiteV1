@@ -5,6 +5,7 @@ import { getSupabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { slugify } from '@/lib/commerce'
 import { generateProductSeo } from '@/lib/productSeo'
+import { classifyProduct, COLLECTION_LABELS } from '@/lib/classification'
 import {
   ArrowLeft,
   Save,
@@ -98,6 +99,7 @@ export default function AdminProductForm() {
   const [categories, setCategories] = useState<Array<{ id: string; name: string; slug: string }>>([])
 
   const [brands, setBrands] = useState<Array<{ id: string; name: string; slug: string }>>([])
+  const [collections, setCollections] = useState<string[] | null>(null)
 
   const [form, setForm] = useState({
     name: '',
@@ -108,6 +110,7 @@ export default function AdminProductForm() {
     description: '',
     selling_price: '',
     comparison_price: '',
+    reference_price_basis: 'previous_oremitech_price',
     purchase_cost: '',
     laptop_condition: 'new',
     warranty: '1 Year Warranty',
@@ -217,6 +220,7 @@ export default function AdminProductForm() {
         description: product.description || '',
         selling_price: String(product.selling_price),
         comparison_price: product.comparison_price ? String(product.comparison_price) : '',
+      reference_price_basis: product.reference_price_basis || 'previous_oremitech_price',
         purchase_cost: '',
         laptop_condition: product.laptop_condition === 'new' ? 'new' : 'refurbished',
         warranty: product.warranty || '',
@@ -246,6 +250,7 @@ export default function AdminProductForm() {
         pendingUploads: [],
         imageUploading: false,
       })
+      setCollections(product.collections ?? null)
       if (verificationResult.data) {
         setProductVerification(verificationResult.data)
         setVerifiedPrice(verificationResult.data.verified_price == null ? '' : String(verificationResult.data.verified_price))
@@ -259,10 +264,12 @@ export default function AdminProductForm() {
   }, [id])
 
   const handleNameChange = (nameVal: string) => {
+    const suggestion = classifyProduct({ name: nameVal, model: form.model, description: form.description, categorySlug: form.category_slug, processor: form.processor_model, ram: form.ram, graphics: form.graphics })
     setForm((prev) => ({
       ...prev,
       name: nameVal,
       slug: isEdit ? prev.slug : slugify(nameVal),
+      category_slug: suggestion.categorySlug || prev.category_slug,
     }))
   }
 
@@ -398,6 +405,8 @@ export default function AdminProductForm() {
               description: form.description.trim(),
               selling_price: Number(form.selling_price),
               comparison_price: form.comparison_price ? Number(form.comparison_price) : null,
+              reference_price_basis: form.comparison_price ? form.reference_price_basis || null : null,
+              collections,
               laptop_condition: form.laptop_condition,
               warranty: form.warranty,
               processor_manufacturer: form.processor_manufacturer,
@@ -457,6 +466,8 @@ export default function AdminProductForm() {
               description: form.description.trim(),
               selling_price: Number(form.selling_price),
               comparison_price: form.comparison_price ? Number(form.comparison_price) : null,
+              reference_price_basis: form.comparison_price ? form.reference_price_basis || null : null,
+              collections,
               laptop_condition: form.laptop_condition,
               warranty: form.warranty,
               processor_manufacturer: form.processor_manufacturer,
@@ -767,6 +778,31 @@ export default function AdminProductForm() {
                   </option>
                 ))}
               </select>
+              <div className="mt-2 rounded-lg border border-line bg-page/60 p-2.5">
+                <p className="text-[10px] font-extrabold uppercase tracking-wide text-muted">Automatic classification</p>
+                {(() => {
+                  const suggestion = classifyProduct({ name: form.name, model: form.model, description: form.description, categorySlug: form.category_slug, processor: form.processor_model, ram: form.ram, graphics: form.graphics })
+                  return (
+                    <div className="mt-1 text-[11px] text-muted">
+                      <p>Suggested category: <span className="font-bold text-ink">{suggestion.categorySlug}</span></p>
+                      <p>Collections: <span className="font-bold text-ink">{suggestion.collections.map((c) => COLLECTION_LABELS[c] || c).join(', ') || 'none'}</span></p>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        <button type="button" onClick={() => setForm({ ...form, category_slug: suggestion.categorySlug })} className="rounded border border-line bg-white px-2 py-1 text-[10px] font-bold text-primary">Use suggested category</button>
+                        <button type="button" onClick={() => setCollections(null)} className="rounded border border-line bg-white px-2 py-1 text-[10px] font-bold text-primary">Use automatic collections</button>
+                      </div>
+                    </div>
+                  )
+                })()}
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {Object.entries(COLLECTION_LABELS).map(([slug, label]) => {
+                    const active = collections?.includes(slug)
+                    return (
+                      <button key={slug} type="button" onClick={() => setCollections(active ? (collections || []).filter((c) => c !== slug) : [...(collections || []), slug])} className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${active ? 'border-primary bg-primary text-white' : 'border-line bg-white text-muted'}`}>{label}</button>
+                    )
+                  })}
+                </div>
+                <p className="mt-1 text-[10px] text-muted">{collections === null ? 'Automatic collections are active.' : 'Manual collection override active.'}</p>
+              </div>
             </div>
 
             <div>
@@ -837,6 +873,19 @@ export default function AdminProductForm() {
                 placeholder="95000"
                 className="input mt-1.5 w-full text-xs"
               />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-muted">Reference Price Basis</label>
+              <select
+                value={form.reference_price_basis}
+                onChange={(e) => setForm({ ...form, reference_price_basis: e.target.value })}
+                className="input mt-1.5 w-full text-xs"
+              >
+                <option value="previous_oremitech_price">Previous OREMITECH selling price</option>
+                <option value="manufacturer_rrp">Verified manufacturer RRP</option>
+                <option value="other_verified_reference">Other verified reference</option>
+              </select>
             </div>
 
             <div>

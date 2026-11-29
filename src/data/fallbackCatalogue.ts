@@ -52,6 +52,8 @@ export const FALLBACK_CATALOGUE: CatalogueProduct[] = (productsJson as unknown a
     description: p.description || `${p.name} - genuine electronics and tech gear in Kenya.`,
     selling_price: Number(p.price) || 0,
     comparison_price: p.oldPrice ? Number(p.oldPrice) : null,
+    reference_price_basis: p.oldPrice ? 'previous_oremitech_price' : null,
+    collections: null,
     featured: Boolean(p.tag === 'Best Seller' || p.oldPrice),
     laptop_condition: specs['Condition'] ? slugify(specs['Condition']) : 'new',
     warranty: specs['Warranty'] || '1 Year Official Warranty',

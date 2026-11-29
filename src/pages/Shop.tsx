@@ -4,6 +4,7 @@ import { useProductStore } from '@/store/productStore'
 import ProductCard from '@/components/ProductCard'
 import type { ShopQuery } from '@/lib/domain'
 import { Search, X, SlidersHorizontal, ArrowUpDown } from 'lucide-react'
+import { classifyProduct } from '@/lib/classification'
 
 const SORT_OPTIONS = [
   { value: 'featured', label: 'Featured' },
@@ -40,6 +41,10 @@ export default function Shop() {
   const currentSort = searchParams.get('sort') || 'featured'
   const currentOffers = searchParams.get('offers') || ''
   const currentQ = searchParams.get('q') || searchParams.get('search') || ''
+  const currentCollection = searchParams.get('collection') || ''
+  const displayProducts = currentCollection
+    ? allProducts.filter((p) => (p.collections ?? classifyProduct({ name: p.name, model: p.model, description: p.description, categorySlug: p.category_slug, processor: p.processor_model, ram: p.ram, graphics: p.graphics }).collections).includes(currentCollection))
+    : products
 
   // Sync search input when URL changes
   useEffect(() => {
@@ -499,7 +504,7 @@ export default function Shop() {
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              {products.map((product) => (
+              {displayProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
             </div>

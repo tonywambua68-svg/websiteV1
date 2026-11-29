@@ -65,6 +65,8 @@ export interface CatalogueProduct {
   description: string
   selling_price: number
   comparison_price: number | null
+  reference_price_basis: string | null
+  collections: string[] | null
   featured: boolean
   laptop_condition: string
   warranty: string | null
@@ -170,6 +172,8 @@ export function asCatalogue(row: Record<string, unknown>): CatalogueProduct {
     ...(row as unknown as CatalogueProduct),
     selling_price: Number(row.selling_price),
     comparison_price: row.comparison_price == null ? null : Number(row.comparison_price),
+    reference_price_basis: (row.reference_price_basis as string) || null,
+    collections: Array.isArray(row.collections) ? (row.collections as string[]) : null,
     owned_available: Number(row.owned_available ?? 0),
     supplier_available: Number(row.supplier_available ?? 0),
     images: images as CatalogueProduct['images'],

@@ -7,6 +7,7 @@ import type { ProductRowItem } from '@/components/ProductRow/ProductCard'
 import type { CatalogueProduct } from '@/lib/domain'
 import RecentlyViewed from '@/components/RecentlyViewed'
 import { getSupabase } from '@/lib/supabase'
+import { classifyProduct, COLLECTION_LABELS } from '@/lib/classification'
 import {
   Truck,
   CreditCard,
@@ -120,6 +121,7 @@ export default function Home() {
   const [flashSales, setFlashSales] = useState<any[]>([])
   const [campaign, setCampaign] = useState<any | null>(null)
   const [homeSections, setHomeSections] = useState<any[]>([])
+  const [bestSellerIds, setBestSellerIds] = useState<string[]>([])
 
   useEffect(() => {
     fetchProducts()
@@ -155,6 +157,8 @@ export default function Home() {
       .or(`ends_at.is.null,ends_at.gt.${nowIso}`)
       .order('position', { ascending: true })
       .then(({ data }) => setHomeSections(data || []))
+    supabase.rpc('bestseller_product_ids', { p_limit: 12 })
+      .then(({ data }) => setBestSellerIds((data || []).map((row: any) => row.product_id)))
   }, [])
 
   // Automatic hero slider rotation
@@ -166,11 +170,34 @@ export default function Home() {
   }, [])
 
   const published = products.filter((p) => p.publication_status === 'published' || p.availability !== 'unavailable')
-  const deals = products.filter((p) => p.comparison_price && p.comparison_price > p.selling_price).slice(0, 12)
-  const featured = products.filter((p) => p.featured).slice(0, 12)
-  const newArrivals = [...products]
-    .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
+  const genuineDeals = published.filter((p) => p.comparison_price && p.comparison_price > p.selling_price)
+  const deals = genuineDeals.slice(0, 12)
+  const featured = published.filter((p) => p.featured).slice(0, 12)
+  const newArrivals = [...published]
+    .filter((p) => p.published_at)
+    .sort((a, b) => new Date(b.published_at || 0).getTime() - new Date(a.published_at || 0).getTime())
     .slice(0, 12)
+  const bestsellers = published.filter((p) => bestSellerIds.includes(p.id)).slice(0, 12)
+
+  const collectionsOf = (p: any): string[] => p.collections ?? classifyProduct({ name: p.name, model: p.model, description: p.description, categorySlug: p.category_slug, processor: p.processor_model, ram: p.ram, graphics: p.graphics }).collections
+  const mainGroups = [
+    { slug: 'laptops', label: 'Laptops' },
+    { slug: 'workstations', label: 'Desktops & Workstations' },
+    { slug: 'monitors', label: 'Monitors & Displays' },
+    { slug: 'tvs-displays', label: 'TVs & Displays' },
+    { slug: 'storage-devices', label: 'Storage & SSDs' },
+    { slug: 'computer-accessories', label: 'Accessories' },
+    { slug: 'networking-equipment', label: 'Networking Equipment' },
+  ]
+  const collectionGroups = Object.entries(COLLECTION_LABELS).map(([slug, label]) => ({ slug, label }))
+  const autoSections = [
+    ...mainGroups.map((g) => ({ key: `main-${g.slug}`, title: g.label, subtitle: '', to: `/shop?category=${g.slug}`, items: published.filter((p) => p.category_slug === g.slug) })),
+    ...collectionGroups.map((g) => ({ key: `col-${g.slug}`, title: g.label, subtitle: '', to: `/shop?collection=${g.slug}`, items: published.filter((p) => collectionsOf(p).includes(g.slug)) })),
+  ].filter((s) => s.items.length >= 3)
+  const autoDealSections = [
+    ...mainGroups.map((g) => ({ key: `deal-main-${g.slug}`, title: `${g.label} Deals`, to: `/shop?category=${g.slug}&offers=1`, items: genuineDeals.filter((p) => p.category_slug === g.slug) })),
+    ...collectionGroups.map((g) => ({ key: `deal-col-${g.slug}`, title: `${g.label} Deals`, to: `/shop?collection=${g.slug}&offers=1`, items: genuineDeals.filter((p) => collectionsOf(p).includes(g.slug)) })),
+  ].filter((s) => s.items.length >= 3)
 
   const byCategory = (slug: string) => published.filter((p) => p.category_slug === slug)
   const repImage = (slug: string) => byCategory(slug).find((p) => p.image_url)?.image_url || PLACEHOLDER
@@ -357,6 +384,28 @@ export default function Home() {
       {homeSections.map((section) => (
         <HomeSection key={section.id} section={section} products={published} />
       ))}
+
+      {/* AUTOMATIC COLLECTIONS (deterministic classification, hide empty) */}
+      {autoSections.map((section) => (
+        <div key={section.key} className="wrap mt-8">
+          <ProductRow config={{ title: section.title, subtitle: section.subtitle, color: 'blue', see_all_link: section.to, products: section.items.slice(0, 12).map(toRowItem) }} />
+        </div>
+      ))}
+      {autoDealSections.map((section) => (
+        <div key={section.key} className="wrap mt-8">
+          <ProductRow config={{ title: section.title, subtitle: 'Genuine reference-price reductions only.', color: 'green', see_all_link: section.to, products: section.items.slice(0, 12).map(toRowItem) }} />
+        </div>
+      ))}
+      {bestsellers.length >= 3 && (
+        <div className="wrap mt-8">
+          <ProductRow config={{ title: 'Bestsellers', subtitle: 'Based on actual completed orders.', color: 'blue', see_all_link: '/shop?sort=bestselling', products: bestsellers.map(toRowItem) }} />
+        </div>
+      )}
+      {newArrivals.length >= 3 && (
+        <div className="wrap mt-8">
+          <ProductRow config={{ title: 'New Arrivals', subtitle: 'Recently published products.', color: 'green', see_all_link: '/shop?sort=newest', products: newArrivals.map(toRowItem) }} />
+        </div>
+      )}
 
       {/* PRODUCT ROWS (real catalogue data, horizontal scroll) */}
       {deals.length >= 3 && (
