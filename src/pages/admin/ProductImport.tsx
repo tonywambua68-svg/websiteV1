@@ -1157,8 +1157,8 @@ export default function AdminProductImport() {
                   is_primary: index === 0,
                   status: 'pending',
                   source_url: found.sourceUrl,
-                  relevance: 'likely',
-                  method: 'discovery',
+relevance: 'unverified',
+                method: 'discovery',
                 })
                 imageSaved += 1
               } catch {

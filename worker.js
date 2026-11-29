@@ -9,7 +9,7 @@ function tokens(text) {
 }
 
 function modelOf(text) {
-  const m = String(text || '').match(/\b([a-z]{2,}[- ]?\d{2,4}[a-z0-9-]*)\b/i)
+  const m = String(text || '').match(/\b([a-z]{2,}[- ]?\d{3,4}[a-z0-9-]*)\b/i)
   return m ? m[1].toLowerCase().replace(/\s+/g, '') : ''
 }
 
@@ -30,7 +30,7 @@ function scoreMatch(query, result) {
   const queryGen = (query.match(/(\d{1,2}(?:st|nd|rd|th)\s+gen)/i) || [])[1]
   const resultGen = (result.title.match(/(\d{1,2}(?:st|nd|rd|th)\s+gen)/i) || [])[1]
   const generationMismatch = Boolean(queryGen && resultGen && queryGen.toLowerCase() !== resultGen.toLowerCase())
-  const genericPage = /\/shop\b|\/products?\b.*\b(all|shop|store)\b|product-line|shop\/|en-us\/shop/i.test(result.link || '') && !rm
+  const genericPage = /\breview\b|\boverview\b|all products|\/shop\b|\/products?\b.*\b(all|shop|store)\b|product-line|shop\/|en-us\/shop|\/news\b/i.test(`${result.link || ''} ${result.title || ''}`)
   const trusted = /amazon|bestbuy|newegg|pcspecialist|dell|lenovo|hp\.com|asus|acer|samsung|logitech|jbl|sony/i.test(result.link || '')
   let score = base * 0.55
   if (exactModel) score += 0.35
@@ -46,6 +46,7 @@ function scoreMatch(query, result) {
   if (brandMismatch) flags.push('brand_mismatch')
   if (generationMismatch) flags.push('generation_mismatch')
   if (qm && !rm) flags.push('model_not_in_title')
+  if (!qm && rm) { flags.push('model_not_in_query'); score = Math.min(score, 0.75) }
   return { score: Math.max(0, Math.min(1, score)), flags }
 }
 
@@ -152,13 +153,17 @@ export default {
         const ranked = results
           .map((r) => ({ ...r, ...scoreMatch(name, r) }))
           .sort((a, b) => b.score - a.score)
-        const best = ranked[0]
-        if (!best || best.score < 0.45 || best.flags?.includes('generic_manufacturer_page')) {
-          return Response.json({ error: 'No confident specific match found.', confidence: best ? Math.round(best.score * 100) : 0, flags: best?.flags || [] }, { status: 404 })
+        const candidates = ranked.filter((r) => r.score >= 0.45 && !r.flags?.includes('generic_manufacturer_page')).slice(0, 4)
+        if (candidates.length === 0) {
+          return Response.json({ error: 'No confident specific match found.', confidence: ranked[0] ? Math.round(ranked[0].score * 100) : 0, flags: ranked[0]?.flags || [] }, { status: 404 })
         }
-
-        const page = await fetchPage(best.link)
-        if (!page) return Response.json({ error: 'Source page could not be read.' }, { status: 502 })
+        let best = null
+        let page = null
+        for (const candidate of candidates) {
+          page = await fetchPage(candidate.link)
+          if (page) { best = candidate; break }
+        }
+        if (!page || !best) return Response.json({ error: 'Source pages could not be read.' }, { status: 502 })
 
         const title = page.title || best.title
         const specs = extractSpecs(title, page.text.slice(0, 20000))
@@ -195,4 +200,5 @@ export default {
     return env.ASSETS.fetch(request)
   },
 }
+
 
