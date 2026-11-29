@@ -360,8 +360,8 @@ export default function AdminProductReview() {
 
   const handleApprove = async () => {
     if (!id || !row) return
-    if (images.filter((i) => i.status === 'approved').length === 0) {
-      setError('Approve at least one image that shows this exact model before approving the product.')
+    if (images.filter((i) => i.status === 'approved' && i.relevance !== 'rejected').length < 2) {
+      setError('Approve at least two images that show this exact model before approving the product.')
       return
     }
     if (!pricing.canApprove) {
@@ -676,15 +676,34 @@ export default function AdminProductReview() {
       {/* ------------------------------------------------ Images */}
       {tab === 'images' && (
         <div className="space-y-4">
-          {(images.length === 0 || images.filter((i) => i.status === 'approved').length < 3) && (
+          {(images.length === 0 || images.filter((i) => i.status === 'approved').length < 2) && (
             <div className="flex items-start gap-2 rounded-lg border border-amber/40 bg-amber/5 p-3 text-[11px] font-bold text-amberdeep">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               {images.length === 0
                 ? 'No images yet. Upload the exact product photo before approving.'
                 : images.filter((i) => i.status === 'approved').length === 0
                   ? 'No image is approved yet. Approve only photos that show this exact model — publishing copies approved images only.'
-                  : `Only ${images.filter((i) => i.status === 'approved').length} approved image(s). Three or more are recommended.`}
+                  : `Only ${images.filter((i) => i.status === 'approved').length} approved image(s). At least two are required; three or more are recommended.`}
             </div>
+          )}
+
+          {images.some((i) => i.status === 'pending') && (
+            <button
+              type="button"
+              onClick={async () => {
+                setBusy(true)
+                for (const image of images.filter((i) => i.status === 'pending') ) {
+                  await updateImportImage(image.id, { status: 'approved' }).catch(() => null)
+                }
+                await load()
+                setBusy(false)
+                setNotice('All pending images approved. Review them before publishing.')
+              }}
+              disabled={busy}
+              className="btn btn-emerald !h-9 text-xs font-bold disabled:opacity-50"
+            >
+              <CheckCircle2 className="h-4 w-4" /> Approve all pending images
+            </button>
           )}
 
           {row.image_query && (
