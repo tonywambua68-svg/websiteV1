@@ -15,7 +15,6 @@ import {
   Truck,
   CreditCard,
   ShieldCheck,
-  Headphones,
   BadgeCheck,
   RotateCcw,
   ChevronRight,
@@ -177,41 +176,6 @@ export default function Home() {
     <div className="min-h-screen bg-page pb-16">
       {/* 1. HERO SLIDER (auto-sliding promos; old hero is the last slide) */}
       <HeroSlider />
-
-      <section className="wrap pt-4 md:pt-6">
-        {/* Slim full-width assurance strip (replaces the old right-side panel) */}
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="flex items-center gap-3 rounded-lg border border-line bg-white px-4 py-3 shadow-xs">
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-primary">
-              <BadgeCheck className="h-5 w-5" />
-            </div>
-            <div className="leading-tight">
-              <p className="text-xs font-bold text-ink">Verified Specifications</p>
-              <p className="text-[11px] text-muted">Clear details on every product</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 rounded-lg border border-line bg-white px-4 py-3 shadow-xs">
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-indigo-50 text-indigo-600">
-              <Truck className="h-5 w-5" />
-            </div>
-            <div className="leading-tight">
-              <p className="text-xs font-bold text-ink">Delivery at Checkout</p>
-              <p className="text-[11px] text-muted">See options for your location</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 rounded-lg border border-line bg-white px-4 py-3 shadow-xs">
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-50 text-success">
-              <Headphones className="h-5 w-5" />
-            </div>
-            <div className="leading-tight">
-              <p className="text-xs font-bold text-ink">Customer Support</p>
-              <p className="text-[11px] text-muted">Helpful pre &amp; post-sale help</p>
-            </div>
-          </div>
-        </div>
-      </section>
 
       {/* SHOP BY CATEGORY TILE ROW (Step 2 preview — fake data) */}
       <ShopByCategory />

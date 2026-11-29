@@ -85,7 +85,7 @@ export default function ShopByCategory({ tiles = STARTER_TILES }: { tiles?: Shop
   if (tiles.length === 0) return null
 
   return (
-    <section className="wrap mt-8">
+    <section className="wrap mt-4">
       <div className="overflow-hidden rounded-xl border border-line bg-white shadow-xs">
         {/* Header bar */}
         <Link
