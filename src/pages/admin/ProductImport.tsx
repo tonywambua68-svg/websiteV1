@@ -1100,7 +1100,7 @@ export default function AdminProductImport() {
               specs: found.specs,
               source_url: found.sourceUrl,
               extraction_status: found.confidence >= 60 ? 'extracted' : 'pending',
-              extraction_notes: `Discovered ${found.sourceUrl} (confidence ${found.confidence}%)`,
+              extraction_notes: `Discovered ${found.sourceUrl} (confidence ${found.confidence}%)${found.missingFields?.length ? `; missing: ${found.missingFields.join(', ')}` : ''}${found.conflicts?.length ? `; conflicts: ${found.conflicts.join(', ')}` : ''}`,
               discovery_confidence: found.confidence,
               discovery_source: found.sourceUrl,
             })
@@ -1109,7 +1109,7 @@ export default function AdminProductImport() {
         added += 1
       }
       setNamesText('')
-      setMessage(`Queued ${added} product name(s). ${discoveryConfigured() ? 'Discovery completed where available.' : 'Discovery requires VITE_DISCOVERY_ENDPOINT; rows are queued for review without invented data.'}`)
+      setMessage(`Queued ${added} product name(s). ${discoveryConfigured() ? 'Server discovery attempted; rows without a confident match stay pending for review.' : 'Discovery unavailable; rows queued for review without invented data.'}`)
       fetchImports().then(setQueue).catch(() => setQueue([]))
     } catch (err: any) {
       setError(err.message || 'Could not queue names.')
@@ -1168,7 +1168,7 @@ export default function AdminProductImport() {
 
       <div className="mb-5 rounded-xl border border-line bg-card p-4 shadow-xs">
         <h2 className="font-display text-sm font-bold text-ink">Import from a product name list</h2>
-        <p className="mt-1 text-[11px] text-muted">Paste one product name per line (or upload a CSV/XLSX in the file tab). No URLs needed. {discoveryConfigured() ? 'Automatic discovery is configured.' : 'Automatic discovery needs VITE_DISCOVERY_ENDPOINT; rows are queued honestly without invented data.'}</p>
+        <p className="mt-1 text-[11px] text-muted">Paste one product name per line (or upload a CSV/XLSX in the file tab). No URLs needed. Discovery runs server-side with the configured search provider; without a server key, rows stay pending without invented data.</p>
         <textarea value={namesText} onChange={(e) => setNamesText(e.target.value)} rows={5} className="input mt-2 w-full text-xs" placeholder={'HP EliteBook 840 G8 Core i5 16GB 256GB SSD\nDell Latitude 5420 Core i7 16GB 512GB SSD'} />
         <div className="mt-2 flex justify-end">
           <button type="button" disabled={namesBusy} onClick={handleNameList} className="btn btn-primary !h-9 text-xs font-bold disabled:opacity-50">{namesBusy ? 'Processing…' : 'Queue names for discovery'}</button>
