@@ -48,6 +48,7 @@ import AdminProductReports from '@/pages/admin/ProductReports'
 import AdminReturns from '@/pages/admin/Returns'
 import AdminSpecTemplates from '@/pages/admin/SpecTemplates'
 import AdminHelp from '@/pages/admin/HelpContent'
+import AdminBanners from '@/pages/admin/Banners'
 import HelpCentre from '@/pages/HelpCentre'
 import HelpArticle from '@/pages/HelpArticle'
 import Returns from '@/pages/Returns'
@@ -124,6 +125,7 @@ function App() {
       <Route path="admin/returns" element={<AdminReturns />} />
       <Route path="admin/spec-templates" element={<AdminSpecTemplates />} />
       <Route path="admin/help" element={<AdminHelp />} />
+        <Route path="admin/banners" element={<AdminBanners />} />
 
         {/* Employee routes — protected by Guard inside EmployeeLayout */}
         <Route path="employee" element={<EmployeeLayout />} />

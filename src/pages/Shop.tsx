@@ -5,6 +5,7 @@ import ProductCard from '@/components/ProductCard'
 import type { ShopQuery } from '@/lib/domain'
 import { Search, X, SlidersHorizontal, ArrowUpDown } from 'lucide-react'
 import { classifyProduct } from '@/lib/classification'
+import BannerSlot from '@/components/BannerSlot'
 
 const SORT_OPTIONS = [
   { value: 'featured', label: 'Featured' },
@@ -162,6 +163,7 @@ export default function Shop() {
 
   return (
     <div className="wrap py-6">
+      <BannerSlot placement="category" className="mb-4" />
       {/* Header & Controls */}
       <div className="flex flex-col gap-4 border-b border-line pb-4 md:flex-row md:items-center md:justify-between">
         <div>

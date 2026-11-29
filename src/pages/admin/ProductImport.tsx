@@ -15,6 +15,8 @@ import {
   deleteImport,
   deleteImports,
   deleteAllImports,
+  approveImport,
+  bulkPublish,
   type SupplierOption,
   type CsvImportPlan,
   type DuplicateCheck,
@@ -24,6 +26,8 @@ import { generateContent, generateSeo, computeCompleteness } from '@/lib/product
 import { buildImageQuery, imageRelevanceLabel, relevanceTone } from '@/lib/imageRelevance'
 import { computePricing, DEFAULT_MARKUP_TIERS } from '@/lib/pricing'
 import { formatKES } from '@/lib/commerce'
+import { classifyProduct } from '@/lib/classification'
+import { discoverProduct, discoveryConfigured } from '@/lib/discovery'
 import {
   Link2,
   FileSpreadsheet,
@@ -214,6 +218,8 @@ export default function AdminProductImport() {
 
   // URL tab - Bulk (up to 100 products)
   const [bulkUrlsText, setBulkUrlsText] = useState('')
+  const [namesText, setNamesText] = useState('')
+  const [namesBusy, setNamesBusy] = useState(false)
   const [bulkProgress, setBulkProgress] = useState<{ current: number; total: number; currentTitle: string } | null>(null)
 
   // CSV tab
@@ -1063,6 +1069,78 @@ export default function AdminProductImport() {
     )
   }, [queue, queueFilter])
 
+  const handleNameList = async () => {
+    const names = namesText.split(/\r?\n/).map((n) => n.trim()).filter(Boolean)
+    if (names.length === 0) { setError('Paste at least one product name.'); return }
+    setNamesBusy(true); setError(null); setMessage(null)
+    try {
+      const existing = new Set(queue.map((r) => r.title.trim().toLowerCase()))
+      let added = 0
+      for (const name of names.slice(0, 100)) {
+        if (existing.has(name.toLowerCase())) continue
+        existing.add(name.toLowerCase())
+        const classification = classifyProduct({ name })
+        const row = await createImport({
+          source_type: 'manual',
+          title: name,
+          category_slug: classification.categorySlug,
+          extraction_status: 'pending',
+          extraction_notes: 'Name-list import: automatic discovery pending',
+          supplier_name: supplierId ? selectedSupplier?.supplier_name ?? null : null,
+          supplier_price: null,
+        })
+        if (discoveryConfigured()) {
+          const found = await discoverProduct(name).catch(() => null)
+          if (found) {
+            await updateImport(row.id, {
+              title: found.title,
+              brand_name: found.brand,
+              category_slug: found.categorySlug,
+              description: found.description,
+              specs: found.specs,
+              source_url: found.sourceUrl,
+              extraction_status: found.confidence >= 60 ? 'extracted' : 'pending',
+              extraction_notes: `Discovered ${found.sourceUrl} (confidence ${found.confidence}%)`,
+              discovery_confidence: found.confidence,
+              discovery_source: found.sourceUrl,
+            })
+          }
+        }
+        added += 1
+      }
+      setNamesText('')
+      setMessage(`Queued ${added} product name(s). ${discoveryConfigured() ? 'Discovery completed where available.' : 'Discovery requires VITE_DISCOVERY_ENDPOINT; rows are queued for review without invented data.'}`)
+      fetchImports().then(setQueue).catch(() => setQueue([]))
+    } catch (err: any) {
+      setError(err.message || 'Could not queue names.')
+    } finally {
+      setNamesBusy(false)
+    }
+  }
+
+  const approveSelected = async () => {
+    const rows = queue.filter((r) => selectedIds.has(r.id))
+    let count = 0
+    for (const row of rows) {
+      const price = Number((row.pricing as any)?.appliedSellingPrice) || row.approved_selling_price || 0
+      if (!price || price <= 0) continue
+      await approveImport(row.id, price, row.price_override_reason, row.pricing)
+      count += 1
+    }
+    setMessage(`Approved ${count} product(s) with computed selling prices.`)
+    setSelectedIds(new Set())
+    fetchImports().then(setQueue).catch(() => setQueue([]))
+  }
+
+  const publishSelected = async () => {
+    const rows = queue.filter((r) => selectedIds.has(r.id) && r.status === 'approved')
+    const results = await bulkPublish(rows.map((r) => ({ id: r.id, title: r.title })))
+    const ok = results.filter((r) => r.ok).length
+    setMessage(`Published ${ok} of ${results.length} selected product(s).`)
+    setSelectedIds(new Set())
+    fetchImports().then(setQueue).catch(() => setQueue([]))
+  }
+
   return (
     <AdminLayout
       title="Product Import Center"
@@ -1085,6 +1163,24 @@ export default function AdminProductImport() {
           <button onClick={() => setError(null)} className="text-error/60 hover:text-error">
             <X className="h-4 w-4" />
           </button>
+        </div>
+      )}
+
+      <div className="mb-5 rounded-xl border border-line bg-card p-4 shadow-xs">
+        <h2 className="font-display text-sm font-bold text-ink">Import from a product name list</h2>
+        <p className="mt-1 text-[11px] text-muted">Paste one product name per line (or upload a CSV/XLSX in the file tab). No URLs needed. {discoveryConfigured() ? 'Automatic discovery is configured.' : 'Automatic discovery needs VITE_DISCOVERY_ENDPOINT; rows are queued honestly without invented data.'}</p>
+        <textarea value={namesText} onChange={(e) => setNamesText(e.target.value)} rows={5} className="input mt-2 w-full text-xs" placeholder={'HP EliteBook 840 G8 Core i5 16GB 256GB SSD\nDell Latitude 5420 Core i7 16GB 512GB SSD'} />
+        <div className="mt-2 flex justify-end">
+          <button type="button" disabled={namesBusy} onClick={handleNameList} className="btn btn-primary !h-9 text-xs font-bold disabled:opacity-50">{namesBusy ? 'Processing…' : 'Queue names for discovery'}</button>
+        </div>
+      </div>
+
+      {selectedIds.size > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-blue-50 p-3">
+          <span className="text-xs font-bold text-primary">{selectedIds.size} selected</span>
+          <button type="button" onClick={approveSelected} className="link-pill">Approve selected prices</button>
+          <button type="button" onClick={publishSelected} className="link-pill">Publish approved selected</button>
+          <button type="button" onClick={() => setSelectedIds(new Set())} className="link-pill">Clear</button>
         </div>
       )}
 

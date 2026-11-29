@@ -8,6 +8,7 @@ import type { CatalogueProduct } from '@/lib/domain'
 import RecentlyViewed from '@/components/RecentlyViewed'
 import { getSupabase } from '@/lib/supabase'
 import { classifyProduct, COLLECTION_LABELS } from '@/lib/classification'
+import BannerSlot from '@/components/BannerSlot'
 import {
   Truck,
   CreditCard,
@@ -204,6 +205,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-page pb-16">
+      <div className="wrap pt-4"><BannerSlot placement="hero" /></div>
       {/* 1. FULL-WIDTH HERO BANNER (centred, single column) */}
       <section className="wrap pt-4 md:pt-6">
         <div className="relative overflow-hidden rounded-xl border border-line shadow-sm">
@@ -435,6 +437,8 @@ export default function Home() {
           />
         </div>
       )}
+
+      <div className="wrap mt-4"><BannerSlot placement="home" /></div>
 
       {/* 2. POPULAR CATEGORIES (repositioned below the hero) */}
       <section className="wrap mt-8">

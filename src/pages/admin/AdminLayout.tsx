@@ -78,6 +78,7 @@ const NAV_GROUPS: NavGroup[] = [
     group: 'Store Management',
     items: [
       { label: 'Homepage Sections', to: '/admin/homepage-sections', icon: LayoutTemplate },
+  { label: 'Banners', to: '/admin/banners', icon: LayoutTemplate },
       { label: 'Marketing & Promotions', to: '/admin/marketing', icon: Megaphone, badge: 'Offers' },
     ],
   },
