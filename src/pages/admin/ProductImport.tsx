@@ -1230,12 +1230,35 @@ relevance: 'unverified',
         </div>
       )}
 
-      <div className="mb-5 rounded-xl border border-line bg-card p-4 shadow-xs">
-        <h2 className="font-display text-sm font-bold text-ink">Import from a product name list</h2>
-        <p className="mt-1 text-[11px] text-muted">Paste one product name per line (or upload a CSV/XLSX in the file tab). No URLs needed. Discovery runs server-side with the configured search provider; without a server key, rows stay pending without invented data.</p>
-        <textarea value={namesText} onChange={(e) => setNamesText(e.target.value)} rows={5} className="input mt-2 w-full text-xs" placeholder={'HP EliteBook 840 G8 Core i5 16GB 256GB SSD\nDell Latitude 5420 Core i7 16GB 512GB SSD'} />
-        <div className="mt-2 flex justify-end">
-          <button type="button" disabled={namesBusy} onClick={handleNameList} className="btn btn-primary !h-9 text-xs font-bold disabled:opacity-50">{namesBusy ? 'Processing…' : 'Queue names for discovery'}</button>
+      <div className="mb-5 rounded-xl border-2 border-primary/40 bg-card p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-base font-extrabold text-ink">Paste your supplier product list</h2>
+            <p className="mt-1 text-[11px] text-muted">One product name per line. The scraper discovers the source, images, specifications and SEO, then queues each product as a draft for your approval. No URLs needed.</p>
+          </div>
+          <label className="btn btn-outline !h-9 cursor-pointer text-[11px] font-bold">
+            Upload CSV / Excel
+            <input type="file" accept=".csv,.xlsx,.xls" className="hidden" onChange={async (e) => {
+              const file = e.target.files?.[0]
+              if (!file) return
+              try {
+                const buffer = await file.arrayBuffer()
+                const book = XLSX.read(buffer, { type: 'array' })
+                const sheet = book.Sheets[book.SheetNames[0]]
+                const rows = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1 })
+                const names = rows.map((r) => String(r[0] || '').trim()).filter(Boolean)
+                setNamesText(names.join('\n'))
+                setMessage(`Loaded ${names.length} product name(s) from ${file.name}. Review them, then click Discover & queue.`)
+              } catch {
+                setError('Could not read that file. Use a CSV or Excel file with product names in the first column.')
+              }
+            }} />
+          </label>
+        </div>
+        <textarea value={namesText} onChange={(e) => setNamesText(e.target.value)} rows={8} className="input mt-3 w-full text-xs" placeholder={'HP EliteBook 840 G8 Core i5 11th Gen 16GB RAM 256GB SSD\nDell Latitude 5420 Core i7 11th Gen 16GB RAM 512GB SSD\nLenovo ThinkPad T14 Gen 2 Core i5 16GB RAM 512GB SSD\nHP ZBook Firefly 14 G8 Core i7 16GB RAM 512GB SSD'} />
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] text-muted">{namesText.split(/\r?\n/).filter((n) => n.trim()).length} name(s) detected · duplicates are skipped automatically</span>
+          <button type="button" disabled={namesBusy} onClick={handleNameList} className="btn btn-primary !h-10 text-xs font-extrabold disabled:opacity-50">{namesBusy ? 'Discovering and queueing…' : 'Discover & queue products'}</button>
         </div>
       </div>
 
