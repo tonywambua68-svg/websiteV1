@@ -70,7 +70,7 @@ const PROMO_SLIDES = [
 ]
 
 // Consistent 6-per-row product grid on large desktops.
-const PRODUCT_GRID = 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 min-[1400px]:grid-cols-6'
+const PRODUCT_GRID = 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6'
 const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
 
 // Map a real catalogue product to the JSON-driven ProductRow shape (no fabricated data).
@@ -714,7 +714,7 @@ function HomeSection({ section, products }: { section: any; products: any[] }) {
       {section.layout === 'carousel' ? (
         <div ref={scrollerRef} className="mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
           {items.map((product) => (
-            <div key={product.id} className="w-[46%] shrink-0 snap-start sm:w-[31%] lg:w-[23%] xl:w-[18%] min-[1400px]:w-[15.5%]">
+            <div key={product.id} className="w-[46%] shrink-0 snap-start sm:w-[31%] lg:w-[16.666%]">
               <ProductCard product={product} />
             </div>
           ))}

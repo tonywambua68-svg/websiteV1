@@ -5,7 +5,7 @@ import ProductCard from '@/components/ProductCard'
 import { formatKES } from '@/lib/commerce'
 import { Cpu, Briefcase, Gamepad2, GraduationCap, Laptop, ArrowRight, RotateCcw, Check } from 'lucide-react'
 
-const PRODUCT_GRID = 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 min-[1400px]:grid-cols-6'
+const PRODUCT_GRID = 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6'
 
 type UseCase = 'student' | 'business' | 'gaming' | 'general'
 
