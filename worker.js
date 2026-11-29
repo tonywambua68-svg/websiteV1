@@ -187,7 +187,7 @@ async function fetchPage(url) {
   const collect = (attr) => {
     const re = new RegExp(`<img[^>]+${attr}=["']([^"']+)["']`, 'gi')
     let m
-    while ((m = re.exec(html)) && images.length < 10) {
+    while ((m = re.exec(html)) && images.length < 24) {
       try { images.push(new URL(m[1], url).href) } catch { /* ignore */ }
     }
   }
@@ -199,7 +199,7 @@ async function fetchPage(url) {
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
-  return { title, description, images: Array.from(new Set(images)).slice(0, 6), text }
+  return { title, description, images: Array.from(new Set(images)).slice(0, 12), text }
 }
 
 export default {
