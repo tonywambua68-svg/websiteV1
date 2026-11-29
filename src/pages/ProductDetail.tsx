@@ -109,6 +109,17 @@ export default function ProductDetail() {
   // Tabs
   const [activeTab, setActiveTab] = useState<'description' | 'reviews'>('description')
   const [specsExpanded, setSpecsExpanded] = useState(false)
+  const [specTemplate, setSpecTemplate] = useState<Array<{ key: string; label: string }>>([])
+
+  useEffect(() => {
+    if (!product?.category_slug) { setSpecTemplate([]); return }
+    let active = true
+    const supabase = getSupabase()
+    if (!supabase) return
+    supabase.from('spec_templates').select('fields, categories!inner(slug)').eq('categories.slug', product.category_slug).eq('is_active', true).limit(1).maybeSingle()
+      .then(({ data }) => { if (active) setSpecTemplate((data?.fields as Array<{ key: string; label: string }>) || []) })
+    return () => { active = false }
+  }, [product?.category_slug])
 
   // Delivery location (shared 47-county list + server delivery rules)
   const [deliveryCounty, setDeliveryCounty] = useState('Nairobi')
@@ -455,19 +466,40 @@ export default function ProductDetail() {
   const stockLabel = !isAvailable ? 'Sold out' : maxStock <= 3 ? `Only ${maxStock} left` : 'In Stock'
   const stockColor = !isAvailable ? 'text-error' : maxStock <= 3 ? 'text-amberdeep' : 'text-success'
 
+  const fallbackSpecs: Record<string, string> = {
+    processor_model: product.processor_model || '',
+    ram: product.ram ? `${product.ram} ${product.ram_type || ''}`.trim() : '',
+    storage_capacity: product.storage_capacity ? `${product.storage_capacity} ${product.storage_type || ''}`.trim() : '',
+    screen_size: product.screen_size || '',
+    screen_resolution: product.screen_resolution || '',
+    graphics: product.graphics || '',
+    operating_system: product.operating_system || '',
+    battery_condition: product.battery_condition || '',
+    keyboard_layout: product.keyboard_layout || '',
+    warranty: product.warranty || '',
+    weight: product.weight || '',
+    colour: product.colour || '',
+  }
   const specs: Array<{ label: string; value: string }> = []
   if (product.brand_name) specs.push({ label: 'Brand', value: product.brand_name })
-  if (product.operating_system) specs.push({ label: 'Operating System', value: product.operating_system })
-  if (product.processor_model) specs.push({ label: 'CPU Model', value: product.processor_model })
-  if (product.ram) specs.push({ label: 'RAM', value: `${product.ram} ${product.ram_type || ''}`.trim() })
-  if (product.storage_capacity) specs.push({ label: 'Storage', value: `${product.storage_capacity} ${product.storage_type || ''}`.trim() })
-  if (product.screen_size) specs.push({ label: 'Screen Size', value: product.screen_size })
-  if (product.graphics) specs.push({ label: 'Graphics', value: product.graphics })
-  if (product.battery_condition) specs.push({ label: 'Battery Condition', value: product.battery_condition })
-  if (product.keyboard_layout) specs.push({ label: 'Keyboard', value: product.keyboard_layout })
-  if (product.warranty) specs.push({ label: 'Warranty', value: product.warranty })
-  if (product.weight) specs.push({ label: 'Weight', value: product.weight })
-  if (product.colour) specs.push({ label: 'Colour', value: product.colour })
+  if (specTemplate.length > 0) {
+    for (const f of specTemplate) {
+      const value = product.extra_specs?.[f.key] || fallbackSpecs[f.key] || ''
+      if (value) specs.push({ label: f.label, value })
+    }
+  } else {
+    if (product.operating_system) specs.push({ label: 'Operating System', value: product.operating_system })
+    if (product.processor_model) specs.push({ label: 'CPU Model', value: product.processor_model })
+    if (product.ram) specs.push({ label: 'RAM', value: `${product.ram} ${product.ram_type || ''}`.trim() })
+    if (product.storage_capacity) specs.push({ label: 'Storage', value: `${product.storage_capacity} ${product.storage_type || ''}`.trim() })
+    if (product.screen_size) specs.push({ label: 'Screen Size', value: product.screen_size })
+    if (product.graphics) specs.push({ label: 'Graphics', value: product.graphics })
+    if (product.battery_condition) specs.push({ label: 'Battery Condition', value: product.battery_condition })
+    if (product.keyboard_layout) specs.push({ label: 'Keyboard', value: product.keyboard_layout })
+    if (product.warranty) specs.push({ label: 'Warranty', value: product.warranty })
+    if (product.weight) specs.push({ label: 'Weight', value: product.weight })
+    if (product.colour) specs.push({ label: 'Colour', value: product.colour })
+  }
 
   return (
     <div className="min-h-screen bg-slate-100 py-6 pb-24 lg:pb-6">

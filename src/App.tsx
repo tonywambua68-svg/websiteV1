@@ -46,6 +46,7 @@ import LaptopFinder from '@/pages/LaptopFinder'
 import { InfoPage, SupportFormPage } from '@/pages/InfoPages'
 import AdminProductReports from '@/pages/admin/ProductReports'
 import AdminReturns from '@/pages/admin/Returns'
+import AdminSpecTemplates from '@/pages/admin/SpecTemplates'
 import ReturnsCentre from '@/components/ReturnsCentre'
 import { RotateCcw } from 'lucide-react'
 import EmployeeLayout from '@/pages/employee/EmployeeLayout'
@@ -117,6 +118,7 @@ function App() {
         <Route path="admin/homepage-sections" element={<AdminHomepageSections />} />
         <Route path="admin/product-reports" element={<AdminProductReports />} />
       <Route path="admin/returns" element={<AdminReturns />} />
+      <Route path="admin/spec-templates" element={<AdminSpecTemplates />} />
 
         {/* Employee routes — protected by Guard inside EmployeeLayout */}
         <Route path="employee" element={<EmployeeLayout />} />

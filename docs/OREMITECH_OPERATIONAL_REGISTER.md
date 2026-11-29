@@ -195,3 +195,19 @@ Legend for admin: ✅ exists · ➕ to build · n/a.
 - Payment (M-Pesa Daraja), email (SMTP), SMS/WhatsApp (Africa's Talking) creds.
 - Owner must confirm all DRAFT policies before publishing.
 - Live screenshots: not capturable in this environment (no image support); verify visually on staging.
+
+---
+
+## Finalisation pass — 2026-11-29 (honest status)
+- Purchase journey (product → cart → checkout → order → confirmation): IMPLEMENTED / TESTED (build + DB) / VERIFIED (staging routes 200). Live browser E2E BLOCKED (no browser).
+- Homepage grid 2/3/4/5/6 columns + real catalogue sections: IMPLEMENTED / VERIFIED (code).
+- Product detail 3-box layout, gallery, delivery/returns, reviews: IMPLEMENTED; Q&A NOT STARTED.
+- Category-aware specification templates (`spec_templates`, admin `/admin/spec-templates`, product render): IMPLEMENTED / TESTED (migration applied, build) / VERIFIED (DB seed). Per-category value entry via product specs: PARTIAL.
+- Kenya 47-county location reused (product, checkout, addresses, order): IMPLEMENTED / VERIFIED (code).
+- Cart, checkout, order creation (server totals, duplicate guard), confirmation: IMPLEMENTED / TESTED (prior phases).
+- Account dashboard (overview, orders, addresses, wishlist, recent, reviews, returns, notifications, security): IMPLEMENTED. Support inquiries / product requests / coupons / newsletter / account-deletion tabs: NOT STARTED.
+- Returns/Refunds/Replacements/Warranty (customer + admin): IMPLEMENTED / TESTED (25 DB tests) / VERIFIED.
+- Help & policies (about, contact, help, how-to-order, delivery, tracking, payment, returns, warranty, terms, privacy, cookies, FAQ, report, request, bulk): IMPLEMENTED (static/draft). Owner approval for policy wording: BLOCKED.
+- Admin connections: Products/Categories/Brands/Inventory/Orders/Reviews/Reports/Marketing/Homepage/Finance/Delivery/Returns/Spec-templates exist. Customers/inquiries view, policies/FAQ/footer content admin: NOT STARTED.
+- Notifications: in-app IMPLEMENTED/TESTED; email/SMS/WhatsApp BLOCKED (no creds).
+- Screenshots: BLOCKED (no image capture in this environment).

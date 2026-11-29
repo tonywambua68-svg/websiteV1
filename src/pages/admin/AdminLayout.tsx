@@ -28,6 +28,7 @@ import {
   Flag,
   ChevronDown,
   RotateCcw,
+  Sliders,
 } from 'lucide-react'
 
 interface AdminLayoutProps {
@@ -66,6 +67,7 @@ const NAV_GROUPS: NavGroup[] = [
       { label: 'Categories', to: '/admin/categories', icon: Layers },
       { label: 'Brands', to: '/admin/brands', icon: Tags },
       { label: 'Product Reports', to: '/admin/product-reports', icon: Flag },
+      { label: 'Specification Templates', to: '/admin/spec-templates', icon: Sliders },
       { label: 'Suppliers', to: '/admin/suppliers', icon: Building2 },
       { label: 'Product Import', to: '/admin/product-import', icon: UploadCloud, badge: 'Scraper' },
       { label: 'Batch Publishing', to: '/admin/product-publishing', icon: Rocket },
