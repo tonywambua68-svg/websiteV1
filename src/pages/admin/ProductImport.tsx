@@ -1141,21 +1141,32 @@ export default function AdminProductImport() {
               source_url: found.sourceUrl,
               content,
               seo,
-              extraction_status: found.confidence >= 60 ? 'extracted' : 'pending',
-              extraction_notes: `Discovered ${found.sourceUrl} (confidence ${found.confidence}%)${found.missingFields?.length ? `; missing: ${found.missingFields.join(', ')}` : ''}${found.conflicts?.length ? `; conflicts: ${found.conflicts.join(', ')}` : ''}`,
+              extraction_status: found.confidence >= 75 && !found.flags?.length && !found.conflicts?.length ? 'extracted' : 'pending',
+              extraction_notes: `Discovered ${found.sourceUrl} (confidence ${found.confidence}%)${found.flags?.length ? `; flags: ${found.flags.join(', ')}` : ''}${found.missingFields?.length ? `; missing: ${found.missingFields.join(', ')}` : ''}${found.conflicts?.length ? `; conflicts: ${found.conflicts.join(', ')}` : ''}`,
               discovery_confidence: found.confidence,
               discovery_source: found.sourceUrl,
             })
+            let imageSaved = 0
+            let imageFailed = 0
             for (const [index, url] of found.images.slice(0, 5).entries()) {
-              await addImportImage(row.id, {
-                url,
-                alt: `${found.title} image ${index + 1}`,
-                is_primary: index === 0,
-                status: 'pending',
-                source_url: found.sourceUrl,
-                relevance: 'likely',
-                method: 'discovery',
-              }).catch(() => null)
+              if (!/^https?:\/\//i.test(url)) { imageFailed += 1; continue }
+              try {
+                await addImportImage(row.id, {
+                  url,
+                  alt: `${found.title} image ${index + 1}`,
+                  is_primary: index === 0,
+                  status: 'pending',
+                  source_url: found.sourceUrl,
+                  relevance: 'likely',
+                  method: 'discovery',
+                })
+                imageSaved += 1
+              } catch {
+                imageFailed += 1
+              }
+            }
+            if (imageFailed > 0) {
+              await updateImport(row.id, { extraction_notes: `Discovered ${found.sourceUrl} (confidence ${found.confidence}%); images saved ${imageSaved}, failed ${imageFailed}${found.flags?.length ? `; flags: ${found.flags.join(', ')}` : ''}${found.conflicts?.length ? `; conflicts: ${found.conflicts.join(', ')}` : ''}` }).catch(() => null)
             }
           }
         }
@@ -1804,6 +1815,15 @@ export default function AdminProductImport() {
                     <td className="px-3 py-2.5">
                       <p className="font-bold text-ink">{row.title}</p>
                       <p className="text-[10px] text-muted">{row.brand_name || 'Generic'} · {row.source_type.toUpperCase()}</p>
+                      {(row as any).discovery_confidence != null && (
+                        <p className="text-[10px] font-bold text-primary">Match confidence: {(row as any).discovery_confidence}%</p>
+                      )}
+                      {(row as any).discovery_source ? (
+                        <a href={(row as any).discovery_source} target="_blank" rel="noreferrer" className="text-[10px] text-primary hover:underline">Source: {(row as any).discovery_source}</a>
+                      ) : null}
+                      {((row as any).discovery_confidence < 75 || /flags:|conflicts:/i.test(row.extraction_notes || '')) && (
+                        <p className="mt-0.5 inline-block rounded bg-amber/15 px-1.5 py-0.5 text-[9px] font-extrabold text-amberdeep">Manual review required — low confidence or conflicting data</p>
+                      )}
                     </td>
                     <td className="px-3 py-2.5 capitalize text-muted">
                       {row.category_slug.replace(/-/g, ' ')}
@@ -1849,6 +1869,14 @@ export default function AdminProductImport() {
                       >
                         Review →
                       </Link>
+                      <button
+                        type="button"
+                        onClick={async () => { await updateImport(row.id, { status: 'rejected', extraction_notes: `${row.extraction_notes || ''}; rejected by reviewer` }); refreshQueue() }}
+                        className="btn btn-outline border-amber/40 text-amberdeep hover:bg-amber/10 !h-7 !px-2 text-[11px] font-bold mr-1.5"
+                        title="Reject this discovery"
+                      >
+                        Reject
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleDeleteSingle(row.id, row.title)}

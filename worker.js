@@ -16,15 +16,37 @@ function modelOf(text) {
 function scoreMatch(query, result) {
   const q = new Set(tokens(query))
   const r = new Set(tokens(`${result.title} ${result.snippet || ''}`))
-  if (q.size === 0 || r.size === 0) return 0
+  if (q.size === 0 || r.size === 0) return { score: 0, flags: ['no_tokens'] }
   let overlap = 0
   for (const t of q) if (r.has(t)) overlap += 1
   const base = overlap / q.size
   const qm = modelOf(query)
   const rm = modelOf(result.title)
-  const modelBonus = qm && rm && (qm === rm || qm.includes(rm) || rm.includes(qm)) ? 0.25 : 0
+  const exactModel = Boolean(qm && rm && qm === rm)
+  const modelMismatch = Boolean(qm && rm && !exactModel && !qm.includes(rm) && !rm.includes(qm))
+  const brand = (query.match(/^(hp|dell|lenovo|asus|acer|samsung|apple|msi|logitech|jbl|sony)\b/i) || [])[1]
+  const resultBrand = (result.title.match(/^(hp|dell|lenovo|asus|acer|samsung|apple|msi|logitech|jbl|sony)\b/i) || [])[1]
+  const brandMismatch = Boolean(brand && resultBrand && brand.toLowerCase() !== resultBrand.toLowerCase())
+  const queryGen = (query.match(/(\d{1,2}(?:st|nd|rd|th)\s+gen)/i) || [])[1]
+  const resultGen = (result.title.match(/(\d{1,2}(?:st|nd|rd|th)\s+gen)/i) || [])[1]
+  const generationMismatch = Boolean(queryGen && resultGen && queryGen.toLowerCase() !== resultGen.toLowerCase())
+  const genericPage = /\/shop\b|\/products?\b.*\b(all|shop|store)\b|product-line|shop\/|en-us\/shop/i.test(result.link || '') && !rm
   const trusted = /amazon|bestbuy|newegg|pcspecialist|dell|lenovo|hp\.com|asus|acer|samsung|logitech|jbl|sony/i.test(result.link || '')
-  return Math.max(0, Math.min(1, base + modelBonus + (trusted ? 0.08 : 0)))
+  let score = base * 0.55
+  if (exactModel) score += 0.35
+  if (qm && !rm) score -= 0.2
+  if (modelMismatch) score -= 0.25
+  if (brandMismatch) score -= 0.3
+  if (generationMismatch) score -= 0.2
+  if (genericPage) score -= 0.35
+  if (trusted && !genericPage) score += 0.05
+  const flags = []
+  if (genericPage) flags.push('generic_manufacturer_page')
+  if (modelMismatch) flags.push('model_mismatch')
+  if (brandMismatch) flags.push('brand_mismatch')
+  if (generationMismatch) flags.push('generation_mismatch')
+  if (qm && !rm) flags.push('model_not_in_title')
+  return { score: Math.max(0, Math.min(1, score)), flags }
 }
 
 function decode(text) {
@@ -128,11 +150,11 @@ export default {
         const data = await searchRes.json()
         const results = (data.organic || []).filter((r) => r && r.link && r.title)
         const ranked = results
-          .map((r) => ({ ...r, score: scoreMatch(name, r) }))
+          .map((r) => ({ ...r, ...scoreMatch(name, r) }))
           .sort((a, b) => b.score - a.score)
         const best = ranked[0]
-        if (!best || best.score < 0.35) {
-          return Response.json({ error: 'No confident match found.', confidence: best ? Math.round(best.score * 100) : 0 }, { status: 404 })
+        if (!best || best.score < 0.45 || best.flags?.includes('generic_manufacturer_page')) {
+          return Response.json({ error: 'No confident specific match found.', confidence: best ? Math.round(best.score * 100) : 0, flags: best?.flags || [] }, { status: 404 })
         }
 
         const page = await fetchPage(best.link)
@@ -162,6 +184,7 @@ export default {
           specs,
           sourceUrl: best.link,
           confidence: Math.min(99, Math.round(best.score * 100)),
+          flags: best.flags || [],
           missingFields: missing,
           conflicts,
         })

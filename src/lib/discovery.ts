@@ -10,6 +10,7 @@ export interface DiscoveryResult {
   confidence: number
   missingFields?: string[]
   conflicts?: string[]
+  flags?: string[]
 }
 
 export async function discoverProduct(name: string): Promise<DiscoveryResult | null> {
@@ -34,6 +35,7 @@ export async function discoverProduct(name: string): Promise<DiscoveryResult | n
       confidence: Math.max(0, Math.min(100, Number(data.confidence) || 0)),
       missingFields: Array.isArray(data.missingFields) ? data.missingFields : [],
       conflicts: Array.isArray(data.conflicts) ? data.conflicts : [],
+      flags: Array.isArray(data.flags) ? data.flags : [],
     }
   } catch {
     return null
