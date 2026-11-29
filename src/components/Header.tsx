@@ -21,6 +21,7 @@ import Logo from '@/components/Logo'
 import SearchBox from '@/components/SearchBox'
 import MegaMenu from '@/components/MegaMenu'
 import CategoryDrawer from '@/components/CategoryDrawer'
+import { useCategoryNav } from '@/hooks/useCategoryNav'
 import { useCartStore } from '@/store/cartStore'
 import { useAuthStore } from '@/store/authStore'
 import { useWishlistStore } from '@/store/wishlistStore'
@@ -38,6 +39,7 @@ export default function Header() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [megaOpen, setMegaOpen] = useState(false)
   const navigate = useNavigate()
+  const { departments } = useCategoryNav()
 
   // Support opening category drawer from MobileBottomNav
   useEffect(() => {
@@ -241,22 +243,16 @@ export default function Header() {
               <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${megaOpen ? 'rotate-180' : ''}`} />
             </button>
 
-            {/* Category Quick Links */}
-            <Link to="/shop?category=laptops" className="px-2.5 py-1.5 rounded hover:bg-white/10 transition-colors whitespace-nowrap">
-              Laptops
-            </Link>
-            <Link to="/shop?category=desktops" className="px-2.5 py-1.5 rounded hover:bg-white/10 transition-colors whitespace-nowrap">
-              Desktops &amp; Workstations
-            </Link>
-            <Link to="/shop?category=storage-devices" className="px-2.5 py-1.5 rounded hover:bg-white/10 transition-colors whitespace-nowrap">
-              Storage &amp; SSDs
-            </Link>
-            <Link to="/shop?category=monitors" className="px-2.5 py-1.5 rounded hover:bg-white/10 transition-colors whitespace-nowrap">
-              Monitors
-            </Link>
-            <Link to="/shop?category=computer-accessories" className="px-2.5 py-1.5 rounded hover:bg-white/10 transition-colors whitespace-nowrap">
-              Accessories
-            </Link>
+            {/* Category Quick Links (from database) */}
+            {departments.map((dept) => (
+              <Link
+                key={dept.slug}
+                to={`/category/${dept.slug}`}
+                className="px-2.5 py-1.5 rounded hover:bg-white/10 transition-colors whitespace-nowrap"
+              >
+                {dept.name}
+              </Link>
+            ))}
             <Link to="/shop" className="px-2.5 py-1.5 rounded hover:bg-white/10 transition-colors whitespace-nowrap">
               All Products
             </Link>
