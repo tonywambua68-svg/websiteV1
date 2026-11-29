@@ -1,4 +1,4 @@
-const STOP = new Set(['the','and','with','for','from','core','gen','ram','ssd','gb','tb','inch','laptop','computer','brand','new','original','buy','price','kenya'])
+﻿const STOP = new Set(['the','and','with','for','from','core','gen','ram','ssd','gb','tb','inch','laptop','computer','brand','new','original','buy','price','kenya'])
 
 function tokens(text) {
   return String(text || '')
@@ -27,34 +27,58 @@ function scoreMatch(query, result) {
   return Math.max(0, Math.min(1, base + modelBonus + (trusted ? 0.08 : 0)))
 }
 
-function extractSpecs(text) {
+function decode(text) {
+  return String(text || '')
+    .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
+}
+
+function extractSpecs(title, text) {
+  title = decode(title)
+  text = decode(text)
   const specs = {}
-  const cpu = text.match(/(intel\s+core\s+i[3579][^,;|]{0,45}|amd\s+ryzen\s+[3579][^,;|]{0,45}|apple\s+m[1-4][^,;|]{0,25})/i)
-  if (cpu) specs.processor_model = cpu[1].trim()
-  const ram = text.match(/(\d+)\s*gb\s*(?:of\s*)?(?:ram|memory)/i)
+  const cpuTitle = title.match(/(?:intel\s+)?core\s+i[3579][-\s]?\d{4,5}(?:[a-z]\d?|\d?[a-z]?)?(?:\s*,\s*\d{1,2}(?:st|nd|rd|th)\s*gen)?/i)
+    || title.match(/(?:amd\s+)?ryzen\s+[3579]\s*\d{4,5}\d?[a-z]?/i)
+    || title.match(/(?:apple\s+)?m[1-4](?:\s*(?:pro|max|ultra))?/i)
+  const cpu = cpuTitle
+  if (cpu) specs.processor_model = cpu[0].trim()
+  const gen = title.match(/(\d{1,2}(?:st|nd|rd|th)\s+gen)/i)
+  if (gen) specs.processor_generation = gen[1]
+  const ram = title.match(/(\d+)\s*gb\s*(?:of\s*)?(?:ram|memory)/i) || text.match(/(\d+)\s*gb\s*(?:of\s*)?(?:ram|memory)/i)
   if (ram) specs.ram = `${ram[1]}GB`
-  const disk = text.match(/(\d+)\s*(gb|tb)\s*(?:of\s*)?(?:ssd|nvme|storage|hard)/i)
+  const disk = title.match(/(\d+)\s*(gb|tb)\s*(?:of\s*)?(?:ssd|nvme|storage|hard)/i) || text.match(/(\d+)\s*(gb|tb)\s*(?:of\s*)?(?:ssd|nvme|storage|hard)/i)
   if (disk) specs.storage_capacity = `${disk[1]}${disk[2].toUpperCase()}`
-  const screen = text.match(/(\d{2}(?:\.\d)?)\s*(?:-?\s*inch|inch|"|″)/i)
+  if (!specs.ram) {
+    const loose = title.match(/(\d+)\s*gb/i)
+    if (loose && loose[1] !== (disk ? disk[1] : '')) specs.ram = `${loose[1]}GB`
+  }
+  const screen = title.match(/(\d{2}(?:\.\d)?)\s*(?:-?\s*inch|inch|"|â€³)/i)
   if (screen) specs.screen_size = `${screen[1]}-inch`
-  const res = text.match(/\b(1920x1080|2560x1440|3840x2160|1366x768)\b/i)
-  if (res) specs.screen_resolution = res[1].replace('x', ' × ')
-  const gpu = text.match(/((?:nvidia\s*)?(?:rtx|gtx)\s*\d{3,4}[^,;|]{0,20}|amd\s*radeon[^,;|]{0,25}|intel\s+(?:iris\s*xe|uhd\s*graphics))/i)
+  const res = title.match(/\b(1920x1080|1920×1080|2560x1440|2560×1440|3840x2160|3840×2160|1366x768|1366×768)\b/i)
+  if (res) specs.screen_resolution = res[1].replace(/[xÃ—]/, ' Ã— ')
+  const gpu = title.match(/((?:nvidia\s*)?(?:rtx|gtx)\s*\d{3,4}[^,;|]{0,15}|amd\s*radeon[^,;|]{0,20}|intel\s+(?:iris\s*xe|uhd\s*graphics))/i)
   if (gpu) specs.graphics = gpu[1].trim()
-  const os = text.match(/windows\s*1[01](?:\s*(?:pro|home))?/i)
+  const os = title.match(/windows\s*1[01](?:\s*(?:pro|home))?/i)
   if (os) specs.operating_system = os[0]
   return specs
 }
 
-function categoryOf(text) {
-  const t = text.toLowerCase()
+function categoryOf(title, text) {
+  const t = title.toLowerCase()
+  if (/laptop|notebook|elitebook|thinkpad|latitude|probook|zbook|precision|macbook|ideapad|pavilion/.test(t)) return /workstation|zbook|precision/.test(t) ? 'workstations' : 'laptops'
   if (/tv|television|oled|qled/.test(t)) return 'tvs-displays'
   if (/monitor|display/.test(t)) return 'monitors'
   if (/ssd|nvme|hard drive|memory card/.test(t)) return 'storage-devices'
   if (/router|switch|network/.test(t)) return 'networking-equipment'
   if (/mouse|keyboard|headset|webcam|charger|printer|bag|accessory/.test(t)) return 'computer-accessories'
-  if (/workstation|precision|desktop|tower/.test(t)) return 'workstations'
+  if (/workstation|desktop|tower/.test(t)) return 'workstations'
   return 'laptops'
+}
+
+function cleanImages(images) {
+  return images.filter((u) => !/\.svg|\.png$/i.test(u) || /product|upload|photo|img/i.test(u))
+    .filter((u) => !/facebook|whatsapp|logo|icon|shipping|customer|return|placeholder|sprite|fls-na.amazon|ssl-images-amazon|fallback|prime|uedata|tracking|pixel|supplier|quality-electronics/i.test(u))
 }
 
 async function fetchPage(url) {
@@ -115,25 +139,31 @@ export default {
         if (!page) return Response.json({ error: 'Source page could not be read.' }, { status: 502 })
 
         const title = page.title || best.title
-        const specs = extractSpecs(`${title} ${page.text.slice(0, 20000)}`)
+        const specs = extractSpecs(title, page.text.slice(0, 20000))
         const brand = (title.match(/^(hp|dell|lenovo|asus|acer|samsung|apple|msi|logitech|jbl|sony|canon|epson)\b/i) || [])[1] || null
         const queryModel = modelOf(name)
         const titleModel = modelOf(title)
-        const conflicts = queryModel && titleModel && queryModel !== titleModel && !queryModel.includes(titleModel) && !titleModel.includes(queryModel)
+        const conflicts = []
+        if (queryModel && titleModel && queryModel !== titleModel && !queryModel.includes(titleModel) && !titleModel.includes(queryModel)) conflicts.push('Model in title differs from the supplied name')
+        const queryGen = (name.match(/(\d{1,2}(?:st|nd|rd|th)\s+gen)/i) || [])[1]
+        if (queryGen && specs.processor_generation && queryGen.toLowerCase() !== specs.processor_generation.toLowerCase()) conflicts.push(`Generation differs: supplied ${queryGen}, source ${specs.processor_generation}`)
+        const queryCpu = (name.match(/i[3579]/i) || [])[0]
+        const sourceCpu = ((specs.processor_model || '').match(/i[3579]/i) || [])[0]
+        if (queryCpu && sourceCpu && queryCpu.toLowerCase() !== sourceCpu.toLowerCase()) conflicts.push(`CPU class differs: supplied ${queryCpu}, source ${sourceCpu}`)
         const missing = ['processor_model','ram','storage_capacity','screen_size'].filter((k) => !specs[k])
 
         return Response.json({
           title,
           brand: brand ? brand.toUpperCase() : null,
-          categorySlug: categoryOf(`${title} ${name}`),
+          categorySlug: categoryOf(title, name),
           description: page.description,
-          image: page.images[0] || null,
-          images: page.images,
+          image: cleanImages(page.images)[0] || null,
+          images: cleanImages(page.images),
           specs,
           sourceUrl: best.link,
-          confidence: Math.round(best.score * 100),
+          confidence: Math.min(99, Math.round(best.score * 100)),
           missingFields: missing,
-          conflicts: conflicts ? ['Model in title differs from the supplied name'] : [],
+          conflicts,
         })
       } catch (err) {
         return Response.json({ error: err instanceof Error ? err.message : 'Discovery failed.' }, { status: 500 })
@@ -142,3 +172,4 @@ export default {
     return env.ASSETS.fetch(request)
   },
 }
+
