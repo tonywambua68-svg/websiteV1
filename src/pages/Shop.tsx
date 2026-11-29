@@ -163,7 +163,9 @@ export default function Shop() {
 
   return (
     <div className="wrap py-6">
-      <BannerSlot placement="category" className="mb-4" />
+      {currentOffers === '1'
+        ? <BannerSlot placement="deals" className="mb-4" />
+        : <BannerSlot placement="category" className="mb-4" />}
       {/* Header & Controls */}
       <div className="flex flex-col gap-4 border-b border-line pb-4 md:flex-row md:items-center md:justify-between">
         <div>

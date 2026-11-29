@@ -5,6 +5,7 @@ import { trackEvent } from '@/components/Analytics'
 import { applySeo, buildBlogListingJsonLd, buildBreadcrumbJsonLd } from '@/lib/seo'
 import { matchesQuery } from '@/lib/blog'
 import ArticleCard from '@/components/blog/ArticleCard'
+import BannerSlot from '@/components/BannerSlot'
 import { ArrowRight, BookOpen, Clock, Search, X } from 'lucide-react'
 
 export default function BlogListing() {
@@ -130,6 +131,7 @@ export default function BlogListing() {
       </section>
 
       <div className="wrap pt-6 md:pt-8">
+        <BannerSlot placement="blog" className="mb-4" />
         {/* Categories */}
         <div className="flex gap-2 overflow-x-auto pb-2">
           <button

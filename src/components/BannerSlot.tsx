@@ -51,7 +51,7 @@ export default function BannerSlot({ placement, className = '' }: { placement: s
             )}
           </>
         )
-        const cls = 'relative block aspect-[16/6] w-full overflow-hidden rounded-xl border border-line bg-page sm:aspect-[16/5]'
+        const cls = 'relative block aspect-[16/9] w-full overflow-hidden rounded-xl border border-line bg-page sm:aspect-[16/5]'
         return banner.link ? (
           <Link key={banner.id} to={banner.link} className={cls}>{inner}</Link>
         ) : (

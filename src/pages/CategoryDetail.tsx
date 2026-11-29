@@ -6,6 +6,7 @@ import { useProductStore } from '@/store/productStore'
 import { useCartStore } from '@/store/cartStore'
 import { formatKES } from '@/lib/commerce'
 import type { Category, CatalogueProduct } from '@/lib/domain'
+import BannerSlot from '@/components/BannerSlot'
 
 const PLACEHOLDER = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22400%22%3E%3Crect width=%22400%22 height=%22400%22 fill=%22%23F1F5F9%22/%3E%3Ctext x=%22200%22 y=%22208%22 font-family=%22Arial%22 font-size=%2220%22 fill=%22%2394A3B8%22 text-anchor=%22middle%22%3ENo image%3C/text%3E%3C/svg%3E'
 
@@ -71,6 +72,7 @@ export default function CategoryDetail() {
       </section>
 
       <div className="wrap pt-6">
+        <BannerSlot placement="category" className="mb-4" />
         {loading ? (
           <div className="space-y-3">
             {Array.from({ length: 4 }).map((_, i) => (

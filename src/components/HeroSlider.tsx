@@ -181,7 +181,7 @@ export default function HeroSlider({ slides: slidesProp }: { slides?: HeroSlideD
       tabIndex={0}
     >
       <div className="relative overflow-hidden rounded-2xl border border-line shadow-sm">
-        <div className="relative h-[220px] sm:h-[300px] lg:h-[380px]">
+        <div className="relative h-[260px] sm:h-[300px] lg:h-[380px]">
           {slides.map((s, i) => {
             const bg = BG[s.background ?? 'navy']
             const accent = s.accent ?? ACCENT[s.background ?? 'navy']
