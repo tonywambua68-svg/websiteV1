@@ -124,6 +124,7 @@ export default function Home() {
   const [campaign, setCampaign] = useState<any | null>(null)
   const [homeSections, setHomeSections] = useState<any[]>([])
   const [bestSellerIds, setBestSellerIds] = useState<string[]>([])
+  const [heroBanners, setHeroBanners] = useState<any[]>([])
 
   useEffect(() => {
     fetchProducts()
@@ -161,15 +162,34 @@ export default function Home() {
       .then(({ data }) => setHomeSections(data || []))
     supabase.rpc('bestseller_product_ids', { p_limit: 12 })
       .then(({ data }) => setBestSellerIds((data || []).map((row: any) => row.product_id)))
+    supabase
+      .from('banners')
+      .select('id, title, subtitle, button_label, link, desktop_url, mobile_url, sort_order')
+      .eq('placement', 'hero')
+      .eq('is_active', true)
+      .or(`starts_at.is.null,starts_at.lte.${nowIso}`)
+      .or(`ends_at.is.null,ends_at.gt.${nowIso}`)
+      .order('sort_order')
+      .then(({ data }) => setHeroBanners(data || []))
   }, [])
 
-  // Automatic hero slider rotation
+  // Unified hero slides: DB banners (admin uploads) rotate automatically; if none
+  // exist, the built-in promo slides are used as a fallback.
+  type HeroSlide =
+    | { kind: 'banner'; id: string; title: string; subtitle: string; button_label: string; link: string; desktop_url: string; mobile_url: string | null }
+    | { kind: 'promo'; id: string; badge: string; title: string; subtitle: string; cta: string; link: string; bg: string; accent: string }
+  const heroSlides: HeroSlide[] = heroBanners.length > 0
+    ? heroBanners.map((b) => ({ kind: 'banner' as const, id: b.id, title: b.title, subtitle: b.subtitle, button_label: b.button_label, link: b.link || '/shop', desktop_url: b.desktop_url, mobile_url: b.mobile_url }))
+    : PROMO_SLIDES.map((s, i) => ({ kind: 'promo' as const, id: `promo-${i}`, badge: s.badge, title: s.title, subtitle: s.subtitle, cta: s.cta, link: s.link, bg: s.bg, accent: s.accent }))
+
+  // Automatic hero slider rotation (DB banners + promo fallback)
   useEffect(() => {
+    if (heroSlides.length <= 1) return
     const timer = setInterval(() => {
-      setSlideIndex((prev) => (prev + 1) % PROMO_SLIDES.length)
+      setSlideIndex((prev) => (prev + 1) % heroSlides.length)
     }, 6000)
     return () => clearInterval(timer)
-  }, [])
+  }, [heroSlides.length])
 
   const published = products.filter((p) => p.publication_status === 'published' || p.availability !== 'unavailable')
   const genuineDeals = published.filter((p) => p.comparison_price && p.comparison_price > p.selling_price)
@@ -206,80 +226,91 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-page pb-16">
-      <div className="wrap pt-4"><BannerSlot placement="hero" /></div>
-      {/* 1. FULL-WIDTH HERO BANNER (centred, single column) */}
+      {/* 1. FULL-WIDTH HERO BANNER (DB banners auto-rotate; promo fallback) */}
       <section className="wrap pt-4 md:pt-6">
         <div className="relative overflow-hidden rounded-xl border border-line shadow-sm">
-          <div className={`p-6 sm:p-10 lg:p-12 text-white min-h-[300px] sm:min-h-[360px] lg:min-h-[400px] flex flex-col justify-center bg-gradient-to-r ${PROMO_SLIDES[slideIndex].bg}`}>
-            <div className="max-w-2xl">
-              <span className={`inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider backdrop-blur ${PROMO_SLIDES[slideIndex].accent}`}>
-                <Sparkles className="h-3.5 w-3.5" />
-                {PROMO_SLIDES[slideIndex].badge}
-              </span>
-
-              <h1 className="mt-3 font-display text-2xl font-extrabold leading-tight text-white sm:text-3xl md:text-4xl lg:text-5xl">
-                {PROMO_SLIDES[slideIndex].title}
-              </h1>
-
-              <p className="mt-3 max-w-xl text-sm sm:text-base text-slate-300 leading-relaxed">
-                {PROMO_SLIDES[slideIndex].subtitle}
-              </p>
-
-              <div className="mt-7 flex flex-wrap items-center gap-3">
-                <Link
-                  to={PROMO_SLIDES[slideIndex].link}
-                  className="btn btn-primary !h-11 px-6 text-sm font-bold shadow-lg"
-                >
-                  {PROMO_SLIDES[slideIndex].cta} <ArrowRight className="h-4 w-4" />
+          {(heroSlides.length > 0 ? heroSlides[slideIndex % heroSlides.length] : null) && (() => {
+            const slide = heroSlides[slideIndex % heroSlides.length]
+            if (slide.kind === 'banner') {
+              return (
+                <Link to={slide.link} className="relative block min-h-[300px] sm:min-h-[360px] lg:min-h-[400px] w-full">
+                  <picture>
+                    {slide.mobile_url && <source media="(max-width: 640px)" srcSet={slide.mobile_url} />}
+                    <img src={slide.desktop_url} alt={slide.title || 'OREMITECH promotion'} className="h-full w-full object-cover" />
+                  </picture>
+                  {(slide.title || slide.button_label) && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/30 p-4 text-center text-white">
+                      {slide.title && <p className="font-display text-xl font-extrabold sm:text-3xl lg:text-4xl">{slide.title}</p>}
+                      {slide.subtitle && <p className="max-w-xl text-xs sm:text-sm text-slate-200">{slide.subtitle}</p>}
+                      {slide.button_label && (
+                        <span className="mt-1 rounded-lg bg-white px-3 py-1.5 text-[11px] font-extrabold text-primary">{slide.button_label}</span>
+                      )}
+                    </div>
+                  )}
                 </Link>
-
-                <Link
-                  to="/shop"
-                  className="btn btn-light !h-11 px-6 text-sm font-semibold"
-                >
-                  All Products
-                </Link>
-
-                <Link
-                  to="/shop?offers=1"
-                  className="btn btn-light !h-11 px-6 text-sm font-semibold"
-                >
-                  View Tech Deals
-                </Link>
+              )
+            }
+            return (
+              <div className={`p-6 sm:p-10 lg:p-12 text-white min-h-[300px] sm:min-h-[360px] lg:min-h-[400px] flex flex-col justify-center bg-gradient-to-r ${slide.bg}`}>
+                <div className="max-w-2xl">
+                  <span className={`inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider backdrop-blur ${slide.accent}`}>
+                    <Sparkles className="h-3.5 w-3.5" />
+                    {slide.badge}
+                  </span>
+                  <h1 className="mt-3 font-display text-2xl font-extrabold leading-tight text-white sm:text-3xl md:text-4xl lg:text-5xl">
+                    {slide.title}
+                  </h1>
+                  <p className="mt-3 max-w-xl text-sm sm:text-base text-slate-300 leading-relaxed">
+                    {slide.subtitle}
+                  </p>
+                  <div className="mt-7 flex flex-wrap items-center gap-3">
+                    <Link to={slide.link} className="btn btn-primary !h-11 px-6 text-sm font-bold shadow-lg">
+                      {slide.cta} <ArrowRight className="h-4 w-4" />
+                    </Link>
+                    <Link to="/shop" className="btn btn-light !h-11 px-6 text-sm font-semibold">
+                      All Products
+                    </Link>
+                    <Link to="/shop?offers=1" className="btn btn-light !h-11 px-6 text-sm font-semibold">
+                      View Tech Deals
+                    </Link>
+                  </div>
+                </div>
               </div>
-            </div>
+            )
+          })()}
 
-            {/* Slider Controls */}
+          {/* Slider Controls (auto-rotating) */}
+          {heroSlides.length > 1 && (
             <div className="absolute bottom-4 right-4 flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setSlideIndex((prev) => (prev === 0 ? PROMO_SLIDES.length - 1 : prev - 1))}
+                onClick={() => setSlideIndex((prev) => (prev === 0 ? heroSlides.length - 1 : prev - 1))}
                 className="grid h-8 w-8 place-items-center rounded-full bg-black/40 text-white hover:bg-black/60 transition-colors"
                 aria-label="Previous slide"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
               <div className="flex gap-1.5">
-                {PROMO_SLIDES.map((_, idx) => (
+                {heroSlides.map((s, idx) => (
                   <button
-                    key={idx}
+                    key={s.id}
                     type="button"
                     onClick={() => setSlideIndex(idx)}
-                    className={`h-2 rounded-full transition-all ${idx === slideIndex ? 'w-6 bg-primary' : 'w-2 bg-white/40'}`}
+                    className={`h-2 rounded-full transition-all ${idx === slideIndex % heroSlides.length ? 'w-6 bg-primary' : 'w-2 bg-white/40'}`}
                     aria-label={`Slide ${idx + 1}`}
                   />
                 ))}
               </div>
               <button
                 type="button"
-                onClick={() => setSlideIndex((prev) => (prev + 1) % PROMO_SLIDES.length)}
+                onClick={() => setSlideIndex((prev) => (prev + 1) % heroSlides.length)}
                 className="grid h-8 w-8 place-items-center rounded-full bg-black/40 text-white hover:bg-black/60 transition-colors"
                 aria-label="Next slide"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Slim full-width assurance strip (replaces the old right-side panel) */}
