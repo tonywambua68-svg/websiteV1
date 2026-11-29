@@ -15,6 +15,7 @@ import {
   deleteImport,
   deleteImports,
   deleteAllImports,
+  addImportImage,
   approveImport,
   bulkPublish,
   type SupplierOption,
@@ -1078,6 +1079,8 @@ export default function AdminProductImport() {
       let added = 0
       for (const name of names.slice(0, 100)) {
         if (existing.has(name.toLowerCase())) continue
+        const duplicate = await detectDuplicate({ title: name }).catch(() => null)
+        if (duplicate) { setMessage(`Skipped duplicate: ${name}`); continue }
         existing.add(name.toLowerCase())
         const classification = classifyProduct({ name })
         const row = await createImport({
@@ -1092,18 +1095,49 @@ export default function AdminProductImport() {
         if (discoveryConfigured()) {
           const found = await discoverProduct(name).catch(() => null)
           if (found) {
+            const sourceDuplicate = await detectDuplicate({ sourceUrl: found.sourceUrl }).catch(() => null)
+            if (sourceDuplicate && sourceDuplicate.importId !== row.id) {
+              await updateImport(row.id, { extraction_status: 'failed', extraction_notes: `Duplicate source: ${found.sourceUrl}` })
+              continue
+            }
+            const contentInput = {
+              name: found.title,
+              brand: found.brand,
+              model: null,
+              categorySlug: found.categorySlug,
+              categoryName: categoryName(found.categorySlug),
+              specs: found.specs,
+              condition: null,
+              warranty: null,
+              priceKes: null,
+            }
+            const content = generateContent(contentInput)
+            const seo = generateSeo(contentInput, content)
             await updateImport(row.id, {
               title: found.title,
               brand_name: found.brand,
               category_slug: found.categorySlug,
-              description: found.description,
+              description: found.description || content.long_description,
               specs: found.specs,
               source_url: found.sourceUrl,
+              content,
+              seo,
               extraction_status: found.confidence >= 60 ? 'extracted' : 'pending',
               extraction_notes: `Discovered ${found.sourceUrl} (confidence ${found.confidence}%)${found.missingFields?.length ? `; missing: ${found.missingFields.join(', ')}` : ''}${found.conflicts?.length ? `; conflicts: ${found.conflicts.join(', ')}` : ''}`,
               discovery_confidence: found.confidence,
               discovery_source: found.sourceUrl,
             })
+            for (const [index, url] of found.images.slice(0, 5).entries()) {
+              await addImportImage(row.id, {
+                url,
+                alt: `${found.title} image ${index + 1}`,
+                is_primary: index === 0,
+                status: 'pending',
+                source_url: found.sourceUrl,
+                relevance: 'likely',
+                method: 'discovery',
+              }).catch(() => null)
+            }
           }
         }
         added += 1
