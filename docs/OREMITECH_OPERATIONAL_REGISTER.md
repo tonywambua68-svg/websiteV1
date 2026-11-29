@@ -221,6 +221,8 @@ Legend for admin: ✅ exists · ➕ to build · n/a.
 - Business details: OREMITECH SOLUTIONS, oremitechsolutions@gmail.com, 0143198930, https://oremitech.co.ke. Registration stated as pending.
 - Honest wording: no invented refund period, warranty duration, free/nationwide/same-day delivery or payment methods. Change-of-mind 7-day window matches enforced `submit_return` rule.
 - Test: `tsc` clean, build success. Staging deploy `377f5d5b` (2026-11-29): `/returns`, `/policies/{refunds,warranty,delivery,cancellation,payment,privacy,terms,cookies}`, `/help`, `/faq`, `/about`, `/contact` all HTTP 200. Policy text bundled in `src/lib/policyContent.json` so pages are complete and public without DB login; no DRAFT banner is rendered.
-- CMS publication: migration `20261205000001_policy_content.sql` is ready but NOT applied (DB password unavailable this session). Once applied, `help_articles` becomes the source of truth and the bundled copy is the fallback.
+- CMS publication: migrations `20261204000001_social_settings.sql` and `20261205000001_policy_content.sql` APPLIED to Supabase (2026-11-29). 19 policy articles, all `published`; anon REST confirms public reads for returns/refunds/warranty/delivery/cancellation/payment/privacy/terms. `help_articles` is now the source of truth; bundled JSON is fallback.
+- Deployment: staging `abd8ea05` and production `001f110b` (root Worker `websitev1`, oremitech.co.ke). All policy/help/about/contact routes return 200 on workers.dev, oremitech.co.ke and staging.
+- Social: X/Facebook profile URLs are blank in settings, so those icons are hidden; WhatsApp uses configured +254143198930. Owner can set X/Facebook URLs in Admin > Settings > Social Media Profiles.
 - Browser/screenshot E2E BLOCKED (no browser). Return form/admin E2E requires owner login.
-- Limitations: admin policy content editor not added (DB/admin Help covers articles); registration pending; no email/SMS notifications.
+- Limitations: admin policy content editor not added (DB/admin Help covers articles); registration pending; no email/SMS notifications. Rotate the Supabase DB password after this session.
