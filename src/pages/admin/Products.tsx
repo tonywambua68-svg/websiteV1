@@ -800,7 +800,7 @@ const handleCsvImport = async () => {
       {/* Bulk edit modal */}
       {bulkModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-line bg-card p-6 shadow-xl">
+          <div className="w-full max-w-md rounded-xl border border-line bg-card p-6 shadow-xl">
             <h3 className="font-display text-base font-bold text-ink">Bulk Update {selected.size} Product(s)</h3>
             <form onSubmit={handleBulkSave} className="mt-4 space-y-4 text-xs">
               <div>
@@ -1045,7 +1045,7 @@ const handleCsvImport = async () => {
       {/* CSV Import Modal */}
       {csvModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <div className="max-h-[92vh] w-full max-w-6xl overflow-y-auto rounded-2xl border border-line bg-card p-6 shadow-xl">
+          <div className="max-h-[92vh] w-full max-w-6xl overflow-y-auto rounded-xl border border-line bg-card p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-display text-base font-bold text-ink">Import Products from CSV</h3>
               <button

@@ -183,7 +183,7 @@ export default function HeroSlider({ slides: slidesProp }: { slides?: HeroSlideD
       onKeyDown={onKeyDown}
       tabIndex={0}
     >
-      <div className="relative overflow-hidden rounded-2xl border border-line shadow-sm">
+      <div className="relative overflow-hidden rounded-xl border border-line shadow-sm">
         {/* MOBILE (<sm): one full banner at a time, natural height, no arrows (Jumia-style) */}
         <div className="sm:hidden">
           {renderSlide(slides[index], true)}
@@ -263,7 +263,7 @@ export default function HeroSlider({ slides: slidesProp }: { slides?: HeroSlideD
 
   function renderDefault(s: HeroSlideData, mobile: boolean) {
     return (
-      <div className={`relative flex w-full overflow-hidden bg-gradient-to-br from-[#0b1a33] via-[#0a2a5e] to-[#087BFF] text-white lg:flex-row ${mobile ? 'min-h-[230px]' : 'h-full'}`}>
+      <div className={`relative flex w-full overflow-hidden bg-gradient-to-br from-[#0a4aa8] via-[#0b63d6] to-[#22a7f0] text-white lg:flex-row ${mobile ? 'min-h-[230px]' : 'h-full'}`}>
         <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-cyan/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 left-10 h-56 w-56 rounded-full bg-blue-500/20 blur-3xl" />
         <div className="relative flex flex-1 flex-col justify-center gap-2.5 p-5 sm:p-8 lg:p-12">

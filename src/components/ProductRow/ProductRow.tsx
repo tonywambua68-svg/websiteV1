@@ -41,7 +41,7 @@ export default function ProductRow({ config }: { config: ProductRowConfig }) {
   if (config.products.length === 0) return null
 
   return (
-    <section className={`rounded-2xl border p-4 shadow-xs sm:p-5 ${tint.section}`}>
+    <section className={`rounded-xl border p-4 shadow-xs sm:p-5 ${tint.section}`}>
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           <h2 className={`font-display text-lg font-extrabold sm:text-xl ${tint.title}`}>{config.title}</h2>

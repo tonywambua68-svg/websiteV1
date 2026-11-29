@@ -102,7 +102,7 @@ export default function AdminSuppliers() {
       {/* Registration Modal */}
       {formOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-line bg-card p-6 shadow-xl">
+          <div className="w-full max-w-lg rounded-xl border border-line bg-card p-6 shadow-xl">
             <h3 className="font-display text-base font-bold text-ink">Register Hardware Supplier</h3>
             <p className="mt-1 text-xs text-muted">
               Add contact person and Nairobi physical shop details for laptop sourcing.

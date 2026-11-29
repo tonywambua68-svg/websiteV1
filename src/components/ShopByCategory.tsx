@@ -129,7 +129,7 @@ export default function ShopByCategory({ tiles = STARTER_TILES }: { tiles?: Shop
               <Link
                 key={tile.slug}
                 to={`/category/${tile.slug}`}
-                className="group relative aspect-square w-[calc(100%/2.5)] shrink-0 snap-start overflow-hidden rounded-[10px] sm:w-[calc(100%/4.25)] lg:w-[150px]"
+                className="group relative aspect-square w-[calc(100%/2.5)] shrink-0 snap-start overflow-hidden rounded-xl sm:w-[calc(100%/4.25)] lg:w-[150px]"
                 aria-label={tile.name}
               >
                 <img

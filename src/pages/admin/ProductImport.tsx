@@ -2042,7 +2042,7 @@ export default function AdminProductImport() {
       {/* CONFIRM DELETE ALL MODAL */}
       {confirmDeleteAll && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-error/30 bg-card p-6 shadow-2xl">
+          <div className="w-full max-w-md rounded-xl border border-error/30 bg-card p-6 shadow-2xl">
             <div className="flex items-center gap-3 text-error">
               <AlertTriangle className="h-6 w-6" />
               <h3 className="font-extrabold text-base text-ink">Delete All Staged Imports?</h3>
@@ -2074,7 +2074,7 @@ export default function AdminProductImport() {
       {/* QUICK PRICE EDITOR MODAL */}
       {editingRow && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-line bg-card p-5 shadow-xl">
+          <div className="w-full max-w-md rounded-xl border border-line bg-card p-5 shadow-xl">
             <div className="flex items-center justify-between border-b border-line pb-3">
               <p className="text-sm font-extrabold text-ink">Edit Pricing</p>
               <button onClick={() => setEditingRow(null)} className="text-muted hover:text-ink">
@@ -2149,7 +2149,7 @@ export default function AdminProductImport() {
       {/* FULL EDIT MODAL - All Fields */}
       {editingRow && Object.keys(editForm).length > 0 && !editPriceForm.supplier_price && !editPriceForm.selling_price && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-line bg-card p-5 shadow-xl">
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl border border-line bg-card p-5 shadow-xl">
             <div className="flex items-center justify-between border-b border-line pb-3">
               <p className="text-sm font-extrabold text-ink">Edit Product Import</p>
               <button onClick={() => { setEditingRow(null); setEditForm({}) }} className="text-muted hover:text-ink">

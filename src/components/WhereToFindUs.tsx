@@ -23,7 +23,7 @@ export default function WhereToFindUs({ theme = 'light', className = '' }: Props
 
   return (
     <section className={className}>
-      <div className={`rounded-2xl border p-5 shadow-xs sm:p-6 ${card}`}>
+      <div className={`rounded-xl border p-5 shadow-xs sm:p-6 ${card}`}>
         <div className="flex items-center gap-2.5">
           <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${iconWrap}`}>
             <MapPin className="h-5 w-5" />

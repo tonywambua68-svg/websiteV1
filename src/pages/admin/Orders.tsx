@@ -250,7 +250,7 @@ export default function AdminOrders() {
       {/* Order Details Drawer / Modal */}
       {selectedOrder && !paymentModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line bg-card p-6 shadow-xl">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-line bg-card p-6 shadow-xl">
             <div className="flex items-center justify-between border-b border-line pb-3">
               <div>
                 <h3 className="font-display text-base font-bold text-ink">
@@ -360,7 +360,7 @@ export default function AdminOrders() {
       {/* Genuine M-PESA Verification Modal */}
       {paymentModalOpen && selectedOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-line bg-card p-6 shadow-xl">
+          <div className="w-full max-w-md rounded-xl border border-line bg-card p-6 shadow-xl">
             <div className="flex items-center justify-between border-b border-line pb-3">
               <div className="flex items-center gap-2 text-teal">
                 <ShieldCheck className="h-5 w-5" />

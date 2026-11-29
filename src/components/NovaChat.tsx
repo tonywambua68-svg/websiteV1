@@ -108,7 +108,7 @@ export default function NovaChat() {
   }
 
   return (
-    <div className="fixed bottom-20 right-4 z-50 flex h-[600px] max-h-[calc(100vh-6rem)] w-[400px] flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-2xl max-w-[calc(100vw-2rem)] lg:bottom-6 lg:right-6">
+    <div className="fixed bottom-20 right-4 z-50 flex h-[600px] max-h-[calc(100vh-6rem)] w-[400px] flex-col overflow-hidden rounded-xl border border-line bg-card shadow-2xl max-w-[calc(100vw-2rem)] lg:bottom-6 lg:right-6">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-line bg-ink px-4 py-3">
         <div className="flex items-center gap-2">
@@ -148,7 +148,7 @@ export default function NovaChat() {
               )}
             </div>
             <div
-              className={`max-w-[75%] rounded-2xl px-4 py-2.5 ${
+              className={`max-w-[75%] rounded-xl px-4 py-2.5 ${
                 message.role === 'user'
                   ? 'bg-amber text-ink'
                   : 'bg-mist text-ink'
@@ -166,7 +166,7 @@ export default function NovaChat() {
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal">
               <Bot className="h-4 w-4 text-white" />
             </div>
-            <div className="rounded-2xl bg-mist px-4 py-3">
+            <div className="rounded-xl bg-mist px-4 py-3">
               <div className="flex gap-1">
                 <span className="h-2 w-2 animate-bounce rounded-full bg-teal" style={{ animationDelay: '0ms' }}></span>
                 <span className="h-2 w-2 animate-bounce rounded-full bg-teal" style={{ animationDelay: '150ms' }}></span>

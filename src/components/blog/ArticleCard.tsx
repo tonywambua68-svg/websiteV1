@@ -16,7 +16,7 @@ export default function ArticleCard({ article, variant = 'default' }: ArticleCar
 
   if (variant === 'featured') {
     return (
-      <article className="group overflow-hidden rounded-2xl border border-line bg-card shadow-xs">
+      <article className="group overflow-hidden rounded-xl border border-line bg-card shadow-xs">
         <div className="grid gap-0 md:grid-cols-2">
           <Link to={href} className="relative block aspect-[16/10] overflow-hidden bg-mist md:aspect-auto md:min-h-[320px]">
             {article.featured_image_url ? (

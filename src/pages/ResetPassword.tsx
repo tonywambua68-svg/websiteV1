@@ -66,7 +66,7 @@ export default function ResetPassword() {
   if (!supabase) {
     return (
       <div className="wrap flex min-h-[calc(100vh-14rem)] items-center justify-center py-12">
-        <div className="w-full max-w-md rounded-2xl border border-line bg-card p-8 shadow-sm text-center">
+        <div className="w-full max-w-md rounded-xl border border-line bg-card p-8 shadow-sm text-center">
           <div className="flex justify-center pb-2">
             <Logo compact />
           </div>
@@ -81,7 +81,7 @@ export default function ResetPassword() {
 
   return (
     <div className="wrap flex min-h-[calc(100vh-14rem)] items-center justify-center py-12">
-      <div className="w-full max-w-md rounded-2xl border border-line bg-card p-8 shadow-sm">
+      <div className="w-full max-w-md rounded-xl border border-line bg-card p-8 shadow-sm">
         <div className="text-center">
           <div className="flex justify-center pb-2">
             <Logo compact />

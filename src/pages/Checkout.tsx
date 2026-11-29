@@ -492,7 +492,7 @@ export default function Checkout() {
 
     return (
       <div className="wrap max-w-2xl py-12">
-        <div className="rounded-2xl border border-line bg-card p-8 text-center shadow-md">
+        <div className="rounded-xl border border-line bg-card p-8 text-center shadow-md">
           <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-teal/10 text-teal">
             <CheckCircle2 className="h-10 w-10" />
           </div>

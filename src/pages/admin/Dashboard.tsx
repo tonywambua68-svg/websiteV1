@@ -394,7 +394,7 @@ export default function AdminDashboard() {
       )}
 
       {/* Quick Action Command Center */}
-      <div className="mb-6 rounded-2xl border border-line bg-card p-5 shadow-xs">
+      <div className="mb-6 rounded-xl border border-line bg-card p-5 shadow-xs">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-line pb-4">
           <div>
             <h2 className="font-display text-base font-bold text-ink flex items-center gap-2">

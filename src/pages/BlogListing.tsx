@@ -173,7 +173,7 @@ export default function BlogListing() {
         )}
 
         {!loading && filtered.length === 0 && (
-          <div className="mt-10 rounded-2xl border border-dashed border-line bg-card p-10 text-center">
+          <div className="mt-10 rounded-xl border border-dashed border-line bg-card p-10 text-center">
             <h2 className="font-display text-lg font-bold text-ink">
               {query ? `No guides match “${query}”` : 'No articles published yet'}
             </h2>

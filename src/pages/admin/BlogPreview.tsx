@@ -90,7 +90,7 @@ export default function AdminBlogPreview() {
           {article.excerpt && <p className="mt-3 text-sm leading-relaxed text-muted">{article.excerpt}</p>}
 
           {article.featured_image_url && (
-            <figure className="mt-4 overflow-hidden rounded-2xl border border-line bg-card">
+            <figure className="mt-4 overflow-hidden rounded-xl border border-line bg-card">
               <img
                 src={article.featured_image_url}
                 alt={article.featured_image_alt || article.title}
@@ -102,7 +102,7 @@ export default function AdminBlogPreview() {
             </figure>
           )}
 
-          <div className="mt-4 rounded-2xl border border-line bg-card p-5 shadow-xs sm:p-8">
+          <div className="mt-4 rounded-xl border border-line bg-card p-5 shadow-xs sm:p-8">
             <ArticleBody html={article.content} />
             {article.faq.length > 0 && (
               <section className="mt-8 border-t border-line pt-6">

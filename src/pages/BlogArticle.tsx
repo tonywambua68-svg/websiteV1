@@ -198,7 +198,7 @@ export default function BlogArticlePage() {
         </nav>
 
         <article className="mx-auto mt-4 max-w-3xl">
-          <header className="rounded-2xl border border-line bg-card p-5 shadow-xs sm:p-7">
+          <header className="rounded-xl border border-line bg-card p-5 shadow-xs sm:p-7">
             <div className="flex flex-wrap items-center gap-2">
               {article.category && (
                 <Link
@@ -242,7 +242,7 @@ export default function BlogArticlePage() {
           </header>
 
           {article.featured_image_url && (
-            <figure className="mt-4 overflow-hidden rounded-2xl border border-line bg-card">
+            <figure className="mt-4 overflow-hidden rounded-xl border border-line bg-card">
               <img
                 src={article.featured_image_url}
                 alt={article.featured_image_alt || article.title}
@@ -256,7 +256,7 @@ export default function BlogArticlePage() {
             </figure>
           )}
 
-          <div className="mt-4 rounded-2xl border border-line bg-card p-5 shadow-xs sm:p-8">
+          <div className="mt-4 rounded-xl border border-line bg-card p-5 shadow-xs sm:p-8">
             <ArticleBody html={article.content} />
 
             {article.tags.length > 0 && (
@@ -301,7 +301,7 @@ export default function BlogArticlePage() {
             categoryName={article.category?.name}
           />
 
-          <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-2xl border border-line bg-card p-5 shadow-xs sm:flex-row sm:items-center">
+          <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-xl border border-line bg-card p-5 shadow-xs sm:flex-row sm:items-center">
             <div>
               <p className="text-sm font-bold text-ink">Was this guide useful?</p>
               <p className="mt-1 text-xs text-muted">

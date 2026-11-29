@@ -137,7 +137,7 @@ export default function AdminEmployees() {
       {/* Task Creation Modal */}
       {taskModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-line bg-card p-6 shadow-xl">
+          <div className="w-full max-w-md rounded-xl border border-line bg-card p-6 shadow-xl">
             <h3 className="font-display text-base font-bold text-ink">Assign Delegation Task</h3>
             <p className="mt-1 text-xs text-muted">
               Delegated tasks appear on the employee's personal dashboard portal.

@@ -162,7 +162,7 @@ export default function EmployeeLayout() {
           )}
 
           {/* Role Status & Quick Action Banner */}
-          <div className="rounded-2xl border border-line bg-card p-6 shadow-xs">
+          <div className="rounded-xl border border-line bg-card p-6 shadow-xs">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h1 className="font-display text-xl font-bold text-ink">
@@ -191,7 +191,7 @@ export default function EmployeeLayout() {
           {/* Quick Discovered Listing Modal */}
           {discoveryOpen && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-              <div className="w-full max-w-md rounded-2xl border border-line bg-card p-6 shadow-xl">
+              <div className="w-full max-w-md rounded-xl border border-line bg-card p-6 shadow-xl">
                 <h3 className="font-display text-base font-bold text-ink">Submit Laptop Sourcing Lead</h3>
                 <p className="mt-1 text-xs text-muted">
                   Log a discovered laptop model found in the market. The item will be placed in the physical verification queue.

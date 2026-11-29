@@ -200,7 +200,7 @@ export default function AdminResearch() {
       {/* Discovery Form Modal */}
       {formOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-line bg-card p-6 shadow-xl">
+          <div className="w-full max-w-lg rounded-xl border border-line bg-card p-6 shadow-xl">
             <h3 className="font-display text-base font-bold text-ink">Record Discovered Supplier Laptop</h3>
             <p className="mt-1 text-xs text-muted">
               Record publicly available supplier deals. This will NEVER be published until physically verified and approved by the owner.
@@ -308,7 +308,7 @@ export default function AdminResearch() {
       {/* Physical Verification Modal */}
       {verifyModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-line bg-card p-6 shadow-xl">
+          <div className="w-full max-w-lg rounded-xl border border-line bg-card p-6 shadow-xl">
             <h3 className="font-display text-base font-bold text-ink">
               Submit Physical Verification: {verifyModal.title}
             </h3>

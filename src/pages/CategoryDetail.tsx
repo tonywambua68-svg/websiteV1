@@ -76,11 +76,11 @@ export default function CategoryDetail() {
         {loading ? (
           <div className="space-y-3">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-36 animate-pulse rounded-2xl border border-line bg-white" />
+              <div key={i} className="h-36 animate-pulse rounded-xl border border-line bg-white" />
             ))}
           </div>
         ) : items.length === 0 ? (
-          <div className="rounded-2xl border border-line bg-white py-16 text-center">
+          <div className="rounded-xl border border-line bg-white py-16 text-center">
             <p className="text-sm text-muted">No products in this category yet.</p>
             <Link to="/shop" className="link-pill mt-4 inline-flex">Browse all products →</Link>
           </div>
@@ -92,7 +92,7 @@ export default function CategoryDetail() {
               return (
                 <article
                   key={p.id}
-                  className="group flex flex-col gap-4 rounded-2xl border border-line bg-white p-4 shadow-xs transition hover:shadow-md sm:flex-row sm:items-center"
+                  className="group flex flex-col gap-4 rounded-xl border border-line bg-white p-4 shadow-xs transition hover:shadow-md sm:flex-row sm:items-center"
                 >
                   <Link to={`/product/${p.slug}`} className="relative block h-40 w-full shrink-0 overflow-hidden rounded-xl border border-line bg-white sm:h-32 sm:w-32">
                     <img src={p.image_url || PLACEHOLDER} alt={p.name} loading="lazy" className="h-full w-full object-contain p-2" />

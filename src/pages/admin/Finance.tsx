@@ -227,7 +227,7 @@ export default function AdminFinance() {
       {/* Record Expense Modal */}
       {formOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-line bg-card p-6 shadow-xl">
+          <div className="w-full max-w-md rounded-xl border border-line bg-card p-6 shadow-xl">
             <h3 className="font-display text-base font-bold text-ink">Log Business Operational Expense</h3>
             <p className="mt-1 text-xs text-muted">Record authentic business operational expenditures.</p>
 

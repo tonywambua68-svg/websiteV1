@@ -47,7 +47,7 @@ export default function Returns() {
           <span className="text-ink">Returns &amp; Refunds</span>
         </nav>
 
-        <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-card">
+        <div className="mt-4 overflow-hidden rounded-xl border border-line bg-card">
           <div className="bg-gradient-to-r from-primary to-accent p-6 sm:p-8 text-white">
             <div className="flex items-center gap-3">
               <div className="grid h-11 w-11 place-items-center rounded-xl bg-white/15"><RotateCcw className="h-6 w-6" /></div>

@@ -55,7 +55,7 @@ export default function ProductMentions({ productIds, articleSlug, categorySlug,
   if (products.length === 0 && !categorySlug) return null
 
   return (
-    <section className="mt-10 rounded-2xl border border-line bg-card p-5 shadow-xs sm:p-6">
+    <section className="mt-10 rounded-xl border border-line bg-card p-5 shadow-xs sm:p-6">
       <div className="flex items-start gap-2">
         <Package className="mt-0.5 h-4 w-4 shrink-0 text-emerald" />
         <div>
