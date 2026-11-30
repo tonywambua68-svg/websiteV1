@@ -1029,6 +1029,21 @@ export default function AdminProductImport() {
             missing_fields: bundle.completeness.missing,
             status: 'images_pending',
           })
+          for (const [index, url] of (m.imageUrls || []).slice(0, 5).entries()) {
+            try {
+              await addImportImage(row.id, {
+                url,
+                alt: `${m.title} image ${index + 1}`,
+                is_primary: index === 0,
+                status: 'pending',
+                source_url: m.source_url,
+                relevance: 'unverified',
+                method: 'csv',
+              })
+            } catch {
+              /* ignore individual image failures */
+            }
+          }
           created.push({ id: row.id, title: m.title })
         } catch (rowErr: any) {
           failures.push(`Row ${plan.rowNumber}: ${rowErr.message}`)

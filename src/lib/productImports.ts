@@ -215,6 +215,7 @@ export interface CsvMappedImport {
   competitor_price: number | null
   description: string | null
   specs: Record<string, string>
+  imageUrls: string[]
 }
 
 export function mapCsvRow(record: Record<string, string>): CsvMappedImport {
@@ -233,6 +234,9 @@ export function mapCsvRow(record: Record<string, string>): CsvMappedImport {
     if (value) specs[label] = value
   }
   const category = pick(record, 'category')
+  const imageUrls = ['image_url', 'image_url_2', 'image_url_3', 'image_url_4', 'image_url_5', 'image', 'images']
+    .map((key) => (record[key] || '').trim())
+    .filter((url) => /^https?:\/\//i.test(url))
   return {
     title: pick(record, 'title'),
     brand_name: pick(record, 'brand') || null,
@@ -244,6 +248,7 @@ export function mapCsvRow(record: Record<string, string>): CsvMappedImport {
     competitor_price: asNumber(pick(record, 'competitor_price')),
     description: pick(record, 'description') || null,
     specs,
+    imageUrls,
   }
 }
 
