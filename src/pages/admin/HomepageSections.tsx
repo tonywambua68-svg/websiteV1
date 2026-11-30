@@ -33,6 +33,10 @@ interface Section {
   is_visible: boolean
   starts_at: string | null
   ends_at: string | null
+  background_color: string | null
+  heading_color: string | null
+  text_color: string | null
+  accent_color: string | null
 }
 
 interface ProductLite {
@@ -58,7 +62,22 @@ const EMPTY_FORM = {
   is_visible: true,
   starts_at: '',
   ends_at: '',
+  background_color: '#FFFFFF',
+  heading_color: '',
+  text_color: '',
+  accent_color: '#1677FF',
 }
+
+// One-click background presets (OREMITECH brand palette).
+const BG_PRESETS: Array<{ name: string; bg: string; dark?: boolean }> = [
+  { name: 'White', bg: '#FFFFFF' },
+  { name: 'Light Blue', bg: '#EFF6FF' },
+  { name: 'Pale Blue', bg: '#EAF2FF' },
+  { name: 'Soft Neutral', bg: '#F8FAFC' },
+  { name: 'Navy Tint', bg: '#E9EEF6' },
+  { name: 'Deep Navy', bg: '#101828', dark: true },
+  { name: 'Electric Blue', bg: '#1677FF', dark: true },
+]
 
 function toLocalInput(iso: string | null): string {
   if (!iso) return ''
@@ -141,6 +160,10 @@ export default function AdminHomepageSections() {
       is_visible: s.is_visible,
       starts_at: toLocalInput(s.starts_at),
       ends_at: toLocalInput(s.ends_at),
+      background_color: s.background_color ?? '#FFFFFF',
+      heading_color: s.heading_color ?? '',
+      text_color: s.text_color ?? '',
+      accent_color: s.accent_color ?? '#1677FF',
     })
     setSearch('')
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -182,6 +205,10 @@ product_ids: form.product_ids,
       is_visible: form.is_visible,
       starts_at: form.starts_at ? new Date(form.starts_at).toISOString() : null,
       ends_at: form.ends_at ? new Date(form.ends_at).toISOString() : null,
+      background_color: form.background_color.trim() || null,
+      heading_color: form.heading_color.trim() || null,
+      text_color: form.text_color.trim() || null,
+      accent_color: form.accent_color.trim() || null,
       updated_at: new Date().toISOString(),
     }
     const { error } = editingId
@@ -240,6 +267,10 @@ product_ids: form.product_ids,
     is_visible: form.is_visible,
     starts_at: form.starts_at ? new Date(form.starts_at).toISOString() : null,
     ends_at: form.ends_at ? new Date(form.ends_at).toISOString() : null,
+    background_color: form.background_color || null,
+    heading_color: form.heading_color || null,
+    text_color: form.text_color || null,
+    accent_color: form.accent_color || null,
   })
 
   const LAYOUT_OPTIONS: Array<{ value: Layout; label: string; icon: any }> = [
@@ -392,6 +423,66 @@ product_ids: form.product_ids,
                 className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-primary"
               />
             </label>
+          </div>
+
+          {/* Colour presets */}
+          <div className="mt-4">
+            <span className="text-[11px] font-bold uppercase tracking-wide text-muted">Background preset</span>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {BG_PRESETS.map((p) => {
+                const active = (form.background_color || '').toLowerCase() === p.bg.toLowerCase()
+                return (
+                  <button
+                    key={p.bg}
+                    type="button"
+                    onClick={() =>
+                      setForm((f) => ({
+                        ...f,
+                        background_color: p.bg,
+                        heading_color: p.dark ? '#FFFFFF' : '',
+                        text_color: p.dark ? '#E2E8F0' : '',
+                      }))
+                    }
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition ${
+                      active ? 'border-primary ring-1 ring-primary' : 'border-line hover:border-primary'
+                    }`}
+                  >
+                    <span className="h-4 w-4 rounded border border-line" style={{ background: p.bg }} />
+                    {p.name}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {(
+              [
+                ['background_color', 'Background'],
+                ['heading_color', 'Heading'],
+                ['text_color', 'Text'],
+                ['accent_color', 'Accent'],
+              ] as const
+            ).map(([key, label]) => (
+              <label key={key}>
+                <span className="text-[11px] font-bold uppercase tracking-wide text-muted">{label}</span>
+                <div className="mt-1 flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={/^#[0-9a-f]{6}$/i.test(String(form[key])) ? String(form[key]) : '#FFFFFF'}
+                    onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+                    className="h-9 w-10 cursor-pointer rounded border border-line bg-white"
+                    aria-label={`${label} colour`}
+                  />
+                  <input
+                    value={String(form[key])}
+                    onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+                    placeholder="#FFFFFF"
+                    className="w-full rounded-lg border border-line bg-white px-2 py-2 text-xs text-ink outline-none focus:border-primary"
+                  />
+                </div>
+              </label>
+            ))}
           </div>
 
           {/* Product selector */}
@@ -593,15 +684,26 @@ function PreviewModal({
           </button>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-line bg-white">
+        <div className="overflow-hidden rounded-xl border border-line" style={{ background: section.background_color || '#FFFFFF' }}>
           {section.banner_image && (
             <img src={section.banner_image} alt="" className="h-32 w-full object-cover" />
           )}
           <div className="p-4">
-            <h3 className="font-display text-lg font-bold text-ink">{section.title}</h3>
-            {section.subtitle && <p className="text-xs text-muted">{section.subtitle}</p>}
+            <h3 className="font-display text-lg font-bold" style={{ color: section.heading_color || '#101828' }}>
+              {section.title}
+            </h3>
+            {section.subtitle && (
+              <p className="text-xs" style={{ color: section.text_color || '#64748B' }}>
+                {section.subtitle}
+              </p>
+            )}
             {section.cta_text && (
-              <span className="btn btn-primary mt-2 !h-8 text-[11px] font-bold">{section.cta_text}</span>
+              <span
+                className="mt-2 inline-flex min-h-8 items-center rounded-full px-3 text-[11px] font-extrabold text-white"
+                style={{ background: section.accent_color || '#1677FF' }}
+              >
+                {section.cta_text}
+              </span>
             )}
           </div>
         </div>

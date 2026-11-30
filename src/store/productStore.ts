@@ -130,11 +130,12 @@ export const useProductStore = create<ProductState>((set, get) => ({
   fetchProducts: async (filters: ShopQuery = {}) => {
     const supabase = getSupabase()
     const page = Math.max(1, Number(filters.page ?? 1) || 1)
-    const from = (page - 1) * PAGE_SIZE
+    const size = Math.max(1, Number(filters.pageSize ?? PAGE_SIZE) || PAGE_SIZE)
+    const from = (page - 1) * size
 
     if (!supabase) {
       const filtered = filterFallback(FALLBACK_CATALOGUE, filters)
-      const paged = filtered.slice(from, from + PAGE_SIZE)
+      const paged = filtered.slice(from, from + size)
       set({
         products: paged,
         allProducts: FALLBACK_CATALOGUE,
@@ -151,7 +152,7 @@ export const useProductStore = create<ProductState>((set, get) => ({
       const { data, count, error } = await applyFilters(
         supabase.from('catalogue_products').select('*', { count: 'exact' }),
         filters,
-      ).range(from, from + PAGE_SIZE - 1)
+      ).range(from, from + size - 1)
 
       if (error) throw error
 

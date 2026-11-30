@@ -163,6 +163,7 @@ export interface ShopQuery {
   featured?: string
   sort?: string
   page?: string
+  pageSize?: number
 }
 
 export const PAGE_SIZE = 24

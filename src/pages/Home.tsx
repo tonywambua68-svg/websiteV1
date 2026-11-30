@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useProductStore } from '@/store/productStore'
 import ProductCard from '@/components/ProductCard'
@@ -7,12 +7,24 @@ import RecentlyViewed from '@/components/RecentlyViewed'
 import WhereToFindUs from '@/components/WhereToFindUs'
 import ShopByCategory from '@/components/ShopByCategory'
 import HeroSlider from '@/components/HeroSlider'
-import ProductSection from '@/components/ProductSection'
+import CollectionSection, { CountdownPill } from '@/components/CollectionSection'
 import { getSupabase } from '@/lib/supabase'
 import { classifyProduct, COLLECTION_LABELS } from '@/lib/classification'
 import BannerSlot from '@/components/BannerSlot'
-import { Truck, ShieldCheck, BadgeCheck, ChevronRight, Zap, Clock, Flame } from 'lucide-react'
+import { Truck, ShieldCheck, BadgeCheck, ChevronRight, Zap } from 'lucide-react'
 import { formatKES } from '@/lib/commerce'
+
+// Official brand colours (single source of truth in index.css @theme).
+const C = {
+  white: '#FFFFFF',
+  blue: '#EFF6FF',
+  pale: '#EAF2FF',
+  neutral: '#F8FAFC',
+  tint: '#E9EEF6',
+  navy: '#101828',
+  electric: '#1677FF',
+  amber: '#F59E0B',
+}
 
 const TOP_BRANDS = [
   { name: 'HP', slug: 'hp', tag: 'EliteBook, ProBook & ZBook' },
@@ -23,11 +35,8 @@ const TOP_BRANDS = [
   { name: 'Acer', slug: 'acer', tag: 'Swift, Aspire & TravelMate' },
 ]
 
-// Consistent 6-per-row product grid on large desktops.
-const PRODUCT_GRID = 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6'
 const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
 
-// Image-based category discovery (representative image pulled from live catalogue).
 const CATEGORY_CARDS = [
   { slug: 'laptops', name: 'Laptops', desc: 'Business, student & gaming', to: '/shop?category=laptops' },
   { slug: 'desktops', name: 'Desktops & Workstations', desc: 'Towers & all-in-one PCs', to: '/shop?category=desktops' },
@@ -37,7 +46,6 @@ const CATEGORY_CARDS = [
   { slug: 'input-devices', name: 'Keyboards & Mice', desc: 'Wireless & mechanical', to: '/shop?category=input-devices' },
 ]
 
-// Browse by use — image cards linking into filtered catalogue views.
 const USE_CARDS = [
   { slug: 'laptops', name: 'Business Laptops', desc: 'Durable, secure & reliable for the office', to: '/shop?category=laptops&search=business' },
   { slug: 'laptops', name: 'Student Laptops', desc: 'Affordable & portable for study', to: '/shop?category=laptops&search=student' },
@@ -52,7 +60,8 @@ export default function Home() {
   const [bestSellerIds, setBestSellerIds] = useState<string[]>([])
 
   useEffect(() => {
-    fetchProducts()
+    // Load more than one page so every collection can show a full 6-card row.
+    fetchProducts({ pageSize: 60 })
   }, [fetchProducts])
 
   useEffect(() => {
@@ -104,7 +113,6 @@ export default function Home() {
   ]
   const collectionGroups = Object.entries(COLLECTION_LABELS).map(([slug, label]) => ({ slug, label }))
 
-  // Category coverage rows (laptops shown explicitly as "Featured Laptops").
   const autoSections = [
     ...mainGroups
       .filter((g) => g.slug !== 'laptops')
@@ -117,71 +125,66 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-page pb-16">
-      {/* 1. HERO SLIDER */}
+      {/* 1. HERO */}
       <HeroSlider />
 
-      {/* 2. SHOP BY CATEGORY TILE ROW (DB-driven) */}
+      {/* 2. SHOP BY CATEGORY (circular shortcuts) */}
       <ShopByCategory />
 
-      {/* 3. TODAY'S TECH DEALS (amber accent — deals only) */}
+      {/* 3. TODAY'S TECH DEALS — deep navy promo collection */}
       {deals.length >= 3 && (
-        <ProductSection
+        <CollectionSection
           title="Today's Tech Deals"
           subtitle="Genuine reference-price reductions only."
           to="/shop?offers=1"
           ctaLabel="See all deals"
           products={deals}
-          accent="amber"
-          tone="deals"
-          headerExtra={
-            <span className="hidden items-center gap-1 rounded-full bg-amber/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-amber-700 sm:inline-flex">
-              <Flame className="h-3 w-3" /> Deals
-            </span>
-          }
+          background={C.navy}
+          accentColor={C.amber}
         />
       )}
 
-      {/* 4. FEATURED PRODUCTS */}
-      <ProductSection
+      {/* 4. FEATURED PRODUCTS — white */}
+      <CollectionSection
         title="Featured Products"
         subtitle="Handpicked laptops, SSDs and monitors."
         to="/shop?featured=1"
         products={featured.length > 0 ? featured : newArrivals}
-        accent="blue"
-        tone="white"
+        background={C.white}
+        accentColor={C.electric}
       />
 
-      {/* 5. NEW ARRIVALS */}
+      {/* 5. NEW ARRIVALS — light blue */}
       {newArrivals.length > 0 && (
-        <ProductSection
+        <CollectionSection
           title="New Arrivals"
           subtitle="Recently added to our catalogue."
           to="/shop?sort=newest"
           products={newArrivals}
-          accent="blue"
-          tone="blue"
+          background={C.blue}
+          accentColor={C.electric}
         />
       )}
 
-      {/* 6. FEATURED LAPTOPS */}
-      <ProductSection
+      {/* 6. FEATURED LAPTOPS — navy tint */}
+      <CollectionSection
         title="Featured Laptops"
         subtitle="Business, student and everyday laptops."
         to="/shop?category=laptops"
         products={featuredLaptops}
-        accent="blue"
-        tone="tint"
+        background={C.tint}
+        accentColor={C.electric}
       />
 
-      {/* 7. BUSINESS & BULK SALES PROMO */}
-      <section className="wrap mt-8">
-        <div className="overflow-hidden rounded-xl border border-line bg-ink text-white shadow-xs">
-          <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
+      {/* 7. BUSINESS & BULK SALES — deep navy */}
+      <section className="mt-8" style={{ background: C.navy }}>
+        <div className="wrap py-8">
+          <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-cyan">
                 Business &amp; Bulk Sales
               </span>
-              <h2 className="mt-3 font-display text-xl font-extrabold leading-tight sm:text-2xl">
+              <h2 className="mt-3 font-display text-xl font-extrabold leading-tight text-white sm:text-2xl">
                 Technology Solutions for Businesses &amp; Institutions
               </h2>
               <p className="mt-2 max-w-xl text-sm text-slate-300">
@@ -214,50 +217,52 @@ export default function Home() {
 
       {/* 8. FLASH SALES (DB-driven, only when active sales exist) */}
       {flashSales.length > 0 && (
-        <section className="wrap mt-8">
-          <div className="overflow-hidden rounded-xl border border-amber/40 bg-soft shadow-xs">
-            <div className="flex items-center justify-between gap-3 border-b border-amber/30 px-3 py-3 sm:px-4">
+        <section className="mt-8" style={{ background: C.navy }}>
+          <div className="wrap py-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2.5">
-                <span className="h-6 w-1.5 shrink-0 rounded-full bg-error" aria-hidden="true" />
+                <span className="h-7 w-1.5 shrink-0 rounded-full" style={{ background: C.amber }} aria-hidden="true" />
                 <div className="min-w-0">
-                  <h2 className="flex items-center gap-1.5 truncate font-display text-base font-extrabold text-ink sm:text-lg">
-                    <Zap className="h-4 w-4 text-error" /> Flash Sales
+                  <h2 className="flex items-center gap-1.5 truncate font-display text-lg font-extrabold text-white sm:text-xl">
+                    <Zap className="h-4 w-4" style={{ color: C.amber }} /> Flash Sales
                   </h2>
-                  <p className="truncate text-[11px] text-muted sm:text-xs">Limited-time prices while the timer runs.</p>
+                  <p className="truncate text-[11px] text-slate-300 sm:text-xs">Limited-time prices while the timer runs.</p>
                 </div>
               </div>
-              <Link to="/shop?offers=1" className="link-pill">All offers →</Link>
+              <div className="flex items-center gap-2">
+                <CountdownPill endsAt={flashSales[0].ends_at} dark />
+                <Link to="/shop?offers=1" className="inline-flex min-h-9 items-center gap-1 rounded-full bg-white px-3.5 text-xs font-extrabold" style={{ color: C.electric }}>
+                  All offers <ChevronRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
             </div>
-            <div className={PRODUCT_GRID + ' p-3 sm:p-4'}>
+            <div className="product-row-track mt-4">
               {flashSales.map((f) => {
                 const p = products.find((x) => x.id === f.product_id)
                 if (!p) return null
-                const off = p.selling_price > 0 ? Math.round(((p.selling_price - f.promo_price) / p.selling_price) * 100) : 0
                 return (
-                  <div key={f.id} className="market-card group relative flex flex-col overflow-hidden rounded-xl border border-line bg-white shadow-xs">
-                    <Link to={`/product/${p.slug}`} className="relative block aspect-square border-b border-line bg-white p-3">
-                      <img
-                        src={p.image_url || PLACEHOLDER}
-                        alt={p.name}
-                        loading="lazy"
-                        className="h-full w-full object-contain"
-                        onError={(e) => {
-                          e.currentTarget.src = PLACEHOLDER
-                        }}
-                      />
-                      {off > 0 && (
-                        <span className="absolute left-2 top-2 rounded bg-error px-1.5 py-0.5 text-[10px] font-extrabold text-white">-{off}%</span>
-                      )}
-                    </Link>
-                    <div className="flex flex-1 flex-col gap-1.5 p-3">
-                      <Link to={`/product/${p.slug}`} className="line-clamp-2 min-h-[2.4em] text-xs font-semibold text-ink hover:text-primary">
-                        {p.name}
+                  <div key={f.id} className="product-row-card">
+                    <div className="market-card group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-white shadow-xs">
+                      <Link to={`/product/${p.slug}`} className="relative block aspect-square border-b border-line bg-white p-3">
+                        <img
+                          src={p.image_url || PLACEHOLDER}
+                          alt={p.name}
+                          loading="lazy"
+                          className="h-full w-full object-contain"
+                          onError={(e) => {
+                            e.currentTarget.src = PLACEHOLDER
+                          }}
+                        />
                       </Link>
-                      <div className="flex items-baseline gap-1.5">
-                        <span className="text-base font-extrabold text-ink">{formatKES(f.promo_price)}</span>
-                        {off > 0 && <span className="text-[11px] text-muted line-through">{formatKES(p.selling_price)}</span>}
+                      <div className="flex flex-1 flex-col gap-1.5 p-3">
+                        <Link to={`/product/${p.slug}`} className="line-clamp-2 min-h-[2.4em] text-xs font-semibold text-ink hover:text-primary">
+                          {p.name}
+                        </Link>
+                        <div className="flex items-baseline gap-1.5">
+                          <span className="text-base font-extrabold text-ink">{formatKES(f.promo_price)}</span>
+                          <span className="text-[11px] text-muted line-through">{formatKES(p.selling_price)}</span>
+                        </div>
                       </div>
-                      <Countdown endsAt={f.ends_at} />
                     </div>
                   </div>
                 )
@@ -267,31 +272,31 @@ export default function Home() {
         </section>
       )}
 
-      {/* 9. ADMIN-MANAGED HOMEPAGE SECTIONS (DB-driven, honour visibility + schedule) */}
+      {/* 9. ADMIN-MANAGED SECTIONS (DB-driven, honour colours + schedule) */}
       {homeSections.map((section) => (
         <HomeSection key={section.id} section={section} products={published} />
       ))}
 
-      {/* 10. CATEGORY COLLECTIONS (deterministic classification, hide empty) */}
+      {/* 10. CATEGORY COLLECTIONS */}
       {autoSections.map((section, i) => (
-        <ProductSection
+        <CollectionSection
           key={section.key}
           title={section.title}
           to={section.to}
           products={section.items.slice(0, 12)}
-          accent="blue"
-          tone={i % 2 === 0 ? 'white' : 'neutral'}
+          background={i % 2 === 0 ? C.white : C.neutral}
+          accentColor={C.electric}
         />
       ))}
 
       {bestsellers.length >= 3 && (
-        <ProductSection
+        <CollectionSection
           title="Bestsellers"
           subtitle="Based on actual completed orders."
           to="/shop?sort=bestselling"
           products={bestsellers}
-          accent="blue"
-          tone="pale"
+          background={C.pale}
+          accentColor={C.electric}
         />
       )}
 
@@ -410,10 +415,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Recently Viewed Products */}
       <RecentlyViewed />
 
-      {/* WHERE TO FIND US */}
       <div className="wrap mt-12">
         <WhereToFindUs />
       </div>
@@ -494,100 +497,30 @@ function HomeSection({ section, products }: { section: any; products: CatalogueP
   const selected: CatalogueProduct[] = (section.product_ids || [])
     .map((id: string) => products.find((p) => p.id === id))
     .filter(Boolean) as CatalogueProduct[]
-  // Auto-fill when no explicit products are chosen: fall back to newest published.
   const items = (selected.length > 0 ? selected : products).slice(0, section.max_products || 12)
   if (items.length === 0 && !section.banner_image) return null
 
-  const scrollerRef = useRef<HTMLDivElement>(null)
-  const scrollBy = (dir: number) => {
-    scrollerRef.current?.scrollBy({ left: dir * 320, behavior: 'smooth' })
-  }
-
   return (
-    <section className="wrap mt-8">
-      <div className="overflow-hidden rounded-xl border border-line bg-white shadow-xs">
-        <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-3 sm:px-4">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="h-6 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
-            <div className="min-w-0">
-              <h2 className="truncate font-display text-base font-extrabold text-ink sm:text-lg">{section.title}</h2>
-              {section.subtitle && <p className="truncate text-[11px] text-muted sm:text-xs">{section.subtitle}</p>}
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            {section.layout === 'carousel' && items.length > 0 && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => scrollBy(-1)}
-                  className="grid h-8 w-8 place-items-center rounded-full border border-line bg-white text-ink hover:border-primary hover:text-primary"
-                  aria-label="Previous"
-                >
-                  <ChevronRight className="h-4 w-4 rotate-180" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollBy(1)}
-                  className="grid h-8 w-8 place-items-center rounded-full border border-line bg-white text-ink hover:border-primary hover:text-primary"
-                  aria-label="Next"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </>
-            )}
-            {section.banner_link && (
-              <Link to={section.banner_link} className="link-pill">
-                {section.cta_text || 'View all →'}
-              </Link>
-            )}
-          </div>
-        </div>
-
-        {section.banner_image && (
-          <Link
-            to={section.banner_link || '/shop'}
-            className="mt-3 block overflow-hidden rounded-xl border border-line shadow-xs"
-          >
-            <img src={section.banner_image} alt={section.title} loading="lazy" className="max-h-64 w-full object-cover" />
+    <>
+      {section.banner_image && section.layout === 'banner' && (
+        <div className="wrap mt-8">
+          <Link to={section.banner_link || '/shop'} className="block overflow-hidden rounded-xl border border-line shadow-xs">
+            <img src={section.banner_image} alt={section.title} loading="lazy" className="max-h-72 w-full object-cover" />
           </Link>
-        )}
-
-        {section.layout === 'carousel' ? (
-          <div ref={scrollerRef} className="product-row-track p-3 sm:p-4">
-            {items.map((product) => (
-              <div key={product.id} className="product-row-card">
-                <ProductCard product={product} />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className={`p-3 sm:p-4 ${PRODUCT_GRID}`}>
-            {items.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        )}
-      </div>
-    </section>
-  )
-}
-
-function Countdown({ endsAt }: { endsAt: string }) {
-  const end = new Date(endsAt).getTime()
-  const [remaining, setRemaining] = useState(() => Math.max(0, end - Date.now()))
-  useEffect(() => {
-    const t = setInterval(() => setRemaining(Math.max(0, end - Date.now())), 1000)
-    return () => clearInterval(t)
-  }, [end])
-  if (remaining <= 0) return <span className="text-[11px] font-bold text-error">Offer ended</span>
-  const h = Math.floor(remaining / 3600000)
-  const m = Math.floor((remaining % 3600000) / 60000)
-  const s = Math.floor((remaining % 60000) / 1000)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return (
-    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-ink">
-      <Clock className="h-3.5 w-3.5 text-error" />
-      Ends in {pad(h)}:{pad(m)}:{pad(s)}
-    </span>
+        </div>
+      )}
+      <CollectionSection
+        title={section.title}
+        subtitle={section.subtitle ?? undefined}
+        to={section.banner_link ?? undefined}
+        ctaLabel={section.cta_text || 'See all'}
+        products={items}
+        background={section.background_color || C.white}
+        headingColor={section.heading_color || undefined}
+        textColor={section.text_color || undefined}
+        accentColor={section.accent_color || C.electric}
+        layout={section.layout === 'grid' ? 'grid' : 'carousel'}
+      />
+    </>
   )
 }

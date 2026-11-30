@@ -191,22 +191,23 @@ export default function ShopByCategory({ tiles: tilesProp }: { tiles?: ShopCateg
               <Link
                 key={tile.slug}
                 to={`/category/${tile.slug}`}
-                className="group relative aspect-square w-[calc(100%/2.5)] shrink-0 snap-start overflow-hidden rounded-xl sm:w-[calc(100%/4.25)] lg:w-[150px]"
+                className="group flex w-[calc(100%/3.25)] shrink-0 snap-start flex-col items-center gap-2 sm:w-[calc(100%/5.5)] lg:w-[132px]"
                 aria-label={tile.name}
               >
-                <img
-                  src={tile.image || catImages[tile.slug] || FAKE_PHOTOS[tile.slug] || placeholderTile(tile.name)}
-                  alt={tile.name}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  onError={(e) => {
-                    const fb = FAKE_PHOTOS[tile.slug] || placeholderTile(tile.name)
-                    if (e.currentTarget.src !== fb) e.currentTarget.src = fb
-                  }}
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
-                <span className="absolute bottom-2 left-2 right-2 line-clamp-2 text-xs font-extrabold text-white drop-shadow sm:text-[13px]">
+                <span className="aspect-square w-full overflow-hidden rounded-full border border-line bg-white shadow-xs transition-transform duration-300 group-hover:scale-105">
+                  <img
+                    src={tile.image || catImages[tile.slug] || FAKE_PHOTOS[tile.slug] || placeholderTile(tile.name)}
+                    alt={tile.name}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                    onError={(e) => {
+                      const fb = FAKE_PHOTOS[tile.slug] || placeholderTile(tile.name)
+                      if (e.currentTarget.src !== fb) e.currentTarget.src = fb
+                    }}
+                  />
+                </span>
+                <span className="line-clamp-2 text-center text-[11px] font-bold text-ink group-hover:text-primary sm:text-xs">
                   {tile.name}
                 </span>
               </Link>
