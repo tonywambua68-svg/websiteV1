@@ -315,7 +315,7 @@ export default function Home() {
                 <p className="mt-1.5 truncate text-[11px] text-muted sm:text-xs">Browse computers, parts, and electronics by category.</p>
               </div>
             </div>
-            <Link to="/shop" className="link-pill">All categories →</Link>
+            <Link to="/categories" className="link-pill">All categories →</Link>
           </div>
           <div className="grid grid-cols-2 gap-3 p-3 sm:grid-cols-3 sm:p-4 lg:grid-cols-6">
             {CATEGORY_CARDS.map((cat) => (

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronRight, LayoutGrid, Package } from 'lucide-react'
+import { ChevronRight, LayoutGrid, Package, Search } from 'lucide-react'
 import { getSupabase } from '@/lib/supabase'
 import type { Category } from '@/lib/domain'
 
@@ -23,6 +23,7 @@ export default function Categories() {
   const [counts, setCounts] = useState<Record<string, number>>({})
   const [prodImages, setProdImages] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState('')
 
   useEffect(() => {
     const supabase = getSupabase()
@@ -56,6 +57,16 @@ export default function Categories() {
   const roots = useMemo(() => categories.filter((c) => !c.parent_id), [categories])
   const childrenOf = (id: string) => categories.filter((c) => c.parent_id === id)
 
+  const query = search.trim().toLowerCase()
+  const matches = (c: Category) =>
+    !query ||
+    c.name.toLowerCase().includes(query) ||
+    (c.description || '').toLowerCase().includes(query) ||
+    c.slug.toLowerCase().includes(query)
+
+  // A department is shown if it matches or any of its children match.
+  const visibleRoots = roots.filter((root) => matches(root) || childrenOf(root.id).some(matches))
+
   return (
     <div className="min-h-screen bg-page pb-16">
       <section className="border-b border-line bg-ink text-white">
@@ -64,13 +75,26 @@ export default function Categories() {
             <LayoutGrid className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="font-display text-2xl font-extrabold sm:text-3xl">Shop by Category</h1>
-            <p className="text-sm text-slate-300">Browse departments and subcategories, then open one to see its products.</p>
+            <h1 className="font-display text-2xl font-extrabold sm:text-3xl">Explore All Categories</h1>
+            <p className="text-sm text-slate-300">Discover computers, electronics, accessories and technology products at OREMITECH.</p>
           </div>
         </div>
       </section>
 
       <div className="wrap pt-6">
+        {/* Category search */}
+        <div className="relative mb-6">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search categories (e.g. laptop, printer, keyboard, SSD, router, gaming)"
+            className="w-full rounded-lg border border-line bg-white py-2.5 pl-9 pr-3 text-sm text-ink outline-none focus:border-primary"
+            aria-label="Search categories"
+          />
+        </div>
+
         {loading ? (
           <div className="space-y-8">
             {Array.from({ length: 2 }).map((_, s) => (
@@ -82,14 +106,16 @@ export default function Categories() {
               </div>
             ))}
           </div>
-        ) : roots.length === 0 ? (
-          <p className="py-16 text-center text-sm text-muted">No categories available yet.</p>
+        ) : visibleRoots.length === 0 ? (
+          <p className="py-16 text-center text-sm text-muted">
+            {query ? `No categories match “${search}”.` : 'No categories available yet.'}
+          </p>
         ) : (
           <div className="space-y-10">
-            {roots.map((root) => {
+            {visibleRoots.map((root) => {
               const kids = childrenOf(root.id)
-              const cards = [root, ...kids]
-              const totalCount = cards.reduce((sum, c) => sum + (counts[c.slug] || 0), 0)
+              const shownCards = [root, ...kids].filter((c) => matches(root) || matches(c))
+              const totalCount = [root, ...kids].reduce((sum, c) => sum + (counts[c.slug] || 0), 0)
               return (
                 <section key={root.id}>
                   <div className="mb-3 flex items-center justify-between gap-2 border-b border-line pb-2">
@@ -103,8 +129,8 @@ export default function Categories() {
                     </Link>
                   </div>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                    {cards.map((c, idx) => {
-                      const isRoot = idx === 0
+                    {shownCards.map((c) => {
+                      const isRoot = c.id === root.id
                       const count = counts[c.slug] || 0
                       return (
                         <Link

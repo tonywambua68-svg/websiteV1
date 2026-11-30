@@ -157,6 +157,13 @@ export default function MegaMenu({ isOpen: propIsOpen, onClose: propOnClose }: M
                 <h2 className="font-display text-sm font-extrabold text-ink sm:text-base">All Categories</h2>
                 <div className="flex items-center gap-2">
                   <Link
+                    to="/categories"
+                    onClick={() => { handleNavClick('/categories'); onClose() }}
+                    className="link-pill"
+                  >
+                    Explore all categories <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                  <Link
                     to="/shop"
                     onClick={() => { handleNavClick('/shop'); onClose() }}
                     className="link-pill"
@@ -184,14 +191,23 @@ export default function MegaMenu({ isOpen: propIsOpen, onClose: propOnClose }: M
                     const Icon = deptIcon(dept.name)
                     return (
                       <div key={dept.slug} className="min-w-0">
-                        <Link
-                          to={`/category/${dept.slug}`}
-                          onClick={() => { handleNavClick(`/category/${dept.slug}`); onClose() }}
-                          className="flex items-center gap-2 text-sm font-bold text-ink transition-colors hover:text-primary"
-                        >
-                          <Icon className="h-4 w-4 shrink-0 text-primary" />
-                          <span className="truncate">{dept.name}</span>
-                        </Link>
+                        <div className="flex items-center justify-between gap-2">
+                          <Link
+                            to={`/category/${dept.slug}`}
+                            onClick={() => { handleNavClick(`/category/${dept.slug}`); onClose() }}
+                            className="flex min-w-0 items-center gap-2 text-sm font-bold text-ink transition-colors hover:text-primary"
+                          >
+                            <Icon className="h-4 w-4 shrink-0 text-primary" />
+                            <span className="truncate">{dept.name}</span>
+                          </Link>
+                          <Link
+                            to={`/category/${dept.slug}`}
+                            onClick={() => { handleNavClick(`/category/${dept.slug}`); onClose() }}
+                            className="shrink-0 text-[11px] font-bold text-primary hover:underline"
+                          >
+                            View all
+                          </Link>
+                        </div>
                         {dept.children.length > 0 && (
                           <ul className="mt-1.5 space-y-1 border-l border-line pl-3">
                             {dept.children.map((c) => (
