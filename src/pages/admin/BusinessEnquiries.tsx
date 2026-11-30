@@ -81,6 +81,7 @@ export default function AdminBusinessEnquiries() {
     quote_date: '', response_sent: '', quote_terms: '',
   })
   const [saving, setSaving] = useState(false)
+  const [emailing, setEmailing] = useState(false)
 
   const load = async () => {
     setLoading(true)
@@ -159,6 +160,19 @@ export default function AdminBusinessEnquiries() {
     setMessage('Enquiry updated.')
     setSaving(false)
     load()
+  }
+
+  const emailQuotation = async () => {
+    if (!selected) return
+    setEmailing(true)
+    setError(null); setMessage(null)
+    const supabase = getSupabase()
+    const { data, error: fnErr } = await supabase.functions.invoke('send-quote-email', { body: { reference: selected.reference } })
+    if (fnErr) { setError(fnErr.message || 'Email failed.'); setEmailing(false); return }
+    if (data?.error) { setError(data.error); setEmailing(false); return }
+    if (data?.sent === false) { setError(data.reason === 'no_email' ? 'This enquiry has no customer email address.' : 'Email was not sent.'); setEmailing(false); return }
+    setMessage(`Quotation emailed to ${selected.business_email}.`)
+    setEmailing(false)
   }
 
   const printQuotation = () => {
@@ -272,7 +286,12 @@ export default function AdminBusinessEnquiries() {
                   <h2 className="font-display text-lg font-extrabold text-ink">{selected.organisation_name}</h2>
                   <p className="text-xs text-muted">Received {new Date(selected.created_at).toLocaleString()}</p>
                 </div>
-                <button type="button" onClick={printQuotation} className="btn btn-outline !h-9 text-xs font-bold"><Printer className="h-4 w-4" /> Print / Save PDF</button>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={printQuotation} className="btn btn-outline !h-9 text-xs font-bold"><Printer className="h-4 w-4" /> Print / Save PDF</button>
+                  <button type="button" onClick={emailQuotation} disabled={emailing || !selected.business_email} className="btn btn-primary !h-9 text-xs font-bold disabled:opacity-50">
+                    <Mail className="h-4 w-4" /> {emailing ? 'Sending…' : 'Email quotation'}
+                  </button>
+                </div>
               </div>
 
               {/* Customer */}
