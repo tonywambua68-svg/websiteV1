@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { sendEmail } from '../_shared/email.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -23,10 +24,9 @@ serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
-  const apiKey = Deno.env.get('RESEND_API_KEY')
-  const from = Deno.env.get('RESEND_FROM_EMAIL')
+  const from = Deno.env.get('EMAIL_FROM') || Deno.env.get('RESEND_FROM_EMAIL')
   const siteUrl = Deno.env.get('PUBLIC_SITE_URL')?.replace(/\/$/, '')
-  if (!apiKey || !from) return json({ error: 'Email is not configured. Set RESEND_API_KEY and RESEND_FROM_EMAIL.' }, 503)
+  if (!from) return json({ error: 'Email is not configured. Set EMAIL_FROM (and provider secrets).' }, 503)
 
   try {
     const body = await request.json()
@@ -69,12 +69,14 @@ serve(async (request) => {
         </div>
       </div></body></html>`
 
-    const resend = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'Idempotency-Key': `quote/${enquiry.id}` },
-      body: JSON.stringify({ from, to: [enquiry.business_email], subject: `OREMITECH quotation ${enquiry.reference}`, html }),
+    const result = await sendEmail({
+      to: enquiry.business_email,
+      from,
+      subject: `OREMITECH quotation ${enquiry.reference}`,
+      html,
+      idempotencyKey: `quote/${enquiry.id}`,
     })
-    if (!resend.ok) return json({ error: 'The email provider did not accept the quotation email.' }, 502)
+    if (!result.ok) return json({ error: 'The email provider did not accept the quotation email.' }, 502)
     return json({ sent: true })
   } catch {
     return json({ error: 'Quotation email could not be prepared.' }, 500)
