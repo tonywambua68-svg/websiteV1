@@ -118,19 +118,19 @@ export default function BusinessSales() {
     <div className="min-h-screen bg-page pb-20">
       {/* Hero */}
       <section className="bg-ink text-white">
-        <div className="wrap grid gap-8 py-10 sm:py-14 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+        <div className="wrap grid gap-8 py-8 sm:py-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-cyan">
               <Building2 className="h-3.5 w-3.5" /> Business &amp; Bulk Sales
             </span>
-            <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight sm:text-4xl">
+            <h1 className="mt-3 font-display text-2xl font-extrabold leading-tight sm:text-3xl">
               Technology Solutions for Businesses &amp; Institutions
             </h1>
-            <p className="mt-3 max-w-xl text-sm text-slate-300 sm:text-base">
+            <p className="mt-2 max-w-xl text-sm text-slate-300">
               Equip your organisation with laptops, desktops, monitors and essential technology.
               Tell us what you need and request a quotation from OREMITECH.
             </p>
-            <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+            <div className="mt-5 flex flex-col gap-2 sm:flex-row">
               <a href="#quote" className="btn btn-primary !h-11 text-sm font-bold">Request a Bulk Quote</a>
               <Link to="/shop" className="btn btn-outline !h-11 border-white/30 bg-white/5 text-sm font-bold text-white hover:bg-white/10">
                 Explore Products <ArrowRight className="h-4 w-4" />
@@ -153,9 +153,9 @@ export default function BusinessSales() {
         </div>
       </section>
 
-      <div className="wrap -mt-6 space-y-6">
+      <div className="wrap -mt-5 space-y-5">
         {/* Who we serve */}
-        <section className="rounded-xl border border-line bg-card p-5 shadow-xs sm:p-6">
+        <section className="rounded-xl border border-line bg-card p-4 shadow-xs sm:p-5">
           <h2 className="font-display text-lg font-extrabold text-ink">Who We Serve</h2>
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
             {WHO_WE_SERVE.map((w) => (
@@ -170,7 +170,7 @@ export default function BusinessSales() {
 
         {/* What we supply + Why quote */}
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-xl border border-line bg-card p-5 shadow-xs sm:p-6">
+          <section className="rounded-xl border border-line bg-card p-4 shadow-xs sm:p-5">
             <h2 className="font-display text-lg font-extrabold text-ink">What We Supply</h2>
             <ul className="mt-4 grid grid-cols-2 gap-2">
               {WHAT_WE_SUPPLY.map((s) => (
@@ -182,7 +182,7 @@ export default function BusinessSales() {
             <p className="mt-3 text-[11px] text-muted">Only products OREMITECH can genuinely source or supply are listed.</p>
           </section>
 
-          <section className="rounded-xl border border-line bg-card p-5 shadow-xs sm:p-6">
+          <section className="rounded-xl border border-line bg-card p-4 shadow-xs sm:p-5">
             <h2 className="font-display text-lg font-extrabold text-ink">Why Request a Quote?</h2>
             <ul className="mt-4 space-y-2 text-xs font-semibold text-ink">
               <li className="flex gap-2"><FileText className="h-4 w-4 shrink-0 text-primary" /> Submit your exact requirements for a tailored quotation.</li>
@@ -193,7 +193,7 @@ export default function BusinessSales() {
         </div>
 
         {/* Quotation form */}
-        <section id="quote" className="scroll-mt-20 rounded-xl border border-line bg-card p-5 shadow-xs sm:p-8">
+        <section id="quote" className="scroll-mt-20 rounded-xl border border-line bg-card p-4 shadow-xs sm:p-6">
           {state === 'done' ? (
             <div className="mx-auto max-w-xl py-6 text-center">
               <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-success/15 text-success"><CheckCircle2 className="h-7 w-7" /></span>
@@ -212,6 +212,7 @@ export default function BusinessSales() {
               </div>
             </div>
           ) : (
+            <div className="grid gap-6 lg:grid-cols-[1.5fr_0.5fr] lg:items-start">
             <form onSubmit={submit}>
               <h2 className="font-display text-lg font-extrabold text-ink">Request a Bulk Quotation</h2>
               <p className="mt-1 text-xs text-muted">Fields marked * are required. You can add several products.</p>
@@ -304,6 +305,29 @@ export default function BusinessSales() {
                 {state === 'sending' ? 'Submitting…' : 'Submit Quotation Request'}
               </button>
             </form>
+            <aside className="hidden space-y-4 lg:block">
+              <div className="rounded-xl border border-line bg-page p-4">
+                <h3 className="font-display text-sm font-extrabold text-ink">What happens next</h3>
+                <ol className="mt-3 space-y-2 text-[11px] font-semibold text-muted">
+                  <li className="flex gap-2"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary text-[10px] font-extrabold text-white">1</span> We review your requirements and quantities.</li>
+                  <li className="flex gap-2"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary text-[10px] font-extrabold text-white">2</span> Our team confirms pricing and availability.</li>
+                  <li className="flex gap-2"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary text-[10px] font-extrabold text-white">3</span> You receive a formal quotation with terms.</li>
+                </ol>
+              </div>
+              <div className="rounded-xl border border-line bg-page p-4">
+                <h3 className="font-display text-sm font-extrabold text-ink">Need help?</h3>
+                <p className="mt-1 text-[11px] text-muted">Talk to our team before submitting.</p>
+                <Link to="/contact" className="mt-2 inline-flex items-center gap-1 text-[11px] font-extrabold text-primary">
+                  Contact OREMITECH <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+              <div className="rounded-xl border border-success/30 bg-success/10 p-4">
+                <p className="flex items-center gap-1.5 text-[11px] font-bold text-success">
+                  <ShieldCheck className="h-3.5 w-3.5" /> Enquiry only — no payment taken.
+                </p>
+              </div>
+            </aside>
+            </div>
           )}
         </section>
       </div>
