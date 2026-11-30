@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import type { CatalogueProduct } from '@/lib/domain'
-import { availabilityLabel, conditionLabel, formatKES, specSummary } from '@/lib/commerce'
+import { conditionLabel, formatKES, specSummary } from '@/lib/commerce'
 import { useCartStore } from '@/store/cartStore'
 import { useWishlistStore } from '@/store/wishlistStore'
 import { useCompareStore } from '@/store/compareStore'
@@ -149,18 +149,6 @@ export default function ProductCard({ product, priority = false }: { product: Ca
           {product.comparison_price && product.comparison_price > product.selling_price && (
             <span className="text-xs font-semibold text-slate-400 line-through">
               {formatKES(product.comparison_price)}
-            </span>
-          )}
-        </div>
-
-        {/* Functional In-Stock Indicator */}
-        <div className="flex items-center gap-1 text-[11px] font-bold">
-          {product.availability === 'unavailable' ? (
-            <span className="text-error">Out of Stock</span>
-          ) : (
-            <span className="flex items-center gap-1 text-success">
-              <span className="h-1.5 w-1.5 rounded-full bg-success"></span>
-              {availabilityLabel(product.availability)}
             </span>
           )}
         </div>
