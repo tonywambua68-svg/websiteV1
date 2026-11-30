@@ -9,6 +9,7 @@ export default function Contact() {
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [reference, setReference] = useState<string | null>(null)
   const [form, setForm] = useState({ name: '', email: '', phone: '', subject: 'General Inquiry', message: '' })
   const supportPhone = settings.whatsapp_e164
   const supportEmail = settings.store_email
@@ -24,17 +25,22 @@ export default function Contact() {
       setSending(false)
       return
     }
+    const ref = `CI-${Date.now().toString(36).toUpperCase()}`
     const { error: submitError } = await supabase.from('customer_inquiries').insert({
       name: form.name.trim(),
       email: form.email.trim(),
       phone: form.phone.trim() || null,
+      category: form.subject,
+      reference: ref,
       message: `${form.subject}: ${form.message.trim()}`,
+      status: 'open',
     })
     setSending(false)
     if (submitError) {
       setError('We could not save your message. Please try again later.')
       return
     }
+    setReference(ref)
     setSent(true)
   }
 
@@ -132,7 +138,9 @@ export default function Contact() {
                   {sent ? 'Message Sent!' : sending ? 'Sending…' : 'Send Message'}
                 </button>
                 {sent && (
-                  <p className="text-sm text-success mt-2">Thank you. Your message has been sent to our team.</p>
+                  <p className="text-sm text-success mt-2">
+                    Thank you. Your message has been saved for our team.{reference && <> Your reference is <span className="font-mono font-bold">{reference}</span>.</>}
+                  </p>
                 )}
                 {error && <p role="alert" className="text-sm text-error mt-2">{error}</p>}
               </form>

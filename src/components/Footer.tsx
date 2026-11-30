@@ -19,9 +19,15 @@ export default function Footer() {
       setNote('Newsletter signup needs the shop database.')
       return
     }
-    const { error } = await supabase.from('newsletter_subscriptions').insert({ email: email.trim().toLowerCase() })
-    setNote(error ? error.message : 'Thank you for subscribing!')
-    if (!error) setEmail('')
+    const { error } = await supabase
+      .from('newsletter_subscriptions')
+      .insert({ email: email.trim().toLowerCase(), status: 'active', consent: true })
+    if (error) {
+      setNote(error.code === '23505' ? 'You are already subscribed.' : error.message)
+    } else {
+      setNote('Thank you for subscribing!')
+      setEmail('')
+    }
   }
 
   return (
@@ -204,6 +210,9 @@ export default function Footer() {
           </form>
         </div>
         {note && <p className="wrap pb-3 text-[11px] text-cyan">{note}</p>}
+        <p className="wrap pb-4 text-[11px] text-slate-500">
+          <Link to="/newsletter-unsubscribe" className="hover:text-white transition-colors">Unsubscribe</Link>
+        </p>
       </div>
 
       {/* Copyright */}

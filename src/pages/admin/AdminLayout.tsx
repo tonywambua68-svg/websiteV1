@@ -29,6 +29,8 @@ import {
   ChevronDown,
   RotateCcw,
   Sliders,
+  MessageSquare,
+  Mail,
 } from 'lucide-react'
 
 interface AdminLayoutProps {
@@ -81,12 +83,14 @@ const NAV_GROUPS: NavGroup[] = [
       { label: 'Homepage Sections', to: '/admin/homepage-sections', icon: LayoutTemplate },
   { label: 'Banners', to: '/admin/banners', icon: LayoutTemplate },
       { label: 'Marketing & Promotions', to: '/admin/marketing', icon: Megaphone, badge: 'Offers' },
+      { label: 'Newsletter', to: '/admin/newsletter', icon: Mail },
     ],
   },
   {
     group: 'Customer Experience',
     items: [
       { label: 'Review Moderation', to: '/admin/reviews', icon: Star },
+      { label: 'Customer Support', to: '/admin/support', icon: MessageSquare },
       { label: 'Returns & Refunds', to: '/admin/returns', icon: RotateCcw },
       { label: 'Help Centre & FAQs', to: '/admin/help', icon: BookOpen },
       { label: 'Knowledge Centre', to: '/admin/blog', icon: BookOpen, badge: 'Blog' },

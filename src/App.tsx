@@ -28,6 +28,7 @@ import HelpCentre from '@/pages/HelpCentre'
 import HelpArticle from '@/pages/HelpArticle'
 import Returns from '@/pages/Returns'
 import BusinessSales from '@/pages/BusinessSales'
+import NewsletterUnsubscribe from '@/pages/NewsletterUnsubscribe'
 
 // Admin is code-split so the storefront never downloads TipTap/XLSX/admin code.
 const AdminDashboard = lazy(() => import('@/pages/admin/Dashboard'))
@@ -60,6 +61,8 @@ const AdminHelp = lazy(() => import('@/pages/admin/HelpContent'))
 const AdminBanners = lazy(() => import('@/pages/admin/Banners'))
 const AdminBusinessEnquiries = lazy(() => import('@/pages/admin/BusinessEnquiries'))
 const AdminPaymentSettings = lazy(() => import('@/pages/admin/PaymentSettings'))
+const AdminNewsletter = lazy(() => import('@/pages/admin/Newsletter'))
+const AdminSupport = lazy(() => import('@/pages/admin/Support'))
 
 const AdminFallback = (
   <div className="grid min-h-[50vh] place-items-center text-sm text-muted">Loading…</div>
@@ -99,6 +102,7 @@ function App() {
           <Route path="report-product" element={<SupportFormPage kind="report" />} />
           <Route path="bulk-orders" element={<SupportFormPage kind="bulk" />} />
           <Route path="business-sales" element={<BusinessSales />} />
+          <Route path="newsletter-unsubscribe" element={<NewsletterUnsubscribe />} />
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Login />} />
           <Route path="blog" element={<BlogListing />} />
@@ -144,6 +148,8 @@ function App() {
         <Route path="admin/banners" element={<AdminBanners />} />
         <Route path="admin/business-enquiries" element={<AdminBusinessEnquiries />} />
         <Route path="admin/payment-settings" element={<AdminPaymentSettings />} />
+        <Route path="admin/newsletter" element={<AdminNewsletter />} />
+        <Route path="admin/support" element={<AdminSupport />} />
 
         {/* Employee routes — protected by Guard inside EmployeeLayout */}
         <Route path="employee" element={<EmployeeLayout />} />
