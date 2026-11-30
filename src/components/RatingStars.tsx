@@ -18,7 +18,7 @@ export default function RatingStars({
   return (
     <div className="flex items-center gap-1" aria-label={safe > 0 ? `Rated ${safe.toFixed(1)} out of 5` : 'No reviews yet'}>
       <span className="relative inline-flex">
-        <span className="flex text-slate-300">
+        <span className="flex text-slate-400">
           {[0, 1, 2, 3, 4].map((i) => (
             <Star key={i} className={`${starClass} fill-current`} />
           ))}
