@@ -359,7 +359,7 @@ export default function AdminProductForm() {
 
       setForm((prev) => ({
         ...prev,
-        images: [...prev.images.filter((img) => img.url), ...uploaded],
+        images: [...uploaded, ...prev.images.filter((img) => img.url && img.url.startsWith('http'))],
         imageUploading: false,
       }))
       e.target.value = ''
@@ -445,6 +445,7 @@ export default function AdminProductForm() {
               url: img.url,
               alt: img.alt.trim() || form.name,
               sort_order: idx,
+              is_primary: idx === 0,
             }))
           if (imageRows.length > 0) {
             const { error: imageInsertError } = await supabase.from('product_images').insert(imageRows)
@@ -520,6 +521,7 @@ export default function AdminProductForm() {
                 url: img.url,
                 alt: img.alt.trim() || form.name,
                 sort_order: idx,
+                is_primary: idx === 0,
               }))
             if (imageRows.length > 0) {
               const { error: imageError } = await supabase.from('product_images').insert(imageRows)
