@@ -135,16 +135,16 @@ export default function CollectionSection({
 
         {asCarousel ? (
           <div ref={trackRef} className="product-row-track mt-4">
-            {products.map((p) => (
+            {products.map((p, i) => (
               <div key={p.id} className="product-row-card">
-                <ProductCard product={p} />
+                <ProductCard product={p} priority={i < 6} />
               </div>
             ))}
           </div>
         ) : (
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {products.map((p) => (
-              <ProductCard key={p.id} product={p} />
+            {products.map((p, i) => (
+              <ProductCard key={p.id} product={p} priority={i < 6} />
             ))}
           </div>
         )}

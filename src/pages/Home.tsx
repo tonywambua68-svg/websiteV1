@@ -54,7 +54,7 @@ const USE_CARDS = [
 ]
 
 export default function Home() {
-  const { products, fetchProducts } = useProductStore()
+  const { products, fetchProducts, loading } = useProductStore()
   const [flashSales, setFlashSales] = useState<any[]>([])
   const [homeSections, setHomeSections] = useState<any[]>([])
   const [bestSellerIds, setBestSellerIds] = useState<string[]>([])
@@ -130,6 +130,9 @@ export default function Home() {
 
       {/* 2. SHOP BY CATEGORY (circular shortcuts) */}
       <ShopByCategory />
+
+      {/* Loading skeleton (no stale/fallback products flash) */}
+      {loading && products.length === 0 && <HomeSkeleton />}
 
       {/* 3. TODAY'S TECH DEALS — deep navy promo collection */}
       {deals.length >= 3 && (
@@ -486,6 +489,29 @@ export default function Home() {
           </div>
         </div>
       </section>
+    </div>
+  )
+}
+
+function HomeSkeleton() {
+  return (
+    <div className="wrap mt-8">
+      <div className="rounded-xl border border-line bg-white p-3 shadow-xs sm:p-4">
+        <div className="h-6 w-40 rounded bg-slate-200" />
+        <p className="mt-2 text-xs text-muted">Loading products…</p>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="overflow-hidden rounded-xl border border-line bg-white">
+              <div className="aspect-square w-full bg-slate-100" />
+              <div className="space-y-2 p-3">
+                <div className="h-3 w-3/4 rounded bg-slate-200" />
+                <div className="h-3 w-1/2 rounded bg-slate-200" />
+                <div className="h-4 w-1/3 rounded bg-slate-200" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   )
 }

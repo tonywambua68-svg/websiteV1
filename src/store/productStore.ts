@@ -120,11 +120,11 @@ function filterFallback(list: CatalogueProduct[], filters: ShopQuery = {}): Cata
 }
 
 export const useProductStore = create<ProductState>((set, get) => ({
-  products: FALLBACK_CATALOGUE,
-  allProducts: FALLBACK_CATALOGUE,
-  loading: false,
+  products: [],
+  allProducts: [],
+  loading: true,
   error: null,
-  total: FALLBACK_CATALOGUE.length,
+  total: 0,
   page: 1,
 
   fetchProducts: async (filters: ShopQuery = {}) => {

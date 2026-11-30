@@ -10,7 +10,7 @@ import { useState } from 'react'
 
 const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
 
-export default function ProductCard({ product }: { product: CatalogueProduct }) {
+export default function ProductCard({ product, priority = false }: { product: CatalogueProduct; priority?: boolean }) {
   const addItem = useCartStore((state) => state.addItem)
   const inWishlist = useWishlistStore((state) => state.ids.includes(product.id))
   const toggleWishlist = useWishlistStore((state) => state.toggle)
@@ -50,7 +50,9 @@ export default function ProductCard({ product }: { product: CatalogueProduct }) 
           <img
             src={product.image_url || PLACEHOLDER}
             alt={product.images[0]?.alt || product.name}
-            loading="lazy"
+            loading={priority ? 'eager' : 'lazy'}
+            fetchPriority={priority ? 'high' : 'auto'}
+            decoding="async"
             className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
             onError={(event) => {
               event.currentTarget.src = PLACEHOLDER

@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
 import Layout from '@/components/Layout'
 import Home from '@/pages/Home'
 import Shop from '@/pages/Shop'
@@ -21,42 +22,48 @@ import NotFound from '@/pages/NotFound'
 import Wishlist from '@/pages/Wishlist'
 import Compare from '@/pages/Compare'
 import Maintenance from '@/pages/Maintenance'
-import AdminDashboard from '@/pages/admin/Dashboard'
-import AdminProducts from '@/pages/admin/Products'
-import AdminProductForm from '@/pages/admin/ProductForm'
-import AdminCategories from '@/pages/admin/Categories'
-import AdminBlog from '@/pages/admin/BlogAdmin'
-import AdminBlogPreview from '@/pages/admin/BlogPreview'
-import AdminBrands from '@/pages/admin/Brands'
-import AdminInventory from '@/pages/admin/Inventory'
-import AdminOrders from '@/pages/admin/Orders'
-import AdminResearch from '@/pages/admin/Research'
-import AdminSuppliers from '@/pages/admin/Suppliers'
-import AdminEmployees from '@/pages/admin/Employees'
-import AdminFinance from '@/pages/admin/Finance'
-import AdminSettings from '@/pages/admin/Settings'
-import AdminDeliveryZones from '@/pages/admin/DeliveryZones'
-import AdminProductImport from '@/pages/admin/ProductImport'
-import AdminProductReview from '@/pages/admin/ProductReview'
-import AdminProductPublishing from '@/pages/admin/ProductPublishing'
-import AdminPricingRules from '@/pages/admin/PricingRules'
-import AdminMarketing from '@/pages/admin/Marketing'
-import AdminSalesInsights from '@/pages/admin/SalesInsights'
-import AdminReviews from '@/pages/admin/Reviews'
-import AdminHomepageSections from '@/pages/admin/HomepageSections'
 import LaptopFinder from '@/pages/LaptopFinder'
 import { InfoPage, SupportFormPage } from '@/pages/InfoPages'
-import AdminProductReports from '@/pages/admin/ProductReports'
-import AdminReturns from '@/pages/admin/Returns'
-import AdminSpecTemplates from '@/pages/admin/SpecTemplates'
-import AdminHelp from '@/pages/admin/HelpContent'
-import AdminBanners from '@/pages/admin/Banners'
 import HelpCentre from '@/pages/HelpCentre'
 import HelpArticle from '@/pages/HelpArticle'
 import Returns from '@/pages/Returns'
 import BusinessSales from '@/pages/BusinessSales'
-import AdminBusinessEnquiries from '@/pages/admin/BusinessEnquiries'
-import AdminPaymentSettings from '@/pages/admin/PaymentSettings'
+
+// Admin is code-split so the storefront never downloads TipTap/XLSX/admin code.
+const AdminDashboard = lazy(() => import('@/pages/admin/Dashboard'))
+const AdminProducts = lazy(() => import('@/pages/admin/Products'))
+const AdminProductForm = lazy(() => import('@/pages/admin/ProductForm'))
+const AdminCategories = lazy(() => import('@/pages/admin/Categories'))
+const AdminBlog = lazy(() => import('@/pages/admin/BlogAdmin'))
+const AdminBlogPreview = lazy(() => import('@/pages/admin/BlogPreview'))
+const AdminBrands = lazy(() => import('@/pages/admin/Brands'))
+const AdminInventory = lazy(() => import('@/pages/admin/Inventory'))
+const AdminOrders = lazy(() => import('@/pages/admin/Orders'))
+const AdminResearch = lazy(() => import('@/pages/admin/Research'))
+const AdminSuppliers = lazy(() => import('@/pages/admin/Suppliers'))
+const AdminEmployees = lazy(() => import('@/pages/admin/Employees'))
+const AdminFinance = lazy(() => import('@/pages/admin/Finance'))
+const AdminSettings = lazy(() => import('@/pages/admin/Settings'))
+const AdminDeliveryZones = lazy(() => import('@/pages/admin/DeliveryZones'))
+const AdminProductImport = lazy(() => import('@/pages/admin/ProductImport'))
+const AdminProductReview = lazy(() => import('@/pages/admin/ProductReview'))
+const AdminProductPublishing = lazy(() => import('@/pages/admin/ProductPublishing'))
+const AdminPricingRules = lazy(() => import('@/pages/admin/PricingRules'))
+const AdminMarketing = lazy(() => import('@/pages/admin/Marketing'))
+const AdminSalesInsights = lazy(() => import('@/pages/admin/SalesInsights'))
+const AdminReviews = lazy(() => import('@/pages/admin/Reviews'))
+const AdminHomepageSections = lazy(() => import('@/pages/admin/HomepageSections'))
+const AdminProductReports = lazy(() => import('@/pages/admin/ProductReports'))
+const AdminReturns = lazy(() => import('@/pages/admin/Returns'))
+const AdminSpecTemplates = lazy(() => import('@/pages/admin/SpecTemplates'))
+const AdminHelp = lazy(() => import('@/pages/admin/HelpContent'))
+const AdminBanners = lazy(() => import('@/pages/admin/Banners'))
+const AdminBusinessEnquiries = lazy(() => import('@/pages/admin/BusinessEnquiries'))
+const AdminPaymentSettings = lazy(() => import('@/pages/admin/PaymentSettings'))
+
+const AdminFallback = (
+  <div className="grid min-h-[50vh] place-items-center text-sm text-muted">Loading…</div>
+)
 
 import EmployeeLayout from '@/pages/employee/EmployeeLayout'
 
@@ -69,6 +76,7 @@ function App() {
 
   return (
     <Router>
+      <Suspense fallback={AdminFallback}>
       <Routes>
         <Route path="/" element={<Layout />}>
           <Route index element={<Home />} />
@@ -146,6 +154,7 @@ function App() {
           <Route path="contact" element={<Contact />} />
           <Route path="*" element={<NotFound />} />
       </Routes>
+      </Suspense>
     </Router>
   )
 }
