@@ -49,7 +49,7 @@ export default function CollectionSection({
 }: CollectionSectionProps) {
   const trackRef = useRef<HTMLDivElement>(null)
   const dark = isDark(background)
-  const heading = headingColor ?? (dark ? '#FFFFFF' : '#101828')
+  const heading = headingColor ?? (isDark(accentColor) ? '#FFFFFF' : '#101828')
   const text = textColor ?? (dark ? '#E2E8F0' : '#64748B')
   const asCarousel = layout === 'carousel' && products.length > 0
   const showArrows = asCarousel && products.length > 2
@@ -69,24 +69,22 @@ export default function CollectionSection({
       >
         <div className="p-3 sm:p-4">
           <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span
-              className="h-7 w-1.5 shrink-0 rounded-full"
-              style={{ background: accentColor }}
-              aria-hidden="true"
-            />
             <div className="min-w-0">
-              <h2 className="truncate font-display text-lg font-extrabold sm:text-xl" style={{ color: heading }}>
-                {title}
-              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2
+                  className="inline-flex max-w-full items-center truncate rounded-lg px-3 py-1.5 font-display text-base font-extrabold shadow-xs sm:text-lg"
+                  style={{ background: accentColor, color: heading }}
+                >
+                  {title}
+                </h2>
+                {headerExtra}
+              </div>
               {subtitle && (
-                <p className="truncate text-[11px] sm:text-xs" style={{ color: text }}>
+                <p className="mt-1.5 truncate text-[11px] sm:text-xs" style={{ color: text }}>
                   {subtitle}
                 </p>
               )}
             </div>
-            {headerExtra}
-          </div>
 
           <div className="flex shrink-0 items-center gap-2">
             {countdownEndsAt && <CountdownPill endsAt={countdownEndsAt} dark={dark} />}

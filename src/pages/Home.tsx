@@ -307,10 +307,9 @@ export default function Home() {
         <div className="overflow-hidden rounded-xl border border-line bg-white shadow-xs">
           <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-3 sm:px-4">
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="h-6 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
               <div className="min-w-0">
-                <h2 className="truncate font-display text-base font-extrabold text-ink sm:text-lg">Popular Categories</h2>
-                <p className="truncate text-[11px] text-muted sm:text-xs">Browse computers, parts, and electronics by category.</p>
+                <h2 className="inline-flex rounded-lg bg-primary px-3 py-1.5 font-display text-base font-extrabold text-white shadow-xs sm:text-lg">Popular Categories</h2>
+                <p className="mt-1.5 truncate text-[11px] text-muted sm:text-xs">Browse computers, parts, and electronics by category.</p>
               </div>
             </div>
             <Link to="/shop" className="link-pill">All categories →</Link>
@@ -348,10 +347,9 @@ export default function Home() {
         <div className="rounded-xl border border-ink/10 bg-tint p-3 shadow-xs sm:p-4">
           <div className="flex items-center justify-between gap-3 pb-3">
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="h-6 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
               <div className="min-w-0">
-                <h2 className="truncate font-display text-base font-extrabold text-ink sm:text-lg">Shop by Brand</h2>
-                <p className="truncate text-[11px] text-muted sm:text-xs">Leading enterprise and consumer electronics manufacturers.</p>
+                <h2 className="inline-flex rounded-lg bg-primary px-3 py-1.5 font-display text-base font-extrabold text-white shadow-xs sm:text-lg">Shop by Brand</h2>
+                <p className="mt-1.5 truncate text-[11px] text-muted sm:text-xs">Leading enterprise and consumer electronics manufacturers.</p>
               </div>
             </div>
             <Link to="/shop" className="link-pill">All brands →</Link>
@@ -379,10 +377,9 @@ export default function Home() {
         <div className="rounded-xl border border-line bg-white p-3 shadow-xs sm:p-4">
           <div className="flex items-center justify-between gap-3 pb-3">
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="h-6 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
               <div className="min-w-0">
-                <h2 className="truncate font-display text-base font-extrabold text-ink sm:text-lg">Browse by Use</h2>
-                <p className="truncate text-[11px] text-muted sm:text-xs">Find the right device for how you work and study.</p>
+                <h2 className="inline-flex rounded-lg bg-primary px-3 py-1.5 font-display text-base font-extrabold text-white shadow-xs sm:text-lg">Browse by Use</h2>
+                <p className="mt-1.5 truncate text-[11px] text-muted sm:text-xs">Find the right device for how you work and study.</p>
               </div>
             </div>
             <Link to="/shop" className="link-pill">Shop all →</Link>
