@@ -531,7 +531,7 @@ export default function AdminProductForm() {
             }
           }
 
-          setMessage('Product saved as a draft. Record its physical inspection before an owner can approve and publish it.')
+          setMessage('Product saved as a draft. An owner can approve and publish it.')
           setForm((previous) => ({ ...previous, ...seo }))
       }
     } catch (err: any) {
@@ -544,10 +544,6 @@ export default function AdminProductForm() {
     const targetId = isEdit ? id : newProdId
     if (!targetId) {
       setError('No product ID available to publish.')
-      return
-    }
-    if (!productVerification) {
-      setError('Record the physical inspection for this product before approval or publication.')
       return
     }
     setError(null)
@@ -663,77 +659,7 @@ export default function AdminProductForm() {
           </div>
         )}
 
-        {/* Storefront visibility banner — makes draft vs published unmistakable */}
-        {(() => {
-          const status = form.publication_status
-          const live = status === 'published'
-          return (
-            <div className={`rounded-lg border p-3 text-xs font-bold ${live ? 'border-success/40 bg-success/10 text-success' : 'border-amber/50 bg-amber/10 text-amberdeep'}`}>
-              {live ? (
-                <span className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4" /> Live on the storefront — customers can see this product.</span>
-              ) : (
-                <div className="space-y-1">
-                  <p className="flex items-center gap-2 text-sm font-extrabold">
-                    <PackageCheck className="h-4 w-4" />
-                    NOT visible on the storefront — status: {status || 'draft'}
-                  </p>
-                  <p className="font-semibold text-ink/80">To make it live: (1) Save this product, (2) Record the physical inspection below, (3) Click Publish (owner only).</p>
-                </div>
-              )}
-            </div>
-          )
-        })()}
-
-        {/* Keep the publishing requirement visible without scrolling to the hardware section. */}
-        <div id="physical-product-verification" className={`scroll-mt-6 rounded-xl border p-6 shadow-xs ${productVerification ? 'border-teal/30 bg-mint/20' : 'border-amber/40 bg-amber/5'}`}>
-          <h2 className="flex items-center gap-2 font-display text-sm font-bold uppercase tracking-wider text-ink">
-            <PackageCheck className={`h-5 w-5 ${productVerification ? 'text-teal' : 'text-amberdeep'}`} />
-            Required before publishing: Physical Product Verification
-          </h2>
-          {productVerification ? (
-            <div className="mt-3 rounded-lg border border-teal/30 bg-mint/30 p-4 text-sm">
-              <p className="font-bold text-tealdeep">Physical inspection recorded</p>
-              <p className="mt-1 text-xs text-muted">
-                Condition: {productVerification.condition || 'Not recorded'} · Verified price: {productVerification.verified_price == null ? 'Not recorded' : `KSh ${Number(productVerification.verified_price).toLocaleString()}`}
-                {productVerification.verified_at ? ` · ${new Date(productVerification.verified_at).toLocaleDateString()}` : ''}
-              </p>
-              {productVerification.notes && <p className="mt-2 whitespace-pre-wrap text-xs text-muted">{productVerification.notes}</p>}
-            </div>
-          ) : (isEdit || newProdId) ? (
-            <div className="mt-4 space-y-4">
-              <p className="text-xs text-muted">Inspect the actual device in person. Enter the verified price, condition, and checks performed, then confirm the inspection.</p>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-bold text-muted">Actual verified price (KSh) *</label>
-                  <input type="number" min="1" step="1" required value={verifiedPrice} onChange={(event) => setVerifiedPrice(event.target.value)} className="input mt-1.5 w-full text-xs" placeholder={`Listed price: ${form.selling_price || '—'}`} />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-muted">Inspected condition *</label>
-                  <select required value={verifiedCondition} onChange={(event) => setVerifiedCondition(event.target.value)} className="input mt-1.5 w-full text-xs">
-<option value="new">New</option>
-                    <option value="refurbished">Refurbished</option>
-                  </select>
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-muted">Inspection notes *</label>
-                  <textarea required minLength={10} maxLength={1500} rows={3} value={verificationNotes} onChange={(event) => setVerificationNotes(event.target.value)} className="input mt-1.5 w-full text-xs" placeholder="Record checks performed: model label, screen, keyboard, ports, battery, charger, and power-on test." />
-                </div>
-              </div>
-              <label className="flex items-start gap-2 text-xs font-semibold text-ink">
-                <input type="checkbox" required checked={inspectionConfirmed} onChange={(event) => setInspectionConfirmed(event.target.checked)} className="mt-0.5" />
-                I inspected this physical product and the recorded condition, price, and notes are accurate.
-              </label>
-              <button type="button" onClick={() => void handleRecordPhysicalVerification()} disabled={savingVerification} className="btn btn-emerald !h-10 text-xs font-bold disabled:opacity-50">
-                {savingVerification ? 'Saving inspection…' : 'Record Physical Inspection'}
-              </button>
-            </div>
-          ) : (
-            <div className="mt-3">
-              <p className="text-xs text-muted">Save this product as a draft first. This panel will then let you record the physical inspection before publishing.</p>
-              <button type="submit" disabled={loading} className="btn btn-outline mt-3 !h-9 text-xs font-bold">Save Draft</button>
-            </div>
-          )}
-        </div>
+        {/* Storefront visibility banner removed per request. */}
 
         <div className="rounded-xl border border-teal/30 bg-mint/30 p-4 shadow-xs sm:flex sm:items-center sm:justify-between sm:gap-4">
           <div>
