@@ -110,6 +110,7 @@ const NAV_GROUPS: NavGroup[] = [
     group: 'Settings',
     items: [
       { label: 'Business Settings', to: '/admin/settings', icon: Settings, ownerOnly: true },
+      { label: 'Payment Settings', to: '/admin/payment-settings', icon: Settings },
     ],
   },
 ]

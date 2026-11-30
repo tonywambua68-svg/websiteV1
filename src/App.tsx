@@ -56,6 +56,7 @@ import HelpArticle from '@/pages/HelpArticle'
 import Returns from '@/pages/Returns'
 import BusinessSales from '@/pages/BusinessSales'
 import AdminBusinessEnquiries from '@/pages/admin/BusinessEnquiries'
+import AdminPaymentSettings from '@/pages/admin/PaymentSettings'
 
 import EmployeeLayout from '@/pages/employee/EmployeeLayout'
 
@@ -134,6 +135,7 @@ function App() {
       <Route path="admin/help" element={<AdminHelp />} />
         <Route path="admin/banners" element={<AdminBanners />} />
         <Route path="admin/business-enquiries" element={<AdminBusinessEnquiries />} />
+        <Route path="admin/payment-settings" element={<AdminPaymentSettings />} />
 
         {/* Employee routes — protected by Guard inside EmployeeLayout */}
         <Route path="employee" element={<EmployeeLayout />} />

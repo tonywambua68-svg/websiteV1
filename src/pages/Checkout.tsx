@@ -25,7 +25,21 @@ export default function Checkout() {
   const { user, isAuthenticated, checkAuth } = useAuthStore()
   const supportPhone = useSettingsStore((state) => state.settings.whatsapp_e164)
   const { subtotal } = totals()
-  const paybillNumber = import.meta.env.VITE_MPESA_PAYBILL_NUMBER?.trim()
+  const envPaybill = import.meta.env.VITE_MPESA_PAYBILL_NUMBER?.trim()
+  const [paybill, setPaybill] = useState<{ enabled: boolean; number: string | null; business_name: string | null; instructions: string | null }>({ enabled: false, number: null, business_name: null, instructions: null })
+  const [stkEnabled, setStkEnabled] = useState(true)
+  useEffect(() => {
+    const supabase = getSupabase()
+    if (!supabase) return
+    supabase.from('payment_settings').select('*').eq('id', 1).maybeSingle().then(({ data }) => {
+      if (data) {
+        setPaybill({ enabled: !!data.paybill_enabled, number: data.paybill_number, business_name: data.paybill_business_name, instructions: data.paybill_instructions })
+        setStkEnabled(data.stk_enabled !== false)
+      }
+    })
+  }, [])
+  const paybillNumber = paybill.number || envPaybill
+  const paybillEnabled = paybill.enabled || !!envPaybill
 
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -308,7 +322,7 @@ export default function Checkout() {
       setErrorMessage('Cash on delivery is not available for this location or order amount.')
       return
     }
-    if (selectedPaymentMode === 'mpesa' && !paybillNumber) {
+    if (selectedPaymentMode === 'mpesa' && !paybillEnabled) {
       setErrorMessage('M-PESA PayBill is not configured. Choose another available payment method or contact the store.')
       return
     }
@@ -440,7 +454,7 @@ export default function Checkout() {
           orderId,
           phone: normalizedPhone,
           email: formData.email.trim(),
-          startMpesa: selectedPaymentMode === 'mpesa',
+          startMpesa: selectedPaymentMode === 'mpesa' && stkEnabled,
         }
         void clearCart().catch((clearError) => console.error('Cart cleanup after confirmed order failed:', clearError))
         navigate(`/order-confirmation/${encodeURIComponent(orderNumber)}`, { replace: true, state: orderState })
@@ -749,7 +763,7 @@ export default function Checkout() {
           <div className="rounded-xl border border-line bg-card p-6 shadow-sm">
             <h2 className="font-display text-lg font-bold text-ink">3. Payment Channel</h2>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              {paybillNumber ? <label
+              {paybillEnabled ? <label
                 className={`flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition ${
                   selectedPaymentMode === 'mpesa' ? 'border-primary bg-blue-50/60' : 'border-line bg-white'
                 }`}
@@ -819,11 +833,18 @@ export default function Checkout() {
                     <span className="text-muted">Account Number:</span>
                     <span className="font-bold text-ink bg-white border border-slate-200 px-2 py-0.5 rounded">{confirmedOrderNumber || formData.phone}</span>
                   </div>
+                  {paybill.business_name && (
+                    <div className="flex justify-between">
+                      <span className="text-muted">Business Name:</span>
+                      <span className="font-bold text-ink bg-white border border-slate-200 px-2 py-0.5 rounded">{paybill.business_name}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between">
                     <span className="text-muted">Amount (KSh):</span>
                     <span className="font-bold text-ink">{formatKES(totalAmount)}</span>
                   </div>
                 </div>
+                {paybill.instructions && <p className="mt-2 whitespace-pre-wrap text-muted">{paybill.instructions}</p>}
                 <p className="mt-2 text-muted">
                   STK Push is sent after order creation. If it cannot be started, the confirmation screen will provide these PayBill details and a transaction-code form.
                 </p>
