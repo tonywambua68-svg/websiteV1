@@ -62,6 +62,7 @@ const AdminBanners = lazy(() => import('@/pages/admin/Banners'))
 const AdminBusinessEnquiries = lazy(() => import('@/pages/admin/BusinessEnquiries'))
 const AdminPaymentSettings = lazy(() => import('@/pages/admin/PaymentSettings'))
 const AdminNewsletter = lazy(() => import('@/pages/admin/Newsletter'))
+const AdminEmailLog = lazy(() => import('@/pages/admin/EmailLog'))
 const AdminSupport = lazy(() => import('@/pages/admin/Support'))
 
 const AdminFallback = (
@@ -149,6 +150,7 @@ function App() {
         <Route path="admin/business-enquiries" element={<AdminBusinessEnquiries />} />
         <Route path="admin/payment-settings" element={<AdminPaymentSettings />} />
         <Route path="admin/newsletter" element={<AdminNewsletter />} />
+        <Route path="admin/email-log" element={<AdminEmailLog />} />
         <Route path="admin/support" element={<AdminSupport />} />
 
         {/* Employee routes — protected by Guard inside EmployeeLayout */}

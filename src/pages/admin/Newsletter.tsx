@@ -28,6 +28,8 @@ export default function AdminNewsletter() {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<'all' | 'active' | 'unsubscribed'>('all')
   const [form, setForm] = useState({ subject: '', body: '', status: 'draft' })
+  const [busy, setBusy] = useState(false)
+  const [testEmail, setTestEmail] = useState('')
 
   const load = async () => {
     setLoading(true)
@@ -96,6 +98,22 @@ export default function AdminNewsletter() {
     else { setMessage('Campaign saved (no email is sent automatically).'); setForm({ subject: '', body: '', status: 'draft' }); load() }
   }
 
+  const sendCampaign = async (c: Campaign, test: boolean) => {
+    if (test && !testEmail.trim()) { setMessage('Enter a test email address first.'); return }
+    setBusy(true); setMessage(null)
+    const supabase = getSupabase()
+    if (!supabase) return
+    const { data, error } = await supabase.functions.invoke('send-newsletter-campaign', {
+      body: { campaign_id: c.id, ...(test ? { test_email: testEmail.trim() } : {}) },
+    })
+    if (error) setMessage(`Send failed: ${error.message}`)
+    else if (data?.error) setMessage(`Send failed: ${data.error}`)
+    else if (test) setMessage(`Test email sent to ${testEmail.trim()}.`)
+    else setMessage(`Campaign sent: ${data?.sent ?? 0} delivered, ${data?.skipped ?? 0} skipped, ${data?.failed ?? 0} failed.`)
+    setBusy(false)
+    load()
+  }
+
   return (
     <AdminLayout title="Newsletter" subtitle="Subscribers and campaigns — no email is sent without a configured provider">
       <div className="space-y-5">
@@ -157,6 +175,12 @@ export default function AdminNewsletter() {
         <div className="rounded-xl border border-line bg-card p-4">
           <h2 className="font-display text-sm font-bold text-ink">Campaigns</h2>
           <p className="text-[11px] text-muted">Prepare messages here. Sending requires a configured email provider (not configured by default).</p>
+          <div className="mt-3 flex flex-wrap items-end gap-2">
+            <label className="min-w-[220px] flex-1">
+              <span className="text-[11px] font-bold uppercase text-muted">Test email address</span>
+              <input value={testEmail} onChange={(e) => setTestEmail(e.target.value)} type="email" placeholder="you@example.com" className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-primary" />
+            </label>
+          </div>
           <form onSubmit={createCampaign} className="mt-3 grid gap-3 sm:grid-cols-2">
             <label className="sm:col-span-2">
               <span className="text-[11px] font-bold uppercase text-muted">Subject</span>
@@ -181,12 +205,14 @@ export default function AdminNewsletter() {
           {campaigns.length > 0 && (
             <ul className="mt-4 divide-y divide-line rounded-lg border border-line">
               {campaigns.map((c) => (
-                <li key={c.id} className="flex items-center gap-3 px-3 py-2.5">
+                <li key={c.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-ink">{c.subject}</p>
                     <p className="text-[11px] text-muted">{new Date(c.created_at).toLocaleDateString()}</p>
                   </div>
                   <span className="rounded bg-mist px-1.5 py-0.5 text-[10px] font-bold uppercase text-muted">{c.status}</span>
+                  <button type="button" disabled={busy} onClick={() => sendCampaign(c, true)} className="btn btn-outline !h-8 px-2 text-[11px] font-bold disabled:opacity-50">Test</button>
+                  <button type="button" disabled={busy} onClick={() => sendCampaign(c, false)} className="btn btn-primary !h-8 px-2 text-[11px] font-bold disabled:opacity-50">Send</button>
                 </li>
               ))}
             </ul>

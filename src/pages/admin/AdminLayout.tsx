@@ -98,6 +98,13 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    group: 'Email',
+    items: [
+      { label: 'Newsletter', to: '/admin/newsletter', icon: Mail },
+      { label: 'Email Delivery', to: '/admin/email-log', icon: Mail },
+    ],
+  },
+  {
     group: 'Finance',
     items: [
       { label: 'Finance & P&L', to: '/admin/finance', icon: DollarSign, ownerOnly: true },
