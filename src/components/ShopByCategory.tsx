@@ -200,7 +200,7 @@ export default function ShopByCategory({ tiles: tilesProp }: { tiles?: ShopCateg
                     alt={tile.name}
                     loading="lazy"
                     decoding="async"
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
                     onError={(e) => {
                       const fb = FAKE_PHOTOS[tile.slug] || placeholderTile(tile.name)
                       if (e.currentTarget.src !== fb) e.currentTarget.src = fb
