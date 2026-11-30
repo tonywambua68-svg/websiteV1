@@ -1,0 +1,108 @@
+import { useRef, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
+import ProductCard from '@/components/ProductCard'
+import type { CatalogueProduct } from '@/lib/domain'
+
+type Accent = 'blue' | 'amber' | 'neutral'
+
+const ACCENT: Record<Accent, { bar: string }> = {
+  blue: { bar: 'bg-primary' },
+  amber: { bar: 'bg-amber' },
+  neutral: { bar: 'bg-ink' },
+}
+
+interface ProductSectionProps {
+  title: string
+  subtitle?: string
+  to?: string
+  ctaLabel?: string
+  products: CatalogueProduct[]
+  accent?: Accent
+  carousel?: boolean
+  className?: string
+  headerExtra?: ReactNode
+}
+
+export default function ProductSection({
+  title,
+  subtitle,
+  to,
+  ctaLabel = 'View all',
+  products,
+  accent = 'blue',
+  carousel = true,
+  className = '',
+  headerExtra,
+}: ProductSectionProps) {
+  const trackRef = useRef<HTMLDivElement>(null)
+  const scrollBy = (dir: number) => {
+    const el = trackRef.current
+    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: 'smooth' })
+  }
+
+  if (products.length === 0) return null
+
+  const bar = ACCENT[accent].bar
+  const showArrows = carousel && products.length > 2
+
+  return (
+    <section className={`wrap mt-8 ${className}`}>
+      <div className="overflow-hidden rounded-xl border border-line bg-white shadow-xs">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-3 sm:px-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className={`h-6 w-1.5 shrink-0 rounded-full ${bar}`} aria-hidden="true" />
+            <div className="min-w-0">
+              <h2 className="truncate font-display text-base font-extrabold text-ink sm:text-lg">{title}</h2>
+              {subtitle && <p className="truncate text-[11px] text-muted sm:text-xs">{subtitle}</p>}
+            </div>
+            {headerExtra}
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {showArrows && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => scrollBy(-1)}
+                  aria-label={`Scroll ${title} left`}
+                  className="grid h-8 w-8 place-items-center rounded-full border border-line bg-white text-ink transition-colors hover:border-primary hover:text-primary"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollBy(1)}
+                  aria-label={`Scroll ${title} right`}
+                  className="grid h-8 w-8 place-items-center rounded-full border border-line bg-white text-ink transition-colors hover:border-primary hover:text-primary"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </>
+            )}
+            {to && (
+              <Link to={to} className="link-pill">
+                {ctaLabel} <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {carousel ? (
+          <div ref={trackRef} className="product-row-track p-3 sm:p-4">
+            {products.map((p) => (
+              <div key={p.id} className="product-row-card">
+                <ProductCard product={p} />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-3 p-3 sm:grid-cols-3 sm:p-4 lg:grid-cols-6">
+            {products.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
