@@ -11,10 +11,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react'
-import { useProductStore } from '@/store/productStore'
-import type { CatalogueProduct } from '@/lib/domain'
-import { formatKES } from '@/lib/commerce'
-import { budgetBands, useCategoryNav, type Department } from '@/hooks/useCategoryNav'
+import { useCategoryNav } from '@/hooks/useCategoryNav'
 
 interface MegaMenuProps {
   isOpen?: boolean
@@ -33,37 +30,10 @@ function deptIcon(name: string): React.ComponentType<{ className?: string }> {
   return ShieldCheck
 }
 
-interface Column {
-  title: string
-  links: Array<{ label: string; to: string }>
-}
-
-function columnsFor(dept: Department): Column[] {
-  const cols: Column[] = []
-  if (dept.children.length > 0) {
-    cols.push({
-      title: 'Shop by Type',
-      links: dept.children.map((c) => ({ label: c.name, to: `/category/${c.slug}` })),
-    })
-  }
-  if (dept.brands.length > 0) {
-    cols.push({
-      title: 'Shop by Brand',
-      links: dept.brands.map((b) => ({ label: b, to: `/shop?category=${dept.slug}&brand=${encodeURIComponent(b.toLowerCase())}` })),
-    })
-  }
-  const bands = budgetBands(dept)
-  if (bands.length > 0) {
-    cols.push({ title: 'Shop by Budget', links: bands })
-  }
-  return cols
-}
-
 export default function MegaMenu({ isOpen: propIsOpen, onClose: propOnClose }: MegaMenuProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [activeSlug, setActiveSlug] = useState<string | null>(null)
   const [panelHovered, setPanelHovered] = useState(false)
-  const [popularProducts, setPopularProducts] = useState<CatalogueProduct[]>([])
   const navigate = useNavigate()
   const location = useLocation()
   const menuRef = useRef<HTMLDivElement>(null)
@@ -102,11 +72,6 @@ export default function MegaMenu({ isOpen: propIsOpen, onClose: propOnClose }: M
     }
   }, [isOpen, onClose])
 
-  useEffect(() => {
-    const store = useProductStore.getState()
-    store.fetchSection({ featured: '1' }, 3).then((products) => setPopularProducts(products))
-  }, [])
-
   const handleKeyDown = useCallback((event: React.KeyboardEvent) => {
     if (event.key === 'Escape') onClose()
   }, [onClose])
@@ -131,8 +96,6 @@ export default function MegaMenu({ isOpen: propIsOpen, onClose: propOnClose }: M
   const handlePanelMouseLeave = useCallback(() => { setPanelHovered(false); closeWithDelay() }, [closeWithDelay])
 
   const handleNavClick = useCallback((to: string) => { navigate(to); onClose() }, [navigate, onClose])
-
-  const activeDept = activeSlug ? departments.find((d) => d.slug === activeSlug) : undefined
 
   return (
     <div
@@ -189,99 +152,66 @@ export default function MegaMenu({ isOpen: propIsOpen, onClose: propOnClose }: M
       {isOpen && (
         <div onMouseEnter={handlePanelMouseEnter} onMouseLeave={handlePanelMouseLeave} className="absolute top-full left-0 right-0 z-40 mt-0">
           <div className="wrap mx-auto">
-            <div className="rounded-xl border border-line bg-ink/95 shadow-xl transition-all duration-150 ease-in-out">
-              <div className="flex h-full min-h-[420px]">
-                <div className="w-72 border-r border-white/10 bg-ink p-4 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <h2 className="text-xs font-extrabold uppercase tracking-wider text-amber">Shop by Category</h2>
-                      <button type="button" onClick={onClose} className="text-white/60 hover:text-white p-1 rounded hover:bg-white/10" aria-label="Close menu">
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                    <Link to="/shop" onClick={() => { handleNavClick('/shop'); onClose() }} className="flex items-center justify-between w-full mb-3 px-3 py-2 rounded-lg bg-primary text-white font-bold text-xs shadow-xs hover:bg-primary-hover transition-colors">
-                      <span>⚡ View All Products</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                    <nav className="space-y-1" aria-label="Main categories">
-                      {loading ? (
-                        <p className="px-3 py-2 text-xs text-white/50">Loading categories…</p>
-                      ) : departments.length === 0 ? (
-                        <p className="px-3 py-2 text-xs text-white/50">No categories yet.</p>
-                      ) : departments.map((dept) => {
-                        const Icon = deptIcon(dept.name)
-                        const isActive = (activeSlug || departments[0]?.slug) === dept.slug
-                        return (
-                          <button
-                            key={dept.slug}
-                            type="button"
-                            onMouseEnter={() => setActiveSlug(dept.slug)}
-                            onFocus={() => setActiveSlug(dept.slug)}
-                            onClick={() => setActiveSlug(dept.slug)}
-                            className={`flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-left transition-colors duration-150 ${isActive ? 'bg-primary text-white font-bold' : 'text-slate-300 hover:bg-white/10 hover:text-white'}`}
-                          >
-                            <Icon className="h-4 w-4 shrink-0" />
-                            <span className="font-semibold text-xs flex-1 truncate">{dept.name}</span>
-                            {dept.count > 0 && <span className="text-[10px] text-white/50">{dept.count}</span>}
-                          </button>
-                        )
-                      })}
-                    </nav>
-                  </div>
-                  <div className="pt-3 border-t border-white/10 text-[11px] text-white/50">
-                    Hover a department to explore. Click outside to dismiss.
-                  </div>
-                </div>
-
-                <div className="flex-1 p-6 bg-ink/90 flex flex-col">
-                  <div className="flex-1 min-w-0">
-                    {activeDept ? (
-                      <div className="grid gap-8 md:grid-cols-3">
-                        {columnsFor(activeDept).map((column) => (
-                          <div key={column.title} className="space-y-3">
-                            <h3 className="text-xs font-extrabold uppercase tracking-wider text-white mb-1">{column.title}</h3>
-                            <ul className="space-y-1.5">
-                              {column.links.map((link) => (
-                                <li key={link.to}>
-                                  <Link to={link.to} onClick={() => { handleNavClick(link.to); onClose() }} className="block rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors duration-150 text-[#cbd5d1] hover:bg-white/10 hover:text-white">
-                                    {link.label}
-                                  </Link>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        ))}
-                        {columnsFor(activeDept).length === 0 && (
-                          <div className="md:col-span-3 space-y-3">
-                            <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">Explore {activeDept.name}</h3>
-                            <Link to={`/category/${activeDept.slug}`} onClick={() => { handleNavClick(`/category/${activeDept.slug}`); onClose() }} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary-hover">
-                              View all {activeDept.name} <ArrowRight className="h-4 w-4" />
-                            </Link>
-                            <p className="text-xs text-[#8ba19b]">New products are added regularly.</p>
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="flex items-center justify-center h-full text-[#8ba19b] text-sm">Hover a department to view subcategories.</div>
-                    )}
-                  </div>
-
-                  {popularProducts.length > 0 && (
-                    <div className="border-t border-white/10 pt-4">
-                      <h3 className="text-xs font-extrabold uppercase tracking-wider text-amber mb-3">Featured Products</h3>
-                      <div className="grid gap-3 md:grid-cols-4">
-                        {popularProducts.slice(0, 8).map((product) => (
-                          <Link key={product.id} to={`/product/${product.slug}`} onClick={() => { handleNavClick(`/product/${product.slug}`); onClose() }} className="flex flex-col items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 p-2 hover:bg-white/10 transition-colors">
-                            <img src={product.image_url || '/images/products/laptop-placeholder.svg'} alt={product.name} className="w-16 h-16 object-cover rounded-md bg-white flex-shrink-0" loading="lazy" />
-                            <span className="text-[11px] font-semibold text-white truncate text-center w-full leading-tight">{product.name}</span>
-                            <span className="text-[11px] font-bold text-amber">{formatKES(product.selling_price)}</span>
-                          </Link>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+            <div className="rounded-xl border border-line bg-white shadow-xl">
+              <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+                <h2 className="font-display text-sm font-extrabold text-ink sm:text-base">All Categories</h2>
+                <div className="flex items-center gap-2">
+                  <Link
+                    to="/shop"
+                    onClick={() => { handleNavClick('/shop'); onClose() }}
+                    className="link-pill"
+                  >
+                    View all products <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="rounded p-1 text-muted transition-colors hover:bg-mist hover:text-ink"
+                    aria-label="Close menu"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
                 </div>
               </div>
+
+              {loading ? (
+                <p className="p-6 text-sm text-muted">Loading categories…</p>
+              ) : departments.length === 0 ? (
+                <p className="p-6 text-sm text-muted">No categories yet.</p>
+              ) : (
+                <div className="grid max-h-[70vh] grid-cols-2 gap-x-6 gap-y-5 overflow-y-auto p-4 sm:grid-cols-3 lg:grid-cols-4">
+                  {departments.map((dept) => {
+                    const Icon = deptIcon(dept.name)
+                    return (
+                      <div key={dept.slug} className="min-w-0">
+                        <Link
+                          to={`/category/${dept.slug}`}
+                          onClick={() => { handleNavClick(`/category/${dept.slug}`); onClose() }}
+                          className="flex items-center gap-2 text-sm font-bold text-ink transition-colors hover:text-primary"
+                        >
+                          <Icon className="h-4 w-4 shrink-0 text-primary" />
+                          <span className="truncate">{dept.name}</span>
+                        </Link>
+                        {dept.children.length > 0 && (
+                          <ul className="mt-1.5 space-y-1 border-l border-line pl-3">
+                            {dept.children.map((c) => (
+                              <li key={c.slug}>
+                                <Link
+                                  to={`/category/${c.slug}`}
+                                  onClick={() => { handleNavClick(`/category/${c.slug}`); onClose() }}
+                                  className="block truncate text-xs text-muted transition-colors hover:text-primary"
+                                >
+                                  {c.name}
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
             </div>
           </div>
         </div>
