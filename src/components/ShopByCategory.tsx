@@ -56,13 +56,35 @@ const FAKE_PHOTOS: Record<string, string> = {
   accessories: placeholderTile('Accessories'),
 }
 
-export default function ShopByCategory({ tiles = STARTER_TILES }: { tiles?: ShopCategoryTile[] }) {
+export default function ShopByCategory({ tiles: tilesProp }: { tiles?: ShopCategoryTile[] }) {
   const trackRef = useRef<HTMLDivElement>(null)
   const [canLeft, setCanLeft] = useState(false)
   const [canRight, setCanRight] = useState(true)
   const [activePage, setActivePage] = useState(0)
   const [pages, setPages] = useState(1)
   const [catImages, setCatImages] = useState<Record<string, string>>({})
+  const [dbTiles, setDbTiles] = useState<ShopCategoryTile[] | null>(null)
+
+  // Load categories (with their uploaded image) from the database so the row
+  // always reflects what is configured in Admin → Categories.
+  useEffect(() => {
+    if (tilesProp) return
+    const supabase = getSupabase()
+    if (!supabase) return
+    supabase
+      .from('categories')
+      .select('slug, name, image_url, parent_id, sort_order')
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true })
+      .then(({ data }) => {
+        const rows = (data || []) as Array<{ slug: string; name: string; image_url: string | null }>
+        if (rows.length > 0) {
+          setDbTiles(rows.map((c) => ({ slug: c.slug, name: c.name, to: `/category/${c.slug}`, image: c.image_url })))
+        }
+      })
+  }, [tilesProp])
+
+  const tiles = tilesProp ?? dbTiles ?? STARTER_TILES
 
   // Pull a real product photo for each category so tiles are never blank.
   useEffect(() => {
