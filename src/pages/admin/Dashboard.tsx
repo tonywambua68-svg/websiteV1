@@ -26,6 +26,12 @@ import {
   UploadCloud,
   Sparkles,
   BookOpen,
+  MessageSquare,
+  Mail,
+  Flag,
+  RotateCcw,
+  Building2,
+  Inbox,
 } from 'lucide-react'
 import { downloadCsv } from '@/lib/csv'
 
@@ -82,6 +88,7 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(false)
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [attention, setAttention] = useState({ support: 0, enquiries: 0, reports: 0, returns: 0, subscribers: 0 })
 
   const rangeStart = (() => {
     const now = new Date()
@@ -160,6 +167,22 @@ export default function AdminDashboard() {
 
       const orders = (ordersRes.data ?? []) as OrderRow[]
       const profiles = customersRes.data ?? []
+
+      // Real pending-item counts (never invented).
+      const [supRes, enqRes, repRes, retRes, subRes] = await Promise.all([
+        supabase.from('customer_inquiries').select('id', { count: 'exact', head: true }).in('status', ['new', 'open', 'in_progress']),
+        supabase.from('bulk_enquiries').select('id', { count: 'exact', head: true }).eq('status', 'new'),
+        supabase.from('product_reports').select('id', { count: 'exact', head: true }).eq('status', 'new'),
+        supabase.from('returns').select('id', { count: 'exact', head: true }).eq('status', 'requested'),
+        supabase.from('newsletter_subscriptions').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+      ])
+      setAttention({
+        support: supRes.count ?? 0,
+        enquiries: enqRes.count ?? 0,
+        reports: repRes.count ?? 0,
+        returns: retRes.count ?? 0,
+        subscribers: subRes.count ?? 0,
+      })
 
       const now = new Date()
       const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString()
@@ -292,6 +315,14 @@ export default function AdminDashboard() {
     }
     return labels[r]
   }
+
+  const attentionItems = [
+    { label: 'Support requests', value: attention.support, to: '/admin/support', Icon: MessageSquare },
+    { label: 'Business enquiries', value: attention.enquiries, to: '/admin/business-enquiries', Icon: Building2 },
+    { label: 'Product reports', value: attention.reports, to: '/admin/product-reports', Icon: Flag },
+    { label: 'Return requests', value: attention.returns, to: '/admin/returns', Icon: RotateCcw },
+    { label: 'Newsletter subscribers', value: attention.subscribers, to: '/admin/newsletter', Icon: Mail },
+  ]
 
   const statCard = (
     title: string,
@@ -474,6 +505,34 @@ export default function AdminDashboard() {
               <p className="text-[10px] text-muted">Verify payments & dispatch</p>
             </div>
           </Link>
+        </div>
+      </div>
+
+      {/* Needs Attention (real DB counts) */}
+      <div className="mb-6 rounded-xl border border-line bg-card p-4 shadow-xs">
+        <div className="mb-3 flex items-center gap-2">
+          <Inbox className="h-4 w-4 text-primary" />
+          <h2 className="font-display text-sm font-bold text-ink">Needs Attention</h2>
+          <span className="text-[11px] text-muted">· live counts from the database</span>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {attentionItems.map((a) => (
+            <Link
+              key={a.to}
+              to={a.to}
+              className={`flex items-center gap-3 rounded-lg border p-3 transition hover:shadow-xs ${
+                a.value > 0 ? 'border-amber/40 bg-amber/5' : 'border-line bg-white'
+              }`}
+            >
+              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${a.value > 0 ? 'bg-amber/15 text-amberdeep' : 'bg-mist text-muted'}`}>
+                <a.Icon className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-display text-lg font-extrabold leading-none text-ink">{a.value}</p>
+                <p className="truncate text-[11px] text-muted">{a.label}</p>
+              </div>
+            </Link>
+          ))}
         </div>
       </div>
 
