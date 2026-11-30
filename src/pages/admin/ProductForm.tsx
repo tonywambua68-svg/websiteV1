@@ -659,6 +659,27 @@ export default function AdminProductForm() {
           </div>
         )}
 
+        {/* Storefront visibility banner — makes draft vs published unmistakable */}
+        {(() => {
+          const status = form.publication_status
+          const live = status === 'published'
+          return (
+            <div className={`rounded-lg border p-3 text-xs font-bold ${live ? 'border-success/40 bg-success/10 text-success' : 'border-amber/50 bg-amber/10 text-amberdeep'}`}>
+              {live ? (
+                <span className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4" /> Live on the storefront — customers can see this product.</span>
+              ) : (
+                <div className="space-y-1">
+                  <p className="flex items-center gap-2 text-sm font-extrabold">
+                    <PackageCheck className="h-4 w-4" />
+                    NOT visible on the storefront — status: {status || 'draft'}
+                  </p>
+                  <p className="font-semibold text-ink/80">To make it live: (1) Save this product, (2) Record the physical inspection below, (3) Click Publish (owner only).</p>
+                </div>
+              )}
+            </div>
+          )
+        })()}
+
         {/* Keep the publishing requirement visible without scrolling to the hardware section. */}
         <div id="physical-product-verification" className={`scroll-mt-6 rounded-xl border p-6 shadow-xs ${productVerification ? 'border-teal/30 bg-mint/20' : 'border-amber/40 bg-amber/5'}`}>
           <h2 className="flex items-center gap-2 font-display text-sm font-bold uppercase tracking-wider text-ink">
