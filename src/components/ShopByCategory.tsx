@@ -130,7 +130,7 @@ export default function ShopByCategory({ tiles = STARTER_TILES }: { tiles?: Shop
               type="button"
               onClick={() => scrollBy(-1)}
               aria-label="Scroll categories left"
-              className="absolute left-1 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-white text-ink shadow-md transition-colors hover:border-primary hover:text-primary lg:grid"
+              className="absolute left-1 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-white text-ink shadow-md transition-colors hover:border-primary hover:text-primary"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -140,7 +140,7 @@ export default function ShopByCategory({ tiles = STARTER_TILES }: { tiles?: Shop
               type="button"
               onClick={() => scrollBy(1)}
               aria-label="Scroll categories right"
-              className="absolute right-1 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-white text-ink shadow-md transition-colors hover:border-primary hover:text-primary lg:grid"
+              className="absolute right-1 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-white text-ink shadow-md transition-colors hover:border-primary hover:text-primary"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
