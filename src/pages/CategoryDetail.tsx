@@ -23,6 +23,11 @@ function parseList(value: string | null): string[] {
   return value ? value.split(',').map((v) => v.trim()).filter(Boolean) : []
 }
 
+// Collapse whitespace and trim so messy source values (e.g. leading tabs) show cleanly.
+function norm(value: string | null | undefined): string {
+  return (value || '').trim().replace(/\s+/g, ' ')
+}
+
 export default function CategoryDetail() {
   const { slug = '' } = useParams()
   const [params, setParams] = useSearchParams()
@@ -61,7 +66,7 @@ export default function CategoryDetail() {
     storages: uniq(items.map((p) => p.storage_capacity)),
     cpus: uniq(items.map((p) => p.processor_model)),
     screens: uniq(items.map((p) => p.screen_size)),
-    graphics: uniq(items.map((p) => p.graphics)),
+    graphics: uniq(items.map((p) => norm(p.graphics))),
     conditions: uniq(items.map((p) => p.laptop_condition)),
     maxPrice: items.reduce((m, p) => Math.max(m, p.selling_price), 0),
   }), [items])
@@ -121,7 +126,7 @@ export default function CategoryDetail() {
       if (selected.storages.length && !selected.storages.includes(p.storage_capacity || '')) return false
       if (selected.cpus.length && !selected.cpus.includes(p.processor_model || '')) return false
       if (selected.screens.length && !selected.screens.includes(p.screen_size || '')) return false
-      if (selected.graphics.length && !selected.graphics.includes(p.graphics || '')) return false
+      if (selected.graphics.length && !selected.graphics.includes(norm(p.graphics))) return false
       if (selected.conditions.length && !selected.conditions.includes(p.laptop_condition || '')) return false
       if (p.selling_price < pmin || p.selling_price > pmax) return false
       if (selected.stock === 'in' && (p.availability !== 'in_stock' && p.owned_available < 1 && p.supplier_available < 1)) return false
