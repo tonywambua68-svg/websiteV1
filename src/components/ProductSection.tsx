@@ -59,7 +59,15 @@ export default function ProductSection({
 
   const bar = ACCENT[accent].bar
   const t = TONE[tone]
-  const showArrows = carousel && products.length > 2
+  // Few products: use a tidy grid (no half-empty carousel track). Enough
+  // products: horizontal carousel with working prev/next controls.
+  const asCarousel = carousel && products.length > 6
+  const showArrows = asCarousel
+  // 1–3 items span the row evenly; 4–6 use the standard 6-up grid.
+  const gridClass =
+    products.length <= 3
+      ? 'grid grid-cols-2 gap-3 p-3 sm:grid-cols-3 sm:p-4'
+      : 'grid grid-cols-2 gap-3 p-3 sm:grid-cols-3 sm:p-4 lg:grid-cols-6'
 
   return (
     <section className={`wrap mt-8 ${className}`}>
@@ -102,7 +110,7 @@ export default function ProductSection({
           </div>
         </div>
 
-        {carousel ? (
+        {asCarousel ? (
           <div ref={trackRef} className="product-row-track p-3 sm:p-4">
             {products.map((p) => (
               <div key={p.id} className="product-row-card">
@@ -111,7 +119,7 @@ export default function ProductSection({
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 p-3 sm:grid-cols-3 sm:p-4 lg:grid-cols-6">
+          <div className={gridClass}>
             {products.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
