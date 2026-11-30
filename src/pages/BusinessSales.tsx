@@ -115,10 +115,10 @@ export default function BusinessSales() {
   }
 
   return (
-    <div className="min-h-screen bg-page pb-20">
+    <div className="min-h-screen bg-page pb-16">
       {/* Hero */}
-      <section className="bg-ink text-white">
-        <div className="wrap grid gap-8 py-8 sm:py-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+      <div className="wrap pt-6">
+        <section className="grid gap-6 rounded-xl bg-ink p-5 text-white shadow-xs sm:p-7 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-cyan">
               <Building2 className="h-3.5 w-3.5" /> Business &amp; Bulk Sales
@@ -150,10 +150,10 @@ export default function BusinessSales() {
               ))}
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
-      <div className="wrap -mt-5 space-y-5">
+      <div className="wrap pt-5 space-y-5">
         {/* Who we serve */}
         <section className="rounded-xl border border-line bg-card p-4 shadow-xs sm:p-5">
           <h2 className="font-display text-lg font-extrabold text-ink">Who We Serve</h2>
