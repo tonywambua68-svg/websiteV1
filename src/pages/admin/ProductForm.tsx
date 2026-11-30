@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom'
 import AdminLayout from './AdminLayout'
 import { getSupabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
@@ -76,6 +76,8 @@ export default function AdminProductForm() {
   const { id } = useParams<{ id?: string }>()
   const isEdit = Boolean(id)
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const presetCategory = searchParams.get('category') || 'laptops'
 
   const [loading, setLoading] = useState(false)
   const [isPublishing, setIsPublishing] = useState(false)
@@ -105,7 +107,7 @@ export default function AdminProductForm() {
     name: '',
     slug: '',
     brand_name: 'HP',
-    category_slug: 'laptops',
+    category_slug: presetCategory,
     model: '',
     description: '',
     selling_price: '',

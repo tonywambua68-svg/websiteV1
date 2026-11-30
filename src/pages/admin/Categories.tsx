@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import AdminLayout from './AdminLayout'
 import { getSupabase } from '@/lib/supabase'
 import type { Category } from '@/lib/domain'
@@ -43,6 +44,8 @@ export default function AdminCategories() {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<Category | null>(null)
+  const [reassignTo, setReassignTo] = useState('')
 
   const loadCategories = async () => {
     const supabase = getSupabase()
@@ -134,17 +137,38 @@ export default function AdminCategories() {
     } catch (err) { setError(`Image upload failed: ${(err as Error).message}`) }
   }
 
-  const handleDelete = async (cat: Category) => {
-    setError(null); setMessage(null)
+  const performDelete = async (cat: Category, reassignToId: string | null) => {
     const supabase = getSupabase()
     if (!supabase) return
-    if ((counts[cat.slug] || 0) > 0) { setError(`Cannot delete "${cat.name}" — it has ${counts[cat.slug]} product(s). Reassign them first.`); return }
-    const hasChildren = categories.some((c) => c.parent_id === cat.id)
-    if (hasChildren) { setError(`Cannot delete "${cat.name}" — it has subcategories. Delete or reassign them first.`); return }
-    if (!window.confirm(`Delete category "${cat.name}"? This cannot be undone.`)) return
+    setError(null); setMessage(null)
+    if (reassignToId) {
+      // Move products in this category to the chosen destination.
+      const { error: upErr } = await supabase.from('products').update({ category_id: reassignToId }).eq('category_id', cat.id)
+      if (upErr) { setError(`Could not reassign products: ${upErr.message}`); return }
+      // Move any subcategories under the destination too.
+      const { error: childErr } = await supabase.from('categories').update({ parent_id: reassignToId }).eq('parent_id', cat.id)
+      if (childErr) { setError(`Could not reassign subcategories: ${childErr.message}`); return }
+    }
     const { error } = await supabase.from('categories').delete().eq('id', cat.id)
-    if (error) setError(`Delete failed: ${error.message}`)
-    else { setMessage(`Category "${cat.name}" deleted.`); if (editingId === cat.id) resetForm(); loadCategories() }
+    if (error) { setError(`Delete failed: ${error.message}`); return }
+    setMessage(reassignToId ? `Category "${cat.name}" deleted; its products and subcategories were moved.` : `Category "${cat.name}" deleted.`)
+    if (editingId === cat.id) resetForm()
+    setPendingDelete(null); setReassignTo('')
+    loadCategories()
+  }
+
+  const handleDelete = (cat: Category) => {
+    setError(null); setMessage(null)
+    const productCount = counts[cat.slug] || 0
+    const hasChildren = categories.some((c) => c.parent_id === cat.id)
+    if (productCount > 0 || hasChildren) {
+      // Open the reassign dialog instead of blocking.
+      setReassignTo('')
+      setPendingDelete(cat)
+      return
+    }
+    if (!window.confirm(`Delete category "${cat.name}"? This cannot be undone.`)) return
+    void performDelete(cat, null)
   }
 
   const move = async (cat: Category, dir: -1 | 1) => {
@@ -220,6 +244,7 @@ export default function AdminCategories() {
                         <button type="button" onClick={() => move(c, -1)} disabled={idx === 0} title="Move up" className="rounded p-1 text-muted hover:text-teal disabled:opacity-30"><ArrowUp className="h-3.5 w-3.5" /></button>
                         <button type="button" onClick={() => move(c, 1)} disabled={idx === siblings.length - 1} title="Move down" className="rounded p-1 text-muted hover:text-teal disabled:opacity-30"><ArrowDown className="h-3.5 w-3.5" /></button>
                         <button type="button" onClick={() => startEdit(c)} title="Edit" className="rounded p-1 text-muted hover:text-primary"><Pencil className="h-3.5 w-3.5" /></button>
+                        <Link to={`/admin/products/new?category=${c.slug}`} title="Add product to this category" className="rounded p-1 text-muted hover:text-teal"><Plus className="h-3.5 w-3.5" /></Link>
                         <button type="button" onClick={() => toggleActive(c)} title="Toggle active">{c.is_active ? <ToggleRight className="h-5 w-5 text-teal" /> : <ToggleLeft className="h-5 w-5 text-muted" />}</button>
                         <label className="cursor-pointer rounded border border-line bg-mist px-2 py-1 text-[10px] font-bold text-ink hover:border-teal hover:text-teal" title="Upload image">
                           Upload
@@ -291,6 +316,33 @@ export default function AdminCategories() {
           </form>
         </div>
       </div>
+      {/* Reassign & delete dialog */}
+      {pendingDelete && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-xl border border-line bg-card p-5 shadow-xl">
+            <h3 className="font-display text-base font-extrabold text-ink">Delete “{pendingDelete.name}”?</h3>
+            <p className="mt-1 text-xs text-muted">
+              This category has {counts[pendingDelete.slug] || 0} product(s) and/or subcategories.
+              Choose a destination to move them to, then the empty category will be deleted.
+            </p>
+            <label className="mt-4 block">
+              <span className="text-[11px] font-bold uppercase text-muted">Move products &amp; subcategories to</span>
+              <select value={reassignTo} onChange={(e) => setReassignTo(e.target.value)} className="input mt-1.5 w-full text-xs font-bold">
+                <option value="">Select a destination…</option>
+                {categories
+                  .filter((x) => x.id !== pendingDelete.id && x.parent_id !== pendingDelete.id)
+                  .map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              </select>
+            </label>
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => { setPendingDelete(null); setReassignTo('') }} className="btn btn-outline !h-9 text-xs font-bold">Cancel</button>
+              <button type="button" disabled={!reassignTo} onClick={() => void performDelete(pendingDelete, reassignTo)} className="btn btn-primary !h-9 text-xs font-bold disabled:opacity-50">
+                Reassign &amp; Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </AdminLayout>
   )
 }
