@@ -130,8 +130,8 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
     <Guard roles={['owner', 'manager']}>
       <div className="flex min-h-screen bg-mist text-ink">
         {/* Fixed Desktop Sidebar (stays in place while content scrolls) */}
-        <aside className="hidden w-64 shrink-0 flex-col border-r border-line bg-card lg:sticky lg:top-0 lg:flex lg:h-screen">
-          <div className="flex h-16 items-center justify-between border-b border-line px-5">
+        <aside className="hidden w-64 shrink-0 flex-col border-r border-[#1e293b] bg-[#0f172a] lg:sticky lg:top-0 lg:flex lg:h-screen">
+          <div className="flex h-16 items-center justify-between border-b border-[#1e293b] px-5">
             <Logo compact />
             <span className="rounded bg-emerald/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald">
               Admin
@@ -147,7 +147,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                   <button
                     type="button"
                     onClick={() => setCollapsed((prev) => ({ ...prev, [group.group]: !prev[group.group] }))}
-                    className="flex w-full items-center justify-between px-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-muted hover:text-ink"
+                    className="flex w-full items-center justify-between px-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 hover:text-white"
                     aria-expanded={!collapsed[group.group]}
                   >
                     {group.group}
@@ -165,11 +165,11 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                           className={`flex items-center justify-between rounded-lg px-3 py-2 text-xs font-bold transition ${
                             active
                               ? 'bg-emerald text-white shadow-xs'
-                              : 'text-muted hover:bg-mist hover:text-ink'
+                              : 'text-slate-400 hover:bg-[#1e293b] hover:text-white'
                           }`}
                         >
                           <div className="flex items-center gap-2.5 truncate">
-                            <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-white' : 'text-muted'}`} />
+                            <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
                             <span className="truncate">{item.label}</span>
                           </div>
                           {item.badge && (
@@ -190,16 +190,16 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
           </nav>
 
           {/* User info & Store quick link */}
-          <div className="border-t border-line p-4 text-xs bg-mist/30">
+          <div className="border-t border-[#1e293b] p-4 text-xs bg-[#0b1220]">
             <div className="flex items-center justify-between pb-3">
               <div className="truncate">
-                <p className="font-bold text-ink truncate">{user?.full_name || 'Administrator'}</p>
+                <p className="font-bold text-white truncate">{user?.full_name || 'Administrator'}</p>
                 <p className="text-[10px] font-extrabold uppercase text-emerald">{user?.role}</p>
               </div>
               <button
                 type="button"
                 onClick={() => logout().then(() => navigate('/login'))}
-                className="text-muted hover:text-error p-1 rounded hover:bg-card transition"
+                className="text-slate-400 hover:text-error p-1 rounded hover:bg-[#1e293b] transition"
                 aria-label="Logout"
                 title="Log out"
               >
@@ -209,7 +209,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
             <Link
               to="/"
               target="_blank"
-              className="flex items-center justify-center gap-1.5 rounded-lg border border-line bg-card py-2 text-center font-bold text-ink hover:border-emerald hover:text-emerald transition shadow-xs text-xs"
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-[#334155] bg-[#1e293b] py-2 text-center font-bold text-slate-200 hover:border-emerald hover:text-emerald transition shadow-xs text-xs"
             >
               <ExternalLink className="h-3.5 w-3.5" /> View Storefront
             </Link>
@@ -219,10 +219,10 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
         {/* Main Content Area */}
         <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
           {/* Top Bar */}
-          <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-line bg-card/90 px-4 sm:px-6 backdrop-blur">
+          <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#1e293b] bg-[#0f172a]/90 px-4 sm:px-6 backdrop-blur">
             <div>
-              <h1 className="font-display text-base sm:text-xl font-bold text-ink truncate">{title}</h1>
-              {subtitle && <p className="text-[10px] sm:text-xs text-muted truncate">{subtitle}</p>}
+              <h1 className="font-display text-base sm:text-xl font-bold text-white truncate">{title}</h1>
+              {subtitle && <p className="text-[10px] sm:text-xs text-slate-400 truncate">{subtitle}</p>}
             </div>
 
             <div className="flex items-center gap-2 sm:gap-3">
@@ -234,7 +234,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
           </header>
 
           {/* Mobile Navigation Horizontal Bar */}
-          <nav className="no-scrollbar flex gap-1.5 overflow-x-auto border-b border-line bg-card px-3 py-2 lg:hidden" aria-label="Admin navigation">
+          <nav className="no-scrollbar flex gap-1.5 overflow-x-auto border-b border-[#1e293b] bg-[#0f172a] px-3 py-2 lg:hidden" aria-label="Admin navigation">
             {NAV_GROUPS.flatMap((g) => g.items)
               .filter((item) => !item.ownerOnly || isOwner)
               .map((item) => {
@@ -245,7 +245,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                     key={item.to}
                     to={item.to}
                     className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-bold transition ${
-                      active ? 'bg-emerald text-white shadow-xs' : 'bg-mist text-muted hover:text-ink'
+                      active ? 'bg-emerald text-white shadow-xs' : 'bg-[#1e293b] text-slate-300 hover:text-white'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
