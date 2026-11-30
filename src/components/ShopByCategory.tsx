@@ -23,10 +23,25 @@ const STARTER_TILES: ShopCategoryTile[] = [
 ]
 
 // Deterministic navy/blue placeholder (data URL) so a category with no photo
-// still shows a clean branded tile with its name, never a grey "Laptop" box.
+// still shows a clean branded tile with a neutral outline icon. The category
+// name is rendered once at the bottom of the tile (never inside the image).
+function placeholderIcon(name: string): string {
+  const n = name.toLowerCase()
+  if (n.includes('monitor') || n.includes('display') || n.includes('screen')) {
+    // Monitor outline
+    return '<rect x="95" y="105" width="110" height="78" rx="6"/><line x1="150" y1="183" x2="150" y2="205"/><line x1="118" y1="205" x2="182" y2="205"/>'
+  }
+  if (n.includes('storage') || n.includes('ssd') || n.includes('drive') || n.includes('bag') || n.includes('accessor') || n.includes('network') || n.includes('charger') || n.includes('keyboard') || n.includes('mouse')) {
+    // Box outline
+    return '<path d="M150 100 L205 130 V190 L150 220 L95 190 V130 Z"/><path d="M95 130 L150 160 L205 130"/><line x1="150" y1="160" x2="150" y2="220"/>'
+  }
+  // Laptop outline (default)
+  return '<rect x="100" y="115" width="100" height="68" rx="5"/><path d="M85 195 H215 L228 210 H72 Z"/>'
+}
+
 function placeholderTile(name: string): string {
-  const label = name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#101820"/><stop offset="1" stop-color="#087BFF"/></linearGradient></defs><rect width="300" height="300" fill="url(#g)"/><text x="150" y="158" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">${label}</text></svg>`
+  const icon = placeholderIcon(name)
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#101820"/><stop offset="1" stop-color="#087BFF"/></linearGradient></defs><rect width="300" height="300" fill="url(#g)"/><g fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${icon}</g></svg>`
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }
 
