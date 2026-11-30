@@ -256,6 +256,9 @@ export default function Header() {
             <Link to="/shop" className="px-2.5 py-1.5 rounded hover:bg-white/10 transition-colors whitespace-nowrap">
               All Products
             </Link>
+            <Link to="/business-sales" className="px-2.5 py-1.5 rounded hover:bg-white/10 transition-colors whitespace-nowrap text-cyan">
+              Business &amp; Bulk Sales
+            </Link>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">

@@ -244,6 +244,9 @@ export default function CategoryDrawer({ isOpen, onClose }: CategoryDrawerProps)
             <Link to="/shop" onClick={onClose} className="block px-3 py-2 text-left text-sm font-bold text-teal hover:bg-mist">
               Browse All Products
             </Link>
+            <Link to="/business-sales" onClick={onClose} className="block px-3 py-2 text-left text-sm font-bold text-teal hover:bg-mist">
+              Business &amp; Bulk Sales
+            </Link>
             <Link to="/order-tracking" onClick={onClose} className="block px-3 py-2 text-left text-sm font-bold text-teal hover:bg-mist">
               Track Your Order
             </Link>

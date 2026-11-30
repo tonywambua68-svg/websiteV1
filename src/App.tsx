@@ -54,6 +54,8 @@ import AdminBanners from '@/pages/admin/Banners'
 import HelpCentre from '@/pages/HelpCentre'
 import HelpArticle from '@/pages/HelpArticle'
 import Returns from '@/pages/Returns'
+import BusinessSales from '@/pages/BusinessSales'
+import AdminBusinessEnquiries from '@/pages/admin/BusinessEnquiries'
 
 import EmployeeLayout from '@/pages/employee/EmployeeLayout'
 
@@ -87,6 +89,7 @@ function App() {
           <Route path="product-request" element={<SupportFormPage kind="request" />} />
           <Route path="report-product" element={<SupportFormPage kind="report" />} />
           <Route path="bulk-orders" element={<SupportFormPage kind="bulk" />} />
+          <Route path="business-sales" element={<BusinessSales />} />
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Login />} />
           <Route path="blog" element={<BlogListing />} />
@@ -130,6 +133,7 @@ function App() {
       <Route path="admin/spec-templates" element={<AdminSpecTemplates />} />
       <Route path="admin/help" element={<AdminHelp />} />
         <Route path="admin/banners" element={<AdminBanners />} />
+        <Route path="admin/business-enquiries" element={<AdminBusinessEnquiries />} />
 
         {/* Employee routes — protected by Guard inside EmployeeLayout */}
         <Route path="employee" element={<EmployeeLayout />} />

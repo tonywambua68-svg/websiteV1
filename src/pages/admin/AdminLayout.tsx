@@ -56,6 +56,7 @@ const NAV_GROUPS: NavGroup[] = [
       { label: 'Overview', to: '/admin', icon: LayoutDashboard },
       { label: 'Sales Analytics', to: '/admin/sales-insights', icon: DollarSign },
       { label: 'Orders', to: '/admin/orders', icon: ShoppingCart },
+      { label: 'Business & Bulk Enquiries', to: '/admin/business-enquiries', icon: Building2 },
       { label: 'Customers', to: '/admin/employees', icon: Users },
       { label: 'Inventory', to: '/admin/inventory', icon: Boxes },
     ],

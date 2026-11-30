@@ -168,8 +168,47 @@ export default function Home() {
       {/* 1. HERO SLIDER (auto-sliding promos; old hero is the last slide) */}
       <HeroSlider />
 
-      {/* SHOP BY CATEGORY TILE ROW (Step 2 preview — fake data) */}
+      {/* SHOP BY CATEGORY TILE ROW (DB-driven) */}
       <ShopByCategory />
+
+      {/* BUSINESS & BULK SALES PROMO */}
+      <section className="wrap mt-8">
+        <div className="overflow-hidden rounded-xl border border-line bg-ink text-white shadow-xs">
+          <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-cyan">
+                Business &amp; Bulk Sales
+              </span>
+              <h2 className="mt-3 font-display text-xl font-extrabold leading-tight sm:text-2xl">
+                Technology Solutions for Businesses &amp; Institutions
+              </h2>
+              <p className="mt-2 max-w-xl text-sm text-slate-300">
+                Equip your organisation with laptops, desktops, monitors and essential technology.
+                Tell us what you need and request a quotation from OREMITECH.
+              </p>
+              <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+                <Link to="/business-sales" className="btn btn-primary !h-11 text-sm font-bold">Request a Bulk Quote</Link>
+                <Link to="/shop" className="btn btn-outline !h-11 border-white/30 bg-white/5 text-sm font-bold text-white hover:bg-white/10">
+                  Explore Products
+                </Link>
+              </div>
+            </div>
+            <div className="hidden gap-3 sm:grid lg:grid-cols-2">
+              {[
+                { icon: '🏫', label: 'Schools & Universities' },
+                { icon: '🏢', label: 'Companies & Offices' },
+                { icon: '🏛️', label: 'NGOs & Institutions' },
+                { icon: '🖥️', label: 'Computer Labs' },
+              ].map((c) => (
+                <div key={c.label} className="rounded-lg border border-white/10 bg-white/5 p-3 text-center">
+                  <div className="text-2xl">{c.icon}</div>
+                  <p className="mt-1 text-[11px] font-bold text-white">{c.label}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* FLASH SALES (DB-driven, only when active sales exist) */}
       {flashSales.length > 0 && (
