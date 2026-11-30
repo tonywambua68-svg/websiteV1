@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import { getSupabase } from '@/lib/supabase'
 
+// Coordinated brand tints so category circles are recognisable but not identical.
+const TILE_TINTS = ['bg-sky-soft', 'bg-tint', 'bg-sky-pale', 'bg-white', 'bg-soft']
+
 export interface ShopCategoryTile {
   slug: string
   name: string
@@ -187,25 +190,31 @@ export default function ShopByCategory({ tiles: tilesProp }: { tiles?: ShopCateg
             ref={trackRef}
             className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-1"
           >
-            {tiles.map((tile) => (
+            {tiles.map((tile, i) => (
               <Link
                 key={tile.slug}
                 to={`/category/${tile.slug}`}
                 className="group flex w-[calc(100%/3.25)] shrink-0 snap-start flex-col items-center gap-2 sm:w-[calc(100%/5.5)] lg:w-[132px]"
                 aria-label={tile.name}
               >
-                <span className="aspect-square w-full overflow-hidden rounded-full border border-line bg-white shadow-xs transition-transform duration-300 group-hover:scale-105">
-                  <img
-                    src={tile.image || catImages[tile.slug] || FAKE_PHOTOS[tile.slug] || placeholderTile(tile.name)}
-                    alt={tile.name}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover"
-                    onError={(e) => {
-                      const fb = FAKE_PHOTOS[tile.slug] || placeholderTile(tile.name)
-                      if (e.currentTarget.src !== fb) e.currentTarget.src = fb
-                    }}
-                  />
+                <span
+                  className={`aspect-square w-full overflow-hidden rounded-full p-1.5 ring-1 ring-line transition-all duration-300 group-hover:scale-105 group-hover:shadow-md ${
+                    TILE_TINTS[i % TILE_TINTS.length]
+                  }`}
+                >
+                  <span className="block h-full w-full overflow-hidden rounded-full bg-white">
+                    <img
+                      src={tile.image || catImages[tile.slug] || FAKE_PHOTOS[tile.slug] || placeholderTile(tile.name)}
+                      alt={tile.name}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover"
+                      onError={(e) => {
+                        const fb = FAKE_PHOTOS[tile.slug] || placeholderTile(tile.name)
+                        if (e.currentTarget.src !== fb) e.currentTarget.src = fb
+                      }}
+                    />
+                  </span>
                 </span>
                 <span className="line-clamp-2 text-center text-[11px] font-bold text-ink group-hover:text-primary sm:text-xs">
                   {tile.name}

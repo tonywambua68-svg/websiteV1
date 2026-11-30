@@ -45,7 +45,7 @@ export default function ProductCard({ product, priority = false }: { product: Ca
   return (
     <article className="market-card group flex h-full flex-col bg-white border border-line rounded-xl overflow-hidden hover:border-primary/40 hover:shadow-lg transition-all duration-200">
       {/* Product Image & Badges */}
-      <div className="relative aspect-square w-full bg-white p-3 overflow-hidden border-b border-slate-100 flex items-center justify-center">
+      <div className="relative aspect-square w-full bg-white p-2.5 overflow-hidden border-b border-slate-100 flex items-center justify-center">
         <Link to={`/product/${product.slug}`} className="block w-full h-full">
           <img
             src={product.image_url || PLACEHOLDER}
@@ -78,8 +78,8 @@ export default function ProductCard({ product, priority = false }: { product: Ca
           </span>
         )}
 
-        {/* Action icons: Wishlist & Compare */}
-        <div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
+        {/* Action icons: Wishlist & Compare (below the add-to-cart button) */}
+        <div className="absolute right-2 top-12 flex flex-col gap-1.5 z-10">
           <button
             type="button"
             aria-label={inWishlist ? 'Remove from wishlist' : 'Save product'}
@@ -111,7 +111,7 @@ export default function ProductCard({ product, priority = false }: { product: Ca
           title={available ? 'Add to cart' : 'Out of stock'}
           disabled={!available}
           onClick={handleAddToCart}
-          className={`absolute bottom-2 right-2 z-10 grid h-9 w-9 place-items-center rounded-full text-white shadow-md transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${
+          className={`absolute right-2 top-2 z-10 grid h-9 w-9 place-items-center rounded-full text-white shadow-md transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${
             added ? 'bg-success' : 'bg-ink hover:scale-105'
           }`}
         >
@@ -120,7 +120,7 @@ export default function ProductCard({ product, priority = false }: { product: Ca
       </div>
 
       {/* Product Information */}
-      <div className="flex flex-1 flex-col p-3 sm:p-4 gap-1.5">
+      <div className="flex flex-1 flex-col p-2.5 sm:p-3 gap-1">
         {/* Brand */}
         <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
           {product.brand_name || 'Generic'}
