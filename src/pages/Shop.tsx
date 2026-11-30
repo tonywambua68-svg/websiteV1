@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useProductStore } from '@/store/productStore'
 import ProductCard from '@/components/ProductCard'
 import type { ShopQuery } from '@/lib/domain'
 import { Search, X, SlidersHorizontal, ArrowUpDown } from 'lucide-react'
 import { classifyProduct } from '@/lib/classification'
+import { useCategoryNav } from '@/hooks/useCategoryNav'
 import BannerSlot from '@/components/BannerSlot'
 
 const SORT_OPTIONS = [
@@ -43,6 +45,7 @@ export default function Shop() {
   const currentOffers = searchParams.get('offers') || ''
   const currentQ = searchParams.get('q') || searchParams.get('search') || ''
   const currentCollection = searchParams.get('collection') || ''
+  const { departments } = useCategoryNav()
   const displayProducts = currentCollection
     ? allProducts.filter((p) => (p.collections ?? classifyProduct({ name: p.name, model: p.model, description: p.description, categorySlug: p.category_slug, processor: p.processor_model, ram: p.ram, graphics: p.graphics }).collections).includes(currentCollection))
     : products
@@ -119,6 +122,19 @@ export default function Shop() {
     return Array.from(cats).sort()
   }, [allProducts])
 
+  // Real collections derived from catalogue data (no fabricated bestsellers)
+  const collectionList = useMemo(() => {
+    const set = new Set<string>()
+    allProducts.forEach((p) => {
+      const cols = p.collections ?? classifyProduct({
+        name: p.name, model: p.model, description: p.description, categorySlug: p.category_slug,
+        processor: p.processor_model, ram: p.ram, graphics: p.graphics,
+      }).collections
+      cols.forEach((c) => set.add(c))
+    })
+    return Array.from(set).sort()
+  }, [allProducts])
+
   const selectedBrands = currentBrand.split(',').filter(Boolean)
   const toggleBrand = (brandName: string) => {
     const bSlug = brandName.toLowerCase()
@@ -166,6 +182,35 @@ export default function Shop() {
       {currentOffers === '1'
         ? <BannerSlot placement="deals" className="mb-4" />
         : <BannerSlot placement="category" className="mb-4" />}
+
+      {/* Department shortcuts (from database) */}
+      {departments.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-extrabold uppercase tracking-wide text-muted">Departments</span>
+          {departments.map((d) => (
+            <Link key={d.slug} to={`/category/${d.slug}`} className="rounded-full border border-line bg-white px-3 py-1 text-xs font-bold text-ink hover:border-primary hover:text-primary">
+              {d.name}
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {/* Collections (real data) */}
+      {collectionList.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-extrabold uppercase tracking-wide text-muted">Collections</span>
+          {collectionList.map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => updateParams({ collection: currentCollection === c ? null : c })}
+              className={`rounded-full border px-3 py-1 text-xs font-bold transition ${currentCollection === c ? 'border-primary bg-primary text-white' : 'border-line bg-white text-ink hover:border-primary hover:text-primary'}`}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+      )}
       {/* Header & Controls */}
       <div className="flex flex-col gap-4 border-b border-line pb-4 md:flex-row md:items-center md:justify-between">
         <div>

@@ -6,6 +6,8 @@ import { getSupabase } from '@/lib/supabase'
 import { useProductStore } from '@/store/productStore'
 import { useCartStore } from '@/store/cartStore'
 import { formatKES } from '@/lib/commerce'
+import { classifyProduct } from '@/lib/classification'
+import { useCategoryNav } from '@/hooks/useCategoryNav'
 import type { Category, CatalogueProduct } from '@/lib/domain'
 import BannerSlot from '@/components/BannerSlot'
 
@@ -26,6 +28,7 @@ export default function CategoryDetail() {
   const [params, setParams] = useSearchParams()
   const { products, fetchProducts, loading } = useProductStore()
   const addItem = useCartStore((s) => s.addItem)
+  const { departments } = useCategoryNav()
   const [category, setCategory] = useState<Category | null>(null)
   const [addedId, setAddedId] = useState<string | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -42,7 +45,6 @@ export default function CategoryDetail() {
     if (slug) fetchProducts({ category: slug })
   }, [slug, fetchProducts])
 
-  // Lock body scroll while the mobile drawer is open.
   useEffect(() => {
     document.body.style.overflow = drawerOpen ? 'hidden' : ''
     return () => { document.body.style.overflow = '' }
@@ -59,8 +61,18 @@ export default function CategoryDetail() {
     storages: uniq(items.map((p) => p.storage_capacity)),
     cpus: uniq(items.map((p) => p.processor_model)),
     screens: uniq(items.map((p) => p.screen_size)),
+    graphics: uniq(items.map((p) => p.graphics)),
+    conditions: uniq(items.map((p) => p.laptop_condition)),
     maxPrice: items.reduce((m, p) => Math.max(m, p.selling_price), 0),
   }), [items])
+
+  const collections = useMemo(
+    () => uniq(items.flatMap((p) => p.collections ?? classifyProduct({
+      name: p.name, model: p.model, description: p.description, categorySlug: p.category_slug,
+      processor: p.processor_model, ram: p.ram, graphics: p.graphics,
+    }).collections)),
+    [items],
+  )
 
   const selected = useMemo(() => ({
     brands: parseList(params.get('brand')),
@@ -68,6 +80,8 @@ export default function CategoryDetail() {
     storages: parseList(params.get('storage')),
     cpus: parseList(params.get('cpu')),
     screens: parseList(params.get('screen')),
+    graphics: parseList(params.get('graphics')),
+    conditions: parseList(params.get('condition')),
     pmin: params.get('pmin') || '',
     pmax: params.get('pmax') || '',
     stock: params.get('stock') || '',
@@ -83,7 +97,6 @@ export default function CategoryDetail() {
     }, { replace: true })
   }
 
-  // Toggle a value within a multi-select facet (OR within the facet).
   const toggleMulti = (key: string, value: string) => {
     setParams((prev) => {
       const next = new URLSearchParams(prev)
@@ -108,6 +121,8 @@ export default function CategoryDetail() {
       if (selected.storages.length && !selected.storages.includes(p.storage_capacity || '')) return false
       if (selected.cpus.length && !selected.cpus.includes(p.processor_model || '')) return false
       if (selected.screens.length && !selected.screens.includes(p.screen_size || '')) return false
+      if (selected.graphics.length && !selected.graphics.includes(p.graphics || '')) return false
+      if (selected.conditions.length && !selected.conditions.includes(p.laptop_condition || '')) return false
       if (p.selling_price < pmin || p.selling_price > pmax) return false
       if (selected.stock === 'in' && (p.availability !== 'in_stock' && p.owned_available < 1 && p.supplier_available < 1)) return false
       return true
@@ -123,7 +138,9 @@ export default function CategoryDetail() {
     ...selected.storages.map((v) => ({ key: 'storage', value: v, label: v })),
     ...selected.cpus.map((v) => ({ key: 'cpu', value: v, label: v })),
     ...selected.screens.map((v) => ({ key: 'screen', value: v, label: v })),
-    ...(selected.pmin || selected.pmax) ? [{ key: 'price', value: '', label: `${selected.pmin ? formatKES(Number(selected.pmin)) : 'KSh 0'} – ${selected.pmax ? formatKES(Number(selected.pmax)) : 'any'}` }] : [],
+    ...selected.graphics.map((v) => ({ key: 'graphics', value: v, label: v })),
+    ...selected.conditions.map((v) => ({ key: 'condition', value: v, label: v })),
+    ...((selected.pmin || selected.pmax) ? [{ key: 'price', value: '', label: `${selected.pmin ? formatKES(Number(selected.pmin)) : 'KSh 0'} – ${selected.pmax ? formatKES(Number(selected.pmax)) : 'any'}` }] : []),
     ...(selected.stock ? [{ key: 'stock', value: '', label: 'In stock' }] : []),
   ]
   const activeCount = activeChips.length
@@ -144,6 +161,8 @@ export default function CategoryDetail() {
 
   const title = category?.name || slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
   const hasFilters = activeCount > 0
+  const dept = departments.find((d) => d.slug === slug)
+  const subcategories = dept?.children ?? []
 
   const facetSections: Array<{ key: string; label: string; values: string[] }> = [
     { key: 'brand', label: 'Brand', values: options.brands },
@@ -151,7 +170,14 @@ export default function CategoryDetail() {
     { key: 'storage', label: 'Storage', values: options.storages },
     { key: 'cpu', label: 'Processor', values: options.cpus },
     { key: 'screen', label: 'Screen size', values: options.screens },
+    { key: 'graphics', label: 'Graphics', values: options.graphics },
+    { key: 'condition', label: 'Condition', values: options.conditions },
   ]
+
+  const listFor = (key: string): string[] =>
+    key === 'brand' ? selected.brands : key === 'ram' ? selected.rams : key === 'storage' ? selected.storages :
+    key === 'cpu' ? selected.cpus : key === 'screen' ? selected.screens : key === 'graphics' ? selected.graphics :
+    key === 'condition' ? selected.conditions : []
 
   return (
     <div className="min-h-screen bg-page pb-16">
@@ -170,20 +196,40 @@ export default function CategoryDetail() {
             </div>
           </div>
           {category?.description && <p className="mt-3 max-w-2xl text-sm text-slate-300">{category.description}</p>}
+
+          {/* Subcategory shortcuts (real children only) */}
+          {subcategories.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {subcategories.map((child) => (
+                <Link key={child.slug} to={`/category/${child.slug}`} className="rounded-full border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/15">
+                  {child.name}
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
       <div className="wrap pt-6">
         <BannerSlot placement="category" className="mb-4" />
 
+        {/* Popular brands (real catalogue data) */}
+        {options.brands.length > 0 && (
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-extrabold uppercase tracking-wide text-muted">Top brands</span>
+            {options.brands.slice(0, 8).map((b) => (
+              <button key={b} type="button" onClick={() => setParam('brand', selected.brands[0] === b && selected.brands.length === 1 ? '' : b)}
+                className={`rounded-full border px-3 py-1 text-xs font-bold transition ${selected.brands.includes(b) ? 'border-primary bg-primary text-white' : 'border-line bg-white text-ink hover:border-primary hover:text-primary'}`}>
+                {b}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Toolbar: mobile Filter button + desktop quick bar */}
         <div className="mb-4">
           <div className="mb-3 flex items-center justify-between gap-2 lg:hidden">
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-4 py-2 text-sm font-bold text-ink shadow-xs"
-            >
+            <button type="button" onClick={() => setDrawerOpen(true)} className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-4 py-2 text-sm font-bold text-ink shadow-xs">
               <SlidersHorizontal className="h-4 w-4 text-primary" />
               Filters
               {activeCount > 0 && <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-extrabold text-white">{activeCount}</span>}
@@ -191,7 +237,6 @@ export default function CategoryDetail() {
             <span className="text-xs font-semibold text-muted">{filtered.length} result{filtered.length === 1 ? '' : 's'}</span>
           </div>
 
-          {/* Desktop filter bar (unchanged behaviour, now multi-value aware) */}
           <div className="hidden rounded-xl border border-line bg-white p-3 shadow-xs sm:p-4 lg:block">
             <div className="grid grid-cols-3 gap-2 lg:grid-cols-6">
               <FilterSelect label="Brand" values={selected.brands} options={options.brands} onChange={(v) => setParam('brand', v)} />
@@ -199,6 +244,8 @@ export default function CategoryDetail() {
               <FilterSelect label="Storage" values={selected.storages} options={options.storages} onChange={(v) => setParam('storage', v)} />
               <FilterSelect label="Processor" values={selected.cpus} options={options.cpus} onChange={(v) => setParam('cpu', v)} />
               <FilterSelect label="Screen" values={selected.screens} options={options.screens} onChange={(v) => setParam('screen', v)} />
+              <FilterSelect label="Graphics" values={selected.graphics} options={options.graphics} onChange={(v) => setParam('graphics', v)} />
+              <FilterSelect label="Condition" values={selected.conditions} options={options.conditions} onChange={(v) => setParam('condition', v)} />
               <div>
                 <label className="block text-[10px] font-extrabold uppercase text-muted">Sort</label>
                 <select value={selected.sort} onChange={(e) => setParam('sort', e.target.value === 'newest' ? '' : e.target.value)} className="input mt-1 w-full !h-9 text-xs">
@@ -220,7 +267,6 @@ export default function CategoryDetail() {
             </div>
           </div>
 
-          {/* Active chips (all sizes) */}
           {hasFilters && (
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
               {activeChips.map((chip, i) => (
@@ -275,6 +321,20 @@ export default function CategoryDetail() {
             })}
           </div>
         )}
+
+        {/* Relevant collections (real data) */}
+        {collections.length > 0 && (
+          <div className="mt-10">
+            <h2 className="font-display text-lg font-extrabold text-ink">Shop by Collection</h2>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {collections.map((c) => (
+                <Link key={c} to={`/shop?collection=${encodeURIComponent(c)}`} className="rounded-full border border-line bg-white px-3 py-1.5 text-xs font-bold text-ink hover:border-primary hover:text-primary">
+                  {c}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Mobile filter drawer */}
@@ -292,8 +352,7 @@ export default function CategoryDetail() {
                   <summary className="cursor-pointer list-none text-xs font-extrabold uppercase tracking-wide text-ink">{section.label}</summary>
                   <div className="mt-2 grid grid-cols-2 gap-1.5">
                     {section.values.map((v) => {
-                      const list = section.key === 'brand' ? selected.brands : section.key === 'ram' ? selected.rams : section.key === 'storage' ? selected.storages : section.key === 'cpu' ? selected.cpus : selected.screens
-                      const checked = list.includes(v)
+                      const checked = listFor(section.key).includes(v)
                       return (
                         <label key={v} className="flex items-center gap-2 text-xs font-semibold text-ink">
                           <input type="checkbox" checked={checked} onChange={() => toggleMulti(section.key, v)} className="h-4 w-4 rounded border-line" />
