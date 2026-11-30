@@ -7,12 +7,11 @@ import RecentlyViewed from '@/components/RecentlyViewed'
 import WhereToFindUs from '@/components/WhereToFindUs'
 import ShopByCategory from '@/components/ShopByCategory'
 import HeroSlider from '@/components/HeroSlider'
-import CategorySidebar from '@/components/CategorySidebar'
 import CollectionSection, { CountdownPill } from '@/components/CollectionSection'
 import { getSupabase } from '@/lib/supabase'
 import { classifyProduct, COLLECTION_LABELS } from '@/lib/classification'
 import BannerSlot from '@/components/BannerSlot'
-import { Truck, ShieldCheck, BadgeCheck, ChevronRight, Zap, LayoutGrid } from 'lucide-react'
+import { Truck, ShieldCheck, BadgeCheck, ChevronRight, Zap } from 'lucide-react'
 import { formatKES } from '@/lib/commerce'
 
 // Official brand colours (single source of truth in index.css @theme).
@@ -126,25 +125,8 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-page pb-16">
-      {/* 1. HERO + CATEGORY SIDEBAR (marketplace layout) */}
-      <div className="wrap pt-4 md:pt-6">
-        {/* Mobile: obvious All Categories entry (opens existing drawer) */}
-        <button
-          type="button"
-          onClick={() => window.dispatchEvent(new Event('open-category-drawer'))}
-          className="mb-3 flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-white px-3 py-2.5 text-sm font-extrabold text-ink shadow-xs lg:hidden"
-        >
-          <LayoutGrid className="h-4 w-4 text-primary" /> All Categories
-        </button>
-        <div className="grid gap-4 lg:grid-cols-[260px_1fr] lg:items-start">
-          <div className="hidden lg:block">
-            <CategorySidebar />
-          </div>
-          <div className="min-w-0">
-            <HeroSlider />
-          </div>
-        </div>
-      </div>
+      {/* 1. HERO */}
+      <HeroSlider />
 
       {/* 2. SHOP BY CATEGORY (circular shortcuts) */}
       <ShopByCategory />

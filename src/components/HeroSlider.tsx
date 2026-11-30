@@ -173,7 +173,7 @@ export default function HeroSlider({ slides: slidesProp }: { slides?: HeroSlideD
 
   return (
     <section
-      className="w-full"
+      className="wrap pt-4 md:pt-6"
       aria-roledescription="carousel"
       aria-label="Promotions"
       onMouseEnter={() => setHovering(true)}
