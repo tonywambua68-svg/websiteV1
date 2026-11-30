@@ -177,8 +177,8 @@ export default function Home() {
       />
 
       {/* 7. BUSINESS & BULK SALES — deep navy */}
-      <section className="mt-8" style={{ background: C.navy }}>
-        <div className="wrap py-8">
+      <section className="wrap mt-8">
+        <div className="rounded-xl border border-white/10 p-6 shadow-xs sm:p-8" style={{ background: C.navy }}>
           <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-cyan">
@@ -217,8 +217,8 @@ export default function Home() {
 
       {/* 8. FLASH SALES (DB-driven, only when active sales exist) */}
       {flashSales.length > 0 && (
-        <section className="mt-8" style={{ background: C.navy }}>
-          <div className="wrap py-6">
+        <section className="wrap mt-8">
+          <div className="rounded-xl border border-white/10 p-4 shadow-xs sm:p-5" style={{ background: C.navy }}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2.5">
                 <span className="h-7 w-1.5 shrink-0 rounded-full" style={{ background: C.amber }} aria-hidden="true" />

@@ -62,9 +62,13 @@ export default function CollectionSection({
   if (products.length === 0) return null
 
   return (
-    <section className={`mt-8 ${className}`} style={{ background }}>
-      <div className="wrap py-6 sm:py-7">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+    <section className={`wrap mt-8 ${className}`}>
+      <div
+        className="overflow-hidden rounded-xl border shadow-xs"
+        style={{ background, borderColor: dark ? 'rgba(255,255,255,0.12)' : '#E2E8F0' }}
+      >
+        <div className="p-3 sm:p-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <span
               className="h-7 w-1.5 shrink-0 rounded-full"
@@ -146,6 +150,7 @@ export default function CollectionSection({
             ))}
           </div>
         )}
+        </div>
       </div>
     </section>
   )
