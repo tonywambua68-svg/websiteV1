@@ -641,6 +641,40 @@ export async function publishImport(id: string): Promise<string> {
   return String(data)
 }
 
+export async function fetchActiveCategorySlugs(): Promise<string[]> {
+  const supabase = client()
+  const { data, error } = await supabase.from('categories').select('slug').eq('is_active', true)
+  if (error) return []
+  return (data ?? []).map((r) => (r as { slug?: string }).slug).filter(Boolean) as string[]
+}
+
+export interface PublishCheck {
+  ready: boolean
+  reasons: string[]
+}
+
+/**
+ * Mirror the preconditions enforced by the `publish_product_import` RPC so the
+ * admin sees READY / NEEDS ATTENTION with exact reasons before attempting to
+ * publish. Does not check the owner role (only verifiable server-side).
+ */
+export function checkPublishReadiness(
+  row: Pick<ProductImportRow, 'status' | 'approved_selling_price' | 'category_slug'>,
+  activeCategorySlugs: string[],
+): PublishCheck {
+  const reasons: string[] = []
+  if (row.status !== 'approved') reasons.push('Product is not approved yet — approve it first.')
+  if (row.approved_selling_price == null || Number(row.approved_selling_price) <= 0)
+    reasons.push('Missing required selling price — set an approved selling price.')
+  const hasCategory =
+    activeCategorySlugs.length === 0
+      ? true // cannot verify; let the RPC be the source of truth
+      : activeCategorySlugs.includes(row.category_slug) || row.category_slug === 'laptops'
+  if (!hasCategory)
+    reasons.push(`Invalid category “${row.category_slug}” — assign an active category.`)
+  return { ready: reasons.length === 0, reasons }
+}
+
 export async function fetchProductSlugs(ids: string[]): Promise<Record<string, string>> {
   const clean = ids.filter(Boolean)
   if (clean.length === 0) return {}

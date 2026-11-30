@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import AdminLayout from './AdminLayout'
-import { fetchImports, bulkPublish, fetchProductSlugs, type ProductImportRow, type BulkPublishResult } from '@/lib/productImports'
+import { fetchImports, bulkPublish, fetchProductSlugs, fetchActiveCategorySlugs, checkPublishReadiness, type ProductImportRow, type BulkPublishResult } from '@/lib/productImports'
 import { formatKES } from '@/lib/commerce'
 import { Loader2, Rocket, AlertTriangle, CheckCircle2, XCircle, RefreshCw, ExternalLink, Info } from 'lucide-react'
 
@@ -10,6 +10,7 @@ export default function AdminProductPublishing() {
   const [selected, setSelected] = useState<Record<string, boolean>>({})
   const [results, setResults] = useState<BulkPublishResult[]>([])
   const [slugById, setSlugById] = useState<Record<string, string>>({})
+  const [activeCats, setActiveCats] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -20,6 +21,7 @@ export default function AdminProductPublishing() {
     try {
       const rows = await fetchImports()
       setImports(rows)
+      setActiveCats(await fetchActiveCategorySlugs())
       const publishedIds = rows.filter((r) => r.linked_product_id).map((r) => r.linked_product_id as string)
       if (publishedIds.length > 0) {
         fetchProductSlugs(publishedIds).then(setSlugById).catch(() => setSlugById({}))
@@ -57,8 +59,18 @@ export default function AdminProductPublishing() {
     setBusy(true)
     setError(null)
     setResults([])
+    const notReady = selectedRows.filter((r) => !checkPublishReadiness(r, activeCats).ready)
+    const readyRows = selectedRows.filter((r) => checkPublishReadiness(r, activeCats).ready)
+    if (readyRows.length === 0) {
+      setError('None of the selected products are ready to publish. Resolve the “Needs attention” items first.')
+      setBusy(false)
+      return
+    }
     try {
-      const report = await bulkPublish(selectedRows.map((r) => ({ id: r.id, title: r.title })))
+      const report = await bulkPublish(readyRows.map((r) => ({ id: r.id, title: r.title })))
+      for (const r of notReady) {
+        report.push({ importId: r.id, title: r.title, ok: false, message: `Skipped — ${checkPublishReadiness(r, activeCats).reasons.join(' ')}` })
+      }
       setResults(report)
       setSelected({})
       const newIds = report.filter((r) => r.ok && r.productId).map((r) => r.productId as string)
@@ -161,11 +173,14 @@ export default function AdminProductPublishing() {
                 <th className="px-3 py-2">Product</th>
                 <th className="px-3 py-2">Supplier</th>
                 <th className="px-3 py-2">Selling price</th>
+                <th className="px-3 py-2">Readiness</th>
                 <th className="px-3 py-2">Review</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {approved.map((row) => (
+              {approved.map((row) => {
+                const check = checkPublishReadiness(row, activeCats)
+                return (
                 <tr key={row.id} className="hover:bg-mist/60">
                   <td className="px-3 py-2">
                     <input
@@ -186,12 +201,29 @@ export default function AdminProductPublishing() {
                     {row.approved_selling_price != null ? formatKES(row.approved_selling_price) : '—'}
                   </td>
                   <td className="px-3 py-2">
+                    {check.ready ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald/10 px-2 py-0.5 text-[10px] font-extrabold uppercase text-emerald">
+                        <CheckCircle2 className="h-3 w-3" /> Ready
+                      </span>
+                    ) : (
+                      <div className="text-[11px] font-bold text-error">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-error/10 px-2 py-0.5 text-[10px] font-extrabold uppercase">
+                          <AlertTriangle className="h-3 w-3" /> Needs attention
+                        </span>
+                        <ul className="mt-1 list-disc pl-4 text-[10px] font-semibold text-error/90">
+                          {check.reasons.map((r) => <li key={r}>{r}</li>)}
+                        </ul>
+                      </div>
+                    )}
+                  </td>
+                  <td className="px-3 py-2">
                     <Link to={`/admin/product-review/${row.id}`} className="text-[11px] font-bold text-teal hover:underline">
                       Open
                     </Link>
                   </td>
                 </tr>
-              ))}
+                )
+              })}
             </tbody>
           </table>
         </div>

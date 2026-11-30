@@ -15,6 +15,8 @@ import {
   approveImport,
   publishImport,
   fetchProductSlugs,
+  fetchActiveCategorySlugs,
+  checkPublishReadiness,
   type ProductImportRow,
   type ImportImage,
   type AcquisitionCostRow,
@@ -188,6 +190,7 @@ export default function AdminProductReview() {
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [activeCats, setActiveCats] = useState<string[]>([])
 
   const load = async () => {
     if (!id) return
@@ -200,6 +203,7 @@ export default function AdminProductReview() {
         fetchAcquisitionCosts(id).catch(() => [] as AcquisitionCostRow[]),
         loadMarkupTiers().catch(() => DEFAULT_MARKUP_TIERS),
       ])
+      setActiveCats(await fetchActiveCategorySlugs())
       if (!importRow) {
         setError('This import could not be found.')
         return
@@ -388,7 +392,12 @@ export default function AdminProductReview() {
   }
 
   const handlePublish = async () => {
-    if (!id) return
+    if (!id || !row) return
+    const check = checkPublishReadiness(row, activeCats)
+    if (!check.ready) {
+      setError(`Not ready to publish:\n• ${check.reasons.join('\n• ')}`)
+      return
+    }
     setBusy(true)
     setError(null)
     try {
@@ -624,11 +633,30 @@ export default function AdminProductReview() {
                 <CheckCircle2 className="h-4 w-4" /> Approve product
               </button>
             )}
-            {row.status === 'approved' && (
-              <button type="button" onClick={handlePublish} disabled={busy} className="btn btn-emerald !h-9 text-xs font-bold shadow-xs disabled:opacity-50">
-                <Rocket className="h-4 w-4" /> Publish to store
-              </button>
-            )}
+            {row.status === 'approved' && (() => {
+              const check = checkPublishReadiness(row, activeCats)
+              return (
+                <div className="space-y-2">
+                  {check.ready ? (
+                    <p className="inline-flex items-center gap-1 rounded-full bg-emerald/10 px-2 py-0.5 text-[10px] font-extrabold uppercase text-emerald">
+                      <CheckCircle2 className="h-3 w-3" /> Ready to publish
+                    </p>
+                  ) : (
+                    <div className="rounded-lg border border-error/30 bg-error/10 p-2 text-[11px] font-bold text-error">
+                      <p className="inline-flex items-center gap-1 uppercase">
+                        <AlertTriangle className="h-3 w-3" /> Needs attention
+                      </p>
+                      <ul className="mt-1 list-disc pl-4 text-[10px] font-semibold">
+                        {check.reasons.map((r) => <li key={r}>{r}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                  <button type="button" onClick={handlePublish} disabled={busy} className="btn btn-emerald !h-9 w-full text-xs font-bold shadow-xs disabled:opacity-50">
+                    <Rocket className="h-4 w-4" /> Publish to store
+                  </button>
+                </div>
+              )
+            })()}
             {row.status === 'published' && liveSlug && (
               <Link to={`/product/${liveSlug}`} className="btn btn-outline !h-9 text-xs font-bold">
                 <ExternalLink className="h-4 w-4" /> View live product
