@@ -132,6 +132,7 @@ export default function Home() {
           ctaLabel="See all deals"
           products={deals}
           accent="amber"
+          tone="deals"
           headerExtra={
             <span className="hidden items-center gap-1 rounded-full bg-amber/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-amber-700 sm:inline-flex">
               <Flame className="h-3 w-3" /> Deals
@@ -147,6 +148,7 @@ export default function Home() {
         to="/shop?featured=1"
         products={featured.length > 0 ? featured : newArrivals}
         accent="blue"
+        tone="white"
       />
 
       {/* 5. NEW ARRIVALS */}
@@ -157,6 +159,7 @@ export default function Home() {
           to="/shop?sort=newest"
           products={newArrivals}
           accent="blue"
+          tone="blue"
         />
       )}
 
@@ -167,6 +170,7 @@ export default function Home() {
         to="/shop?category=laptops"
         products={featuredLaptops}
         accent="blue"
+        tone="tint"
       />
 
       {/* 7. BUSINESS & BULK SALES PROMO */}
@@ -211,8 +215,8 @@ export default function Home() {
       {/* 8. FLASH SALES (DB-driven, only when active sales exist) */}
       {flashSales.length > 0 && (
         <section className="wrap mt-8">
-          <div className="overflow-hidden rounded-xl border border-line bg-white shadow-xs">
-            <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-3 sm:px-4">
+          <div className="overflow-hidden rounded-xl border border-amber/40 bg-soft shadow-xs">
+            <div className="flex items-center justify-between gap-3 border-b border-amber/30 px-3 py-3 sm:px-4">
               <div className="flex min-w-0 items-center gap-2.5">
                 <span className="h-6 w-1.5 shrink-0 rounded-full bg-error" aria-hidden="true" />
                 <div className="min-w-0">
@@ -269,13 +273,14 @@ export default function Home() {
       ))}
 
       {/* 10. CATEGORY COLLECTIONS (deterministic classification, hide empty) */}
-      {autoSections.map((section) => (
+      {autoSections.map((section, i) => (
         <ProductSection
           key={section.key}
           title={section.title}
           to={section.to}
           products={section.items.slice(0, 12)}
           accent="blue"
+          tone={i % 2 === 0 ? 'white' : 'neutral'}
         />
       ))}
 
@@ -286,6 +291,7 @@ export default function Home() {
           to="/shop?sort=bestselling"
           products={bestsellers}
           accent="blue"
+          tone="pale"
         />
       )}
 
@@ -334,63 +340,73 @@ export default function Home() {
 
       {/* 12. SHOP BY TOP BRANDS */}
       <section className="wrap mt-8">
-        <div className="flex items-center justify-between border-b border-line pb-3">
-          <div>
-            <h2 className="font-display text-lg sm:text-xl font-bold text-ink">Shop by Brand</h2>
-            <p className="text-xs text-muted">Leading enterprise and consumer electronics manufacturers.</p>
-          </div>
-          <Link to="/shop" className="link-pill">All brands →</Link>
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {TOP_BRANDS.map((b) => (
-            <Link
-              key={b.slug}
-              to={`/shop?brand=${b.slug}`}
-              className="flex items-center justify-between rounded-xl border border-line bg-white p-3.5 shadow-xs transition hover:border-primary hover:shadow-sm"
-            >
-              <div>
-                <p className="font-display text-sm font-bold text-ink">{b.name}</p>
-                <p className="text-[10px] text-muted">{b.tag}</p>
+        <div className="rounded-xl border border-ink/10 bg-tint p-3 shadow-xs sm:p-4">
+          <div className="flex items-center justify-between gap-3 pb-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="h-6 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
+              <div className="min-w-0">
+                <h2 className="truncate font-display text-base font-extrabold text-ink sm:text-lg">Shop by Brand</h2>
+                <p className="truncate text-[11px] text-muted sm:text-xs">Leading enterprise and consumer electronics manufacturers.</p>
               </div>
-              <ChevronRight className="h-4 w-4 text-slate-400" />
-            </Link>
-          ))}
+            </div>
+            <Link to="/shop" className="link-pill">All brands →</Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {TOP_BRANDS.map((b) => (
+              <Link
+                key={b.slug}
+                to={`/shop?brand=${b.slug}`}
+                className="flex items-center justify-between rounded-xl border border-line bg-white p-3.5 shadow-xs transition hover:border-primary hover:shadow-sm"
+              >
+                <div>
+                  <p className="font-display text-sm font-bold text-ink">{b.name}</p>
+                  <p className="text-[10px] text-muted">{b.tag}</p>
+                </div>
+                <ChevronRight className="h-4 w-4 text-slate-400" />
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* 13. BROWSE BY USE */}
       <section className="wrap mt-8">
-        <div className="flex items-center justify-between border-b border-line pb-3">
-          <div>
-            <h2 className="font-display text-lg sm:text-xl font-bold text-ink">Browse by Use</h2>
-            <p className="text-xs text-muted">Find the right device for how you work and study.</p>
-          </div>
-          <Link to="/shop" className="link-pill">Shop all →</Link>
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {USE_CARDS.map((u) => (
-            <Link
-              key={u.name}
-              to={u.to}
-              className="group flex items-center gap-3 rounded-xl border border-line bg-white p-3 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary hover:shadow-md"
-            >
-              <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-line bg-slate-50">
-                <img
-                  src={repImage(u.slug)}
-                  alt={u.name}
-                  loading="lazy"
-                  className="h-full w-full object-contain p-1"
-                  onError={(e) => {
-                    e.currentTarget.src = PLACEHOLDER
-                  }}
-                />
-              </div>
+        <div className="rounded-xl border border-line bg-white p-3 shadow-xs sm:p-4">
+          <div className="flex items-center justify-between gap-3 pb-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="h-6 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
               <div className="min-w-0">
-                <p className="font-display text-sm font-bold text-ink group-hover:text-primary">{u.name}</p>
-                <p className="mt-0.5 text-[11px] text-muted line-clamp-2">{u.desc}</p>
+                <h2 className="truncate font-display text-base font-extrabold text-ink sm:text-lg">Browse by Use</h2>
+                <p className="truncate text-[11px] text-muted sm:text-xs">Find the right device for how you work and study.</p>
               </div>
-            </Link>
-          ))}
+            </div>
+            <Link to="/shop" className="link-pill">Shop all →</Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {USE_CARDS.map((u) => (
+              <Link
+                key={u.name}
+                to={u.to}
+                className="group flex items-center gap-3 rounded-xl border border-line bg-white p-3 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary hover:shadow-md"
+              >
+                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-line bg-slate-50">
+                  <img
+                    src={repImage(u.slug)}
+                    alt={u.name}
+                    loading="lazy"
+                    className="h-full w-full object-contain p-1"
+                    onError={(e) => {
+                      e.currentTarget.src = PLACEHOLDER
+                    }}
+                  />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-display text-sm font-bold text-ink group-hover:text-primary">{u.name}</p>
+                  <p className="mt-0.5 text-[11px] text-muted line-clamp-2">{u.desc}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 

@@ -5,11 +5,23 @@ import ProductCard from '@/components/ProductCard'
 import type { CatalogueProduct } from '@/lib/domain'
 
 type Accent = 'blue' | 'amber' | 'neutral'
+type Tone = 'white' | 'blue' | 'pale' | 'neutral' | 'tint' | 'deals'
 
 const ACCENT: Record<Accent, { bar: string }> = {
   blue: { bar: 'bg-primary' },
   amber: { bar: 'bg-amber' },
   neutral: { bar: 'bg-ink' },
+}
+
+// Coordinated section backgrounds. Product cards stay white so they always
+// contrast against the tinted panel behind them.
+const TONE: Record<Tone, { panel: string; border: string; divider: string }> = {
+  white: { panel: 'bg-white', border: 'border-line', divider: 'border-line' },
+  blue: { panel: 'bg-sky-soft', border: 'border-primary/15', divider: 'border-primary/15' },
+  pale: { panel: 'bg-sky-pale', border: 'border-primary/20', divider: 'border-primary/20' },
+  neutral: { panel: 'bg-soft', border: 'border-line', divider: 'border-line' },
+  tint: { panel: 'bg-tint', border: 'border-ink/10', divider: 'border-ink/10' },
+  deals: { panel: 'bg-soft', border: 'border-amber/40', divider: 'border-amber/30' },
 }
 
 interface ProductSectionProps {
@@ -19,6 +31,7 @@ interface ProductSectionProps {
   ctaLabel?: string
   products: CatalogueProduct[]
   accent?: Accent
+  tone?: Tone
   carousel?: boolean
   className?: string
   headerExtra?: ReactNode
@@ -31,6 +44,7 @@ export default function ProductSection({
   ctaLabel = 'View all',
   products,
   accent = 'blue',
+  tone = 'white',
   carousel = true,
   className = '',
   headerExtra,
@@ -44,12 +58,13 @@ export default function ProductSection({
   if (products.length === 0) return null
 
   const bar = ACCENT[accent].bar
+  const t = TONE[tone]
   const showArrows = carousel && products.length > 2
 
   return (
     <section className={`wrap mt-8 ${className}`}>
-      <div className="overflow-hidden rounded-xl border border-line bg-white shadow-xs">
-        <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-3 sm:px-4">
+      <div className={`overflow-hidden rounded-xl border shadow-xs ${t.panel} ${t.border}`}>
+        <div className={`flex items-center justify-between gap-3 border-b px-3 py-3 sm:px-4 ${t.divider}`}>
           <div className="flex min-w-0 items-center gap-2.5">
             <span className={`h-6 w-1.5 shrink-0 rounded-full ${bar}`} aria-hidden="true" />
             <div className="min-w-0">

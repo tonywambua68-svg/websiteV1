@@ -1,40 +1,51 @@
 @import "tailwindcss";
 
 @theme {
-  /* OREMITECH Marketplace Palette */
-  --color-ink: #101820;             /* Deep Charcoal / Near-black */
-  --color-dark-bg: #101820;         /* Primary Dark Header/Footer */
-  --color-footer-bg: #101820;       /* Footer Background */
-  --color-surface: #FFFFFF;         /* Crisp White Container */
-  --color-card: #FFFFFF;            /* Product Card Background */
-  --color-page: #F4F6F8;            /* Light Grey Marketplace Background (Jumia/Amazon) */
-  --color-mist: #F4F6F8;            /* Alias for light page bg */
-  
-  /* Primary Interactive Brand Colors */
-  --color-primary: #087BFF;         /* Electric Blue - primary CTAs & links */
-  --color-primary-hover: #0062cc;   /* Darker Blue on Hover */
-  --color-cyan: #00C8E8;            /* Cyan accent */
-  --color-accent: #00C8E8;          /* Accent cyan */
-  
-  /* Neutral Borders & Dividers */
-  --color-line: #E2E8F0;            /* Soft Slate Border */
-  --color-border-subtle: #EDF2F7;   /* Extra Subtle Border */
-  --color-muted: #64748B;           /* Cool Slate Grey Text */
-  --color-text-secondary: #475569;  /* Secondary Text */
-  
-  /* Functional / Status Colors */
-  --color-success: #16A34A;         /* Verified Green (functional only: In Stock, Success) */
-  --color-emerald: #16A34A;         /* Restrained functional green */
-  --color-teal: #087BFF;            /* Redirected from old teal to electric blue */
-  --color-warning: #F59E0B;         /* Amber warning */
-  --color-amber: #F5A31A;           /* Amber/Gold for Ratings & Special Badges */
-  --color-error: #DC2626;           /* Crisp Red for Discounts & Errors */
+  /* ===== OREMITECH Official Brand Palette (single source of truth) ===== */
+  /* Primary */
+  --color-ink: #101828;             /* Deep Navy — headings & dark surfaces */
+  --color-navy: #101828;
+  --color-navy-2: #172B4D;          /* Secondary Navy */
+  --color-dark-bg: #101828;
+  --color-footer-bg: #101828;
 
-  /* Back-compat aliases (legacy token names still referenced across the app).
-     Mapped onto the premium navy/electric-blue system so no styles break. */
-  --color-tealdeep: #0062CC;        /* Legacy "teal deep" -> primary hover blue */
-  --color-mint: #EAF3FF;            /* Legacy "mint" -> light blue tint surface */
-  --color-emeralddeep: #15803D;     /* Legacy "emerald deep" -> dark success green */
+  /* Surfaces & section backgrounds */
+  --color-surface: #FFFFFF;
+  --color-card: #FFFFFF;
+  --color-page: #F4F6FA;            /* Main page background */
+  --color-mist: #F4F6FA;
+  --color-soft: #F8FAFC;            /* Soft neutral section */
+  --color-tint: #E9EEF6;            /* Light navy tint section */
+  --color-sky-soft: #EFF6FF;        /* Light blue section */
+  --color-sky-pale: #EAF2FF;        /* Pale blue section */
+
+  /* Accent */
+  --color-primary: #1677FF;         /* Electric Blue */
+  --color-primary-hover: #0958D9;   /* Blue hover */
+  --color-brand: #1677FF;
+  --color-brand-hover: #0958D9;
+  --color-cyan: #00C8E8;
+  --color-accent: #00C8E8;
+
+  /* Text & borders */
+  --color-line: #E2E8F0;
+  --color-border-subtle: #EDF2F7;
+  --color-muted: #64748B;           /* Secondary text */
+  --color-text-secondary: #475569;
+  --color-subtle: #94A3B8;          /* Muted text */
+
+  /* Functional / status */
+  --color-success: #16A34A;         /* Stock & success only */
+  --color-emerald: #16A34A;
+  --color-teal: #1677FF;            /* Legacy alias -> electric blue */
+  --color-warning: #F59E0B;
+  --color-amber: #F59E0B;           /* Deals */
+  --color-error: #DC2626;           /* Discounts & errors */
+
+  /* Back-compat aliases (legacy token names still referenced across the app). */
+  --color-tealdeep: #0958D9;        /* Legacy "teal deep" -> blue hover */
+  --color-mint: #EFF6FF;            /* Legacy "mint" -> light blue tint */
+  --color-emeralddeep: #15803D;     /* Legacy "emerald deep" -> dark success */
 }
 
 /* Reusable pill button for "See all / View all" style links (never underlined). */
