@@ -163,38 +163,44 @@ export interface TemplateContext {
   settings?: Record<string, unknown>
 }
 
-const clip = (v: string): string => (v.length > 2000 ? v.slice(0, 1997) + '…' : v)
-
-/** Build the exact variable map a Resend template expects, from real DB values. */
+/** Build the exact variable map a Resend template expects, from real DB values.
+ *  Keys are UPPERCASE to match the published Resend templates. */
 export function buildVariables(event: EmailEvent, ctx: TemplateContext): Record<string, string | number> {
   const o = ctx.order
   const p = ctx.payment || {}
   const s = ctx.settings || {}
   const orderNumber = String(o.order_number ?? '')
-  const itemsText = (ctx.items || []).map((i) => `${String(i.product_name)} × ${Number(i.quantity)} — ${kes(i.line_total)}`).join('\n')
+  const methodRaw = String(o.payment_method ?? '')
+  const paymentMethod = methodRaw === 'mpesa_paybill' ? 'M-PESA'
+    : methodRaw === 'cash_on_delivery' ? 'Cash on Delivery'
+    : methodRaw.replace(/_/g, ' ')
+  const statusRaw = String(p.status || 'unpaid')
+  // Never report paid unless the payment record is actually confirmed.
+  const paymentStatus = statusRaw === 'confirmed' ? 'Paid and confirmed'
+    : statusRaw === 'pending' ? 'Pending confirmation'
+    : statusRaw === 'failed' ? 'Failed'
+    : statusRaw === 'refunded' ? 'Refunded' : 'Not paid'
   const base: Record<string, string | number> = {
-    customer_name: String(o.guest_name ?? ''),
-    customer_email: String(o.guest_email ?? ''),
-    order_number: orderNumber,
-    order_date: o.created_at ? formatNairobi(o.created_at) : '',
-    items: clip(itemsText),
-    subtotal: kes(o.subtotal),
-    delivery_fee: kes(o.delivery_fee),
-    total: kes(o.total),
-    delivery_address: String(o.delivery_location ?? ''),
-    payment_method: String(o.payment_method ?? ''),
-    payment_status: String(p.status || 'unpaid'),
-    tracking_url: `${ctx.siteUrl}/order-tracking?number=${encodeURIComponent(orderNumber)}`,
-    support_email: String(s.store_email || 'support@oremitech.co.ke'),
-    support_phone: String(s.whatsapp_e164 || ''),
-    logo_url: `${ctx.siteUrl}/logo.svg`,
-    website_url: ctx.siteUrl,
+    CUSTOMER_NAME: String(o.guest_name ?? ''),
+    DELIVERY_ADDRESS: String(o.delivery_location ?? ''),
+    DELIVERY_FEE: kes(o.delivery_fee),
+    ITEMS_HTML: renderOrderItemsTable(ctx.items || []),
+    ORDER_DATE: o.created_at ? formatNairobi(o.created_at) : '',
+    ORDER_NUMBER: orderNumber,
+    PAYMENT_METHOD: paymentMethod,
+    PAYMENT_STATUS: paymentStatus,
+    SUBTOTAL: kes(o.subtotal),
+    SUPPORT_EMAIL: String(s.store_email || 'oremitechsolutions@gmail.com'),
+    SUPPORT_PHONE: String(s.whatsapp_e164 || ''),
+    TOTAL: kes(o.total),
+    TRACKING_URL: `${ctx.siteUrl}/order-tracking?number=${encodeURIComponent(orderNumber)}`,
+    WEBSITE_URL: ctx.siteUrl,
   }
   if (event === 'PAYMENT_CONFIRMATION') {
-    base.amount_paid = kes(ctx.meta?.amount ?? p.amount ?? o.total)
-    base.payment_reference = String(ctx.meta?.reference || p.reference || '')
+    base.AMOUNT_PAID = kes(ctx.meta?.amount ?? p.amount ?? o.total)
+    base.PAYMENT_REFERENCE = String(ctx.meta?.reference || p.reference || '')
   }
-  if (event === 'INVOICE') base.invoice_number = `INV-${orderNumber}`
-  if (event === 'BUSINESS_QUOTATION') base.reference = String(ctx.meta?.reference || '')
+  if (event === 'INVOICE') base.INVOICE_NUMBER = `INV-${orderNumber}`
+  if (event === 'BUSINESS_QUOTATION') base.REFERENCE = String(ctx.meta?.reference || '')
   return base
 }
