@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { sendEmail } from '../_shared/email.ts'
+import { DEFAULT_SUPPORT_CONTACT_EMAIL, sendEmail } from '../_shared/email.ts'
+import { buildVariables, esc, eventForTemplate, formatNairobi, kes, renderEmailShell, renderOrderItemsTable, renderOrderTotals, templateIdFor } from '../_shared/templates.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -13,31 +14,17 @@ const json = (body: Record<string, unknown>, status = 200) => new Response(JSON.
   headers: { ...corsHeaders, 'Content-Type': 'application/json' },
 })
 
-function escapeHtml(value: unknown): string {
-  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[character]!))
-}
-
-function formatKes(value: unknown): string {
-  return `KSh ${Number(value || 0).toLocaleString('en-KE', { maximumFractionDigits: 2 })}`
-}
-
 function paymentLabel(method: string): string {
   if (method === 'mpesa_paybill') return 'M-PESA'
   if (method === 'cash_on_delivery') return 'Cash on Delivery'
-  return String(method || '').replace(/_/g, ' ') || 'Payment'
+  return String(method || 'pending').replace(/_/g, ' ')
 }
 
 serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
-  const from = Deno.env.get('EMAIL_FROM') || Deno.env.get('RESEND_FROM_EMAIL')
-  const siteUrl = Deno.env.get('PUBLIC_SITE_URL')?.replace(/\/$/, '')
-  if (!from || !siteUrl) {
-    return json({ error: 'Order email is not configured. Set EMAIL_FROM (and provider secrets) and PUBLIC_SITE_URL.' }, 503)
-  }
+  const siteUrl = (Deno.env.get('PUBLIC_SITE_URL') || 'https://oremitech.co.ke').replace(/\/$/, '')
 
   try {
     const body = await request.json()
@@ -58,32 +45,68 @@ serve(async (request) => {
     if (orderError || !order) return json({ error: 'Order not found.' }, 404)
     if (!order.guest_email) return json({ sent: false, reason: 'no_email' })
 
-    // Claim a single send attempt. A retry after a timeout cannot send a duplicate
-    // customer email or alter any order/payment records.
-    const { error: claimError } = await service.from('order_email_dispatches').insert({
-      order_id: order.id, email_type: 'order_confirmation', status: 'sending',
-    })
-    if (claimError) {
-      const { data: prior } = await service.from('order_email_dispatches')
-        .select('status').eq('order_id', order.id).eq('email_type', 'order_confirmation').maybeSingle()
-      if (prior?.status === 'sent') return json({ sent: true, already_sent: true })
-      if (prior?.status === 'failed') {
-        const { data: reclaimed } = await service.from('order_email_dispatches')
-          .update({ status: 'sending', attempted_at: new Date().toISOString() })
-          .eq('order_id', order.id).eq('email_type', 'order_confirmation').eq('status', 'failed')
-          .select('order_id').maybeSingle()
-        if (!reclaimed) return json({ sent: false, reason: 'already_attempted' })
-      } else {
+    const { data: tpl } = await service.from('email_templates').select('is_enabled').eq('key', 'order_confirmation').maybeSingle()
+    if (tpl && !tpl.is_enabled) return json({ sent: false, reason: 'template_disabled' })
+
+    // Coordinate atomically via email_outbox so trigger + browser call never duplicate.
+    const idempKey = `order_confirmation/${order.id}`
+    const subject = `OREMITECH order confirmation ${order.order_number}`
+
+    const { data: existingOutbox } = await service.from('email_outbox')
+      .select('id, status, attempts')
+      .eq('idempotency_key', idempKey)
+      .maybeSingle()
+
+    let outboxId: string | null = null
+    if (existingOutbox) {
+      if (existingOutbox.status === 'sent' || existingOutbox.status === 'delivered') {
+        return json({ sent: true, already_sent: true })
+      }
+      if (existingOutbox.status === 'sending') {
         return json({ sent: false, reason: 'already_attempted' })
       }
+      const { data: claimed } = await service.from('email_outbox')
+        .update({ status: 'sending', attempts: (existingOutbox.attempts ?? 0) + 1, updated_at: new Date().toISOString() })
+        .eq('id', existingOutbox.id)
+        .in('status', ['queued', 'failed'])
+        .select('id')
+        .maybeSingle()
+      if (!claimed) return json({ sent: false, reason: 'already_attempted' })
+      outboxId = claimed.id
+    } else {
+      const { data: inserted } = await service.from('email_outbox').insert({
+        recipient: order.guest_email,
+        subject,
+        template: 'order_confirmation',
+        category: 'order',
+        order_number: order.order_number,
+        reference_code: order.order_number,
+        trigger_event: 'orders.insert',
+        sender_identity: 'orders',
+        sender_email: 'orders@mail.oremitech.co.ke',
+        status: 'sending',
+        attempts: 1,
+        idempotency_key: idempKey,
+        meta: { order_id: order.id },
+      }).select('id').maybeSingle()
+      if (!inserted) return json({ sent: false, reason: 'already_attempted' })
+      outboxId = inserted.id
     }
 
-    const [{ data: items, error: itemsError }, { data: payment }, { data: settings }] = await Promise.all([
+    // Keep legacy order_email_dispatches in sync.
+    await service.from('order_email_dispatches').upsert({
+      order_id: order.id,
+      email_type: 'order_confirmation',
+      status: 'sending',
+      attempted_at: new Date().toISOString(),
+    }, { onConflict: 'order_id,email_type' })
+
+    const [{ data: items, error: itemsError }, { data: payment }] = await Promise.all([
       service.from('order_items').select('product_name, quantity, unit_price, line_total').eq('order_id', order.id).order('id'),
       service.from('payment_records').select('status').eq('order_id', order.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
-      service.rpc('public_business_settings'),
     ])
     if (itemsError || !items?.length) {
+      await service.from('email_outbox').update({ status: 'failed', last_error: 'Saved order items could not be read.', updated_at: new Date().toISOString() }).eq('id', outboxId)
       await service.from('order_email_dispatches').update({ status: 'failed' }).eq('order_id', order.id).eq('email_type', 'order_confirmation')
       return json({ error: 'Saved order items could not be read.' }, 500)
     }
@@ -93,31 +116,55 @@ serve(async (request) => {
       : paymentStatus === 'pending' ? 'Pending confirmation'
       : paymentStatus === 'failed' ? 'Failed'
       : paymentStatus === 'refunded' ? 'Refunded' : 'Not paid'
-    const publicSettings = settings && typeof settings === 'object' ? settings as Record<string, string> : {}
-    const supportEmail = String(publicSettings.store_email || '')
-    const whatsapp = String(publicSettings.whatsapp_e164 || '').replace(/\D/g, '')
-    const date = new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Nairobi' }).format(new Date(order.created_at))
-    const itemRows = items.map((item) => `<tr><td style="padding:12px;border-bottom:1px solid #e5eeeb">${escapeHtml(item.product_name)}</td><td style="padding:12px;border-bottom:1px solid #e5eeeb;text-align:center">${Number(item.quantity)}</td><td style="padding:12px;border-bottom:1px solid #e5eeeb;text-align:right">${formatKes(item.unit_price)}</td><td style="padding:12px;border-bottom:1px solid #e5eeeb;text-align:right">${formatKes(item.line_total)}</td></tr>`).join('')
-    const discountRow = Number(order.discount) > 0 ? `<tr><td colspan="3" style="padding:6px 0;color:#58716a">Discount</td><td style="text-align:right">−${formatKes(order.discount)}</td></tr>` : ''
-    const helpLine = [supportEmail ? `Email <a href="mailto:${escapeHtml(supportEmail)}" style="color:#087f73">${escapeHtml(supportEmail)}</a>` : '', whatsapp ? `WhatsApp <a href="https://wa.me/${escapeHtml(whatsapp)}" style="color:#087f73">${escapeHtml(publicSettings.whatsapp_e164)}</a>` : ''].filter(Boolean).join(' · ')
-    const logoUrl = `${siteUrl}/logo.svg`
-    const trackingUrl = `${siteUrl}/order-tracking`
-    const html = `<!doctype html><html><body style="margin:0;background:#f1f6f4;font-family:Arial,sans-serif;color:#152b26"><div style="max-width:680px;margin:24px auto;background:#fff;border:1px solid #dce8e4;border-radius:16px;overflow:hidden"><div style="padding:24px 28px;background:#eaf5f1;display:flex;align-items:center"><img src="${escapeHtml(logoUrl)}" width="44" height="44" alt="OREMITECH" style="margin-right:12px"><div><strong style="font-size:22px;letter-spacing:.04em">OREMITECH</strong><div style="font-size:12px;color:#58716a">${escapeHtml(publicSettings.tagline || 'Verified technology, delivered.')}</div></div></div><div style="padding:28px"><h1 style="font-size:24px;margin:0 0 8px">Thank you, ${escapeHtml(order.guest_name)}.</h1><p style="color:#58716a;margin:0 0 20px">Your order has been saved. Keep this email as your order summary.</p><div style="padding:14px;background:#f5f9f7;border-radius:10px;margin-bottom:20px"><strong>Order ${escapeHtml(order.order_number)}</strong><div style="font-size:13px;color:#58716a;margin-top:5px">Placed ${escapeHtml(date)}</div></div><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:#f5f9f7"><th align="left" style="padding:10px">Product</th><th>Qty</th><th align="right">Unit price</th><th align="right">Amount</th></tr></thead><tbody>${itemRows}</tbody></table><table style="width:100%;max-width:340px;margin:18px 0 18px auto;font-size:13px">${`<tr><td colspan="3" style="padding:6px 0;color:#58716a">Subtotal</td><td style="text-align:right">${formatKes(order.subtotal)}</td></tr>`}${discountRow}<tr><td colspan="3" style="padding:6px 0;color:#58716a">Delivery fee</td><td style="text-align:right">${formatKes(order.delivery_fee)}</td></tr><tr style="font-weight:bold;font-size:16px"><td colspan="3" style="padding-top:12px">Total</td><td style="text-align:right;padding-top:12px">${formatKes(order.total)}</td></tr></table><div style="padding:14px;border:1px solid #e5eeeb;border-radius:10px;font-size:13px"><div><strong>Deliver to:</strong> ${escapeHtml(order.delivery_location)}</div><div style="margin-top:8px"><strong>Payment:</strong> ${escapeHtml(paymentLabel(order.payment_method))}</div><div style="margin-top:8px"><strong>Payment status:</strong> ${escapeHtml(paymentStatusLabel)}</div></div><p style="font-size:13px;line-height:1.6;color:#58716a">Our team will review your order and contact you to coordinate delivery. M-PESA requests are not proof of payment; only a verified payment callback confirms payment. Cash on Delivery remains unpaid until collected.</p><p><a href="${escapeHtml(trackingUrl)}" style="display:inline-block;background:#087f73;color:#fff;text-decoration:none;border-radius:8px;padding:12px 18px;font-size:13px;font-weight:bold">Track your order</a></p>${helpLine ? `<p style="font-size:12px;color:#58716a">Need help? ${helpLine}</p>` : ''}</div><div style="padding:16px 28px;background:#f5f9f7;color:#58716a;font-size:11px">OREMITECH · ${escapeHtml(publicSettings.store_location || '')}</div></div></body></html>`
+
+    const trackingUrl = `${siteUrl}/order-tracking?number=${encodeURIComponent(order.order_number)}`
+    const bodyHtml = `<p style="color:#58716a">Thank you, ${esc(order.guest_name)}. Your order has been saved.</p>
+      <div style="padding:14px;background:#f5f9f7;border-radius:10px;margin:16px 0;font-size:13px">
+        <div><strong>Order:</strong> ${esc(order.order_number)}</div>
+        <div><strong>Placed:</strong> ${esc(formatNairobi(order.created_at))}</div>
+        <div><strong>Deliver to:</strong> ${esc(order.delivery_location)}</div>
+        <div><strong>Payment:</strong> ${esc(paymentLabel(order.payment_method))} (${esc(paymentStatusLabel)})</div>
+      </div>
+      ${renderOrderItemsTable(items)}
+      ${renderOrderTotals(order)}
+      <p style="font-size:12px;color:#58716a">Our team will review your order and contact you to coordinate delivery. M-PESA requests are not proof of payment; only a verified payment callback or staff statement check confirms payment.</p>`
+
+    const html = renderEmailShell({
+      title: `Order Confirmation ${order.order_number}`,
+      bodyHtml,
+      ctaUrl: trackingUrl,
+      ctaLabel: 'Track your order',
+      supportEmail: DEFAULT_SUPPORT_CONTACT_EMAIL,
+    })
+
+    const event = eventForTemplate('order_confirmation')
+    const hostedId = event ? templateIdFor(event) : null
+    const variables = hostedId && event
+      ? buildVariables(event, { order: order as Record<string, unknown>, items: (items ?? []) as Array<Record<string, unknown>>, payment: (payment ?? null) as Record<string, unknown> | null, meta: {}, siteUrl })
+      : undefined
+    const useHosted = Boolean(hostedId && variables)
 
     const result = await sendEmail({
       to: order.guest_email,
-      from,
-      subject: `OREMITECH order confirmation ${order.order_number}`,
+      senderIdentity: 'orders',
+      subject,
       html,
-      idempotencyKey: `order-confirmation/${order.id}`,
+      templateId: useHosted ? hostedId! : undefined,
+      variables: useHosted ? variables : undefined,
+      idempotencyKey: idempKey,
+      tags: [{ name: 'template', value: 'order_confirmation' }, { name: 'category', value: 'order' }],
     })
+
     if (!result.ok) {
+      await service.from('email_outbox').update({ status: 'failed', last_error: result.error || 'Provider rejected email', updated_at: new Date().toISOString() }).eq('id', outboxId)
       await service.from('order_email_dispatches').update({ status: 'failed' }).eq('order_id', order.id).eq('email_type', 'order_confirmation')
       return json({ error: 'The email provider did not accept the order email.' }, 502)
     }
-    await service.from('order_email_dispatches').update({ status: 'sent', sent_at: new Date().toISOString() })
-      .eq('order_id', order.id).eq('email_type', 'order_confirmation')
-    return json({ sent: true })
+
+    const nowIso = new Date().toISOString()
+    await service.from('email_outbox').update({ status: 'sent', sent_at: nowIso, provider_message_id: result.id ?? null, last_error: null, updated_at: nowIso }).eq('id', outboxId)
+    await service.from('order_email_dispatches').update({ status: 'sent', sent_at: nowIso }).eq('order_id', order.id).eq('email_type', 'order_confirmation')
+    return json({ sent: true, id: result.id ?? null })
   } catch {
     return json({ error: 'Order email could not be prepared.' }, 500)
   }
