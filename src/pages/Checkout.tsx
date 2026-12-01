@@ -19,6 +19,7 @@ import {
 import { formatKES, normalizePhone, isKenyanPhone, whatsappHref } from '@/lib/commerce'
 import { KENYA_COUNTIES } from '@/lib/kenyaCounties'
 import InvoiceDocument, { type InvoiceView } from '@/components/invoice/InvoiceDocument'
+import { resolvePaymentMode, canSubmitOrder, type PaymentMode } from '@/lib/paymentSelection'
 
 const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
 
@@ -28,9 +29,8 @@ export default function Checkout() {
   const { user, isAuthenticated, checkAuth } = useAuthStore()
   const supportPhone = useSettingsStore((state) => state.settings.whatsapp_e164)
   const { subtotal } = totals()
-  const envPaybill = import.meta.env.VITE_MPESA_PAYBILL_NUMBER?.trim()
   const [paybill, setPaybill] = useState<{ enabled: boolean; number: string | null; business_name: string | null; instructions: string | null }>({ enabled: false, number: null, business_name: null, instructions: null })
-  const [stkEnabled, setStkEnabled] = useState(true)
+  const [stkEnabled, setStkEnabled] = useState(false)
   useEffect(() => {
     const supabase = getSupabase()
     if (!supabase) return
@@ -38,11 +38,16 @@ export default function Checkout() {
       if (data) {
         setPaybill({ enabled: !!data.paybill_enabled, number: data.paybill_number, business_name: data.paybill_business_name, instructions: data.paybill_instructions })
         setStkEnabled(data.stk_enabled !== false)
+      } else {
+        setStkEnabled(false)
       }
     })
   }, [])
-  const paybillNumber = paybill.number || envPaybill
-  const paybillEnabled = paybill.enabled || !!envPaybill
+  // Server-side payment_settings is authoritative. The frontend env shortcode is
+  // intentionally ignored so a sandbox value can never appear as a real PayBill.
+  const paybillNumber = paybill.number
+  const paybillEnabled = paybill.enabled && !!paybill.number
+  const mpesaAvailable = paybillEnabled || stkEnabled
 
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -57,7 +62,7 @@ export default function Checkout() {
   const [stkPaymentState, setStkPaymentState] = useState<'idle' | 'starting' | 'pending' | 'confirmed' | 'failed' | 'manual' | 'unknown'>('idle')
   const [stkPaymentMessage, setStkPaymentMessage] = useState<string | null>(null)
   const [showPreview, setShowPreview] = useState(false)
-  const [selectedPaymentMode, setSelectedPaymentMode] = useState<'mpesa' | 'delivery'>(paybillNumber ? 'mpesa' : 'delivery')
+  const [selectedPaymentMode, setSelectedPaymentMode] = useState<PaymentMode>('none')
 
   // Delivery fee state (computed server-side, never trusted from frontend)
   const [deliveryFee, setDeliveryFee] = useState(0)
@@ -68,6 +73,12 @@ export default function Checkout() {
   const [codEligible, setCodEligible] = useState(false)
   const [deliveryMethod, setDeliveryMethod] = useState<string | null>(null)
   const [feeCalculating, setFeeCalculating] = useState(false)
+
+  // Never auto-select an unavailable method. Prefer M-PESA when configured,
+  // otherwise COD only when the delivery area is eligible, otherwise none.
+  useEffect(() => {
+    setSelectedPaymentMode((prev) => resolvePaymentMode({ paybillEnabled, stkEnabled, codEligible }, prev))
+  }, [paybillEnabled, stkEnabled, codEligible])
 
   // Coupon (validated server-side; discount is never trusted from the browser)
   const [couponCode, setCouponCode] = useState('')
@@ -349,12 +360,16 @@ export default function Checkout() {
       setErrorMessage(deliveryMessage || 'Wait for a supported delivery fee before placing your order.')
       return
     }
+    if (!canSubmitOrder({ paybillEnabled, stkEnabled, codEligible }, selectedPaymentMode)) {
+      setErrorMessage('Checkout is temporarily unavailable: no payment method is currently offered for your area. Please contact the store or try again later.')
+      return
+    }
     if (selectedPaymentMode === 'delivery' && !codEligible) {
       setErrorMessage('Cash on delivery is not available for this location or order amount.')
       return
     }
-    if (selectedPaymentMode === 'mpesa' && !paybillEnabled) {
-      setErrorMessage('M-PESA PayBill is not configured. Choose another available payment method or contact the store.')
+    if (selectedPaymentMode === 'mpesa' && !mpesaAvailable) {
+      setErrorMessage('M-PESA is not available. Choose another available payment method or contact the store.')
       return
     }
 
@@ -570,6 +585,12 @@ export default function Checkout() {
               <span className="text-teal">{formatKES(confirmedOrderTotal ?? totalAmount)}</span>
             </div>
           </div>
+
+          {selectedPaymentMode === 'delivery' && (
+            <div className="mt-4 rounded-lg border border-amber/30 bg-amber/5 p-3 text-xs font-bold text-amberdeep">
+              Payment due on delivery. Your order is not yet paid.
+            </div>
+          )}
 
           {hasSupplierItems && (
             <div className="mt-4 rounded-lg border border-amber/30 bg-amber/10 p-3 text-left text-xs font-semibold text-amberdeep">
@@ -795,7 +816,7 @@ export default function Checkout() {
           <div className="rounded-xl border border-line bg-card p-6 shadow-sm">
             <h2 className="font-display text-lg font-bold text-ink">3. Payment Channel</h2>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              {paybillEnabled ? <label
+              {mpesaAvailable && <label
                 className={`flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition ${
                   selectedPaymentMode === 'mpesa' ? 'border-primary bg-blue-50/60' : 'border-line bg-white'
                 }`}
@@ -808,12 +829,14 @@ export default function Checkout() {
                   className="mt-1 text-primary focus:ring-primary"
                 />
                 <div>
-                  <span className="block text-sm font-extrabold text-ink">M-PESA STK Push</span>
+                  <span className="block text-sm font-extrabold text-ink">{stkEnabled ? 'M-PESA STK Push' : 'M-PESA PayBill'}</span>
                   <span className="mt-1 block text-xs text-muted">
-                    {paybillNumber ? 'We will request payment on your phone. PayBill instructions are available if STK Push is unavailable.' : 'M-PESA is unavailable until payment is configured for this store.'}
+                    {stkEnabled
+                      ? (paybillEnabled ? 'We will request payment on your phone. PayBill instructions are available if STK Push is unavailable.' : 'We will request payment on your phone.')
+                      : 'Pay to the PayBill number shown below, then enter your transaction reference.'}
                   </span>
                 </div>
-              </label> : <p className="col-span-2 rounded-lg border border-error/30 bg-error/10 p-3 text-xs text-error">M-PESA PayBill is not configured for this store.</p>}
+              </label>}
 
               {codEligible && (
                 <label
@@ -827,15 +850,20 @@ export default function Checkout() {
                     checked={selectedPaymentMode === 'delivery'}
                     onChange={() => setSelectedPaymentMode('delivery')}
                     className="mt-1 text-primary focus:ring-primary"
-                    disabled={!codEligible}
                   />
                   <div>
                     <span className="block text-sm font-extrabold text-ink">Cash on Delivery</span>
                     <span className="mt-1 block text-xs text-muted">
-                      Pay cash when your order is delivered. Confirmed at handover.
+                      Payment due on delivery. Your order is not yet paid.
                     </span>
                   </div>
                 </label>
+              )}
+
+              {!mpesaAvailable && !codEligible && (
+                <div className="col-span-2 rounded-lg border border-error/30 bg-error/10 p-3 text-xs text-error">
+                  Checkout is temporarily unavailable: no payment method is currently offered for your area. Please contact the store or try again later.
+                </div>
               )}
 
               {!codEligible && deliverySupported && (
@@ -851,7 +879,7 @@ export default function Checkout() {
               </div>
             )}
 
-            {selectedPaymentMode === 'mpesa' && (
+            {selectedPaymentMode === 'mpesa' && paybillEnabled && (
               <div className="mt-4 rounded-lg border border-primary/20 bg-blue-50/50 p-4 text-xs">
                 <p className="font-bold text-ink flex items-center gap-2">
                   <Phone className="h-4 w-4 text-primary" /> M-PESA PayBill Instructions

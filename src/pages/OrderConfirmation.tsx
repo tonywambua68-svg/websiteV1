@@ -49,7 +49,15 @@ export default function OrderConfirmation() {
   const didStartStk = useRef(false)
   const didSendEmail = useRef(false)
   const didRequestOwnerSms = useRef(false)
-  const paybillNumber = import.meta.env.VITE_MPESA_PAYBILL_NUMBER?.trim()
+  const [paybillNumber, setPaybillNumber] = useState<string | null>(null)
+
+  useEffect(() => {
+    const supabase = getSupabase()
+    if (!supabase) return
+    supabase.from('payment_settings').select('paybill_enabled,paybill_number').eq('id', 1).maybeSingle().then(({ data }) => {
+      setPaybillNumber(data && data.paybill_enabled && data.paybill_number ? data.paybill_number : null)
+    })
+  }, [])
 
   useEffect(() => { void loadSettings() }, [loadSettings])
 
