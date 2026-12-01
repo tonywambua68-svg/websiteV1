@@ -591,8 +591,13 @@ serve(async (request) => {
               const { data: blob } = await service.storage.from('invoices').download(inv.pdf_path || filename)
               if (blob) attachments = [{ filename, contentBase64: bytesToBase64(new Uint8Array(await blob.arrayBuffer())), contentType: 'application/pdf' }]
               if (variables) {
+                variables.CUSTOMER_NAME = String(inv.guest_name || variables.CUSTOMER_NAME || '')
                 variables.INVOICE_NUMBER = inv.invoice_number
-                variables.INVOICE_URL = signed?.signedUrl || ''
+                variables.INVOICE_DATE = inv.issued_at || inv.paid_at || ''
+                variables.ORDER_NUMBER = String(inv.order_number || variables.ORDER_NUMBER || '')
+                variables.PAYMENT_STATUS = inv.payment_status === 'paid' ? 'Paid and confirmed' : 'Pending'
+                variables.TOTAL = `KSh ${Number(inv.total || 0).toLocaleString('en-KE', { maximumFractionDigits: 2 })}`
+                variables.INVOICE_DOWNLOAD_URL = signed?.signedUrl || ''
               }
             }
           } catch { /* never block the email on invoice errors */ }
