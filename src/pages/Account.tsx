@@ -6,10 +6,12 @@ import { useProductStore } from '@/store/productStore'
 import { useCartStore } from '@/store/cartStore'
 import { useWishlistStore } from '@/store/wishlistStore'
 import { getSupabase } from '@/lib/supabase'
+import { triggerEmailOutbox } from '@/lib/emailTrigger'
 import { formatKES, formatNairobi } from '@/lib/commerce'
 import { orderStatusLabel } from '@/lib/orderStatus'
 import ReturnsCentre from '@/components/ReturnsCentre'
 import { KENYA_COUNTIES } from '@/lib/kenyaCounties'
+import { requestInvoice, openInvoiceDownload } from '@/lib/invoice'
 import type { CatalogueProduct } from '@/lib/domain'
 import {
   User, Package, LogOut, Shield, MapPin, CheckCircle, Heart, Star, Bell, Lock,
@@ -226,6 +228,7 @@ export default function Account() {
     if (error) return setMessage(error.message)
     const { data } = await supabase.from('returns').select('id, order_id, product_id, reason, status, created_at').order('created_at', { ascending: false })
     setReturns(data || []); setReturnForm({ order_id: '', product_id: '', reason: 'Damaged item', details: '' }); setMessage('Return request submitted. Our team will review it.')
+    triggerEmailOutbox()
   }
 
   const changePassword = async (e: FormEvent) => {
@@ -347,7 +350,7 @@ export default function Account() {
                         {(o.order_items || []).slice(0, 4).map((it: any) => { const p = productOf(it.product_id); return <img key={it.id} src={p?.image_url || PLACEHOLDER} alt="" loading="lazy" className="h-12 w-12 rounded border border-line object-contain" onError={(e) => { e.currentTarget.src = PLACEHOLDER }} /> })}
                       </div>
                       <div className="mt-3 space-y-1 text-xs">{(o.order_items || []).map((it: any) => <div key={it.id} className="flex justify-between text-muted"><span>{productOf(it.product_id)?.name || it.product_name || 'Item'} × {it.quantity}</span><span className="font-semibold text-ink">{formatKES(it.line_total)}</span></div>)}</div>
-                      <div className="mt-3 flex items-center justify-between text-xs"><span className="text-muted">Total: <span className="font-extrabold text-ink">{formatKES(o.total)}</span></span><Link to={`/order-tracking?number=${encodeURIComponent(orderNumber(o))}&id=${o.id}`} className="font-bold text-primary hover:underline">Details & tracking →</Link></div>
+                      <div className="mt-3 flex items-center justify-between text-xs"><span className="text-muted">Total: <span className="font-extrabold text-ink">{formatKES(o.total)}</span></span><div className="flex items-center gap-3"><button type="button" onClick={async (e) => { e.preventDefault(); try { const r = await requestInvoice({ orderId: o.id }); openInvoiceDownload(r) } catch (err) { setMessage((err as Error).message || 'Invoice unavailable.') } }} className="font-bold text-primary hover:underline">Invoice</button><Link to={`/order-tracking?number=${encodeURIComponent(orderNumber(o))}&id=${o.id}`} className="font-bold text-primary hover:underline">Details & tracking →</Link></div></div>
                     </div>
                   ))}
                 </div>

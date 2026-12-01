@@ -2,6 +2,16 @@ import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { DEFAULT_SUPPORT_CONTACT_EMAIL, sendEmail, type SenderIdentityKey } from '../_shared/email.ts'
 import { buildVariables, esc, eventForTemplate, formatNairobi, kes, renderEmailShell, renderOrderItemsTable, renderOrderTotals, templateIdFor, type TemplateContext } from '../_shared/templates.ts'
+import { generateInvoiceForOrder } from '../_shared/invoice.ts'
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = ''
+  const chunk = 0x8000
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk))
+  }
+  return btoa(binary)
+}
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -568,6 +578,26 @@ serve(async (request) => {
         }
         const useHosted = Boolean(hostedId && variables)
 
+        // Payment confirmation: generate the real invoice PDF and attach it.
+        // Invoice failure must never block the confirmation email.
+        let attachments: Array<{ filename: string; contentBase64: string; contentType?: string }> | undefined
+        if (row.template === 'payment_confirmation' && row.meta?.order_id) {
+          try {
+            const { data: order } = await service.from('orders').select('*').eq('id', row.meta.order_id).maybeSingle()
+            if (order) {
+              const inv = await generateInvoiceForOrder(service, siteUrl, order)
+              const filename = `${inv.invoice_number}.pdf`
+              const { data: signed } = await service.storage.from('invoices').createSignedUrl(inv.pdf_path || filename, 120, { download: filename })
+              const { data: blob } = await service.storage.from('invoices').download(inv.pdf_path || filename)
+              if (blob) attachments = [{ filename, contentBase64: bytesToBase64(new Uint8Array(await blob.arrayBuffer())), contentType: 'application/pdf' }]
+              if (variables) {
+                variables.INVOICE_NUMBER = inv.invoice_number
+                variables.INVOICE_URL = signed?.signedUrl || ''
+              }
+            }
+          } catch { /* never block the email on invoice errors */ }
+        }
+
         const result = await sendEmail({
           to: row.recipient,
           senderIdentity,
@@ -575,6 +605,7 @@ serve(async (request) => {
           html: rendered.html,
           templateId: useHosted ? hostedId! : undefined,
           variables: useHosted ? variables : undefined,
+          attachments,
           headers: rendered.headers,
           idempotencyKey: row.idempotency_key || `outbox/${row.id}`,
           tags: [

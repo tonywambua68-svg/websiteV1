@@ -4,7 +4,8 @@ import { getSupabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { formatKES, formatNairobi } from '@/lib/commerce'
 import { orderStatusLabel, ORDER_STATUS_TONE } from '@/lib/orderStatus'
-import { Package, Truck, CheckCircle, Clock, XCircle, MapPin, CreditCard, ImageOff } from 'lucide-react'
+import { Package, Truck, CheckCircle, Clock, XCircle, MapPin, CreditCard, ImageOff, Download } from 'lucide-react'
+import { requestInvoice, openInvoiceDownload } from '@/lib/invoice'
 
 const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
 
@@ -215,9 +216,14 @@ export default function OrderTracking() {
                 <h2 className="text-xl font-bold text-ink">Order {order.order_number}</h2>
                 <p className="text-sm text-muted">Placed on {formatNairobi(order.created_at)}</p>
               </div>
-              <div className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold ${ORDER_STATUS_TONE[order.status || 'pending'] || 'bg-gray-100 text-gray-800'}`}>
-                <StatusIcon status={order.status || 'pending'} />
-                <span>{orderStatusLabel(order.status)}</span>
+              <div className="flex items-center gap-2">
+                {order.payment_status === 'confirmed' && searchPhone && (
+                  <button type="button" onClick={async () => { try { const r = await requestInvoice({ orderNumber: order.order_number, phone: searchPhone }); openInvoiceDownload(r) } catch (err) { setError((err as Error).message || 'Invoice unavailable.') } }} className="btn btn-primary !h-9 text-xs font-bold"><Download className="mr-1.5 h-4 w-4" />Invoice</button>
+                )}
+                <div className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold ${ORDER_STATUS_TONE[order.status || 'pending'] || 'bg-gray-100 text-gray-800'}`}>
+                  <StatusIcon status={order.status || 'pending'} />
+                  <span>{orderStatusLabel(order.status)}</span>
+                </div>
               </div>
             </div>
 

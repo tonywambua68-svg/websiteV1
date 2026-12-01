@@ -6,6 +6,7 @@ import { useSettingsStore } from '@/store/settingsStore'
 import { getSupabase } from '@/lib/supabase'
 import { isProductUuid } from '@/lib/productIds'
 import { getCheckoutAttemptToken } from '@/lib/checkoutAttempt'
+import { triggerEmailOutbox } from '@/lib/emailTrigger'
 import {
   CheckCircle2,
   Truck,
@@ -13,9 +14,11 @@ import {
   Phone,
   ArrowLeft,
   AlertCircle,
+  Printer,
 } from 'lucide-react'
 import { formatKES, normalizePhone, isKenyanPhone, whatsappHref } from '@/lib/commerce'
 import { KENYA_COUNTIES } from '@/lib/kenyaCounties'
+import InvoiceDocument, { type InvoiceView } from '@/components/invoice/InvoiceDocument'
 
 const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
 
@@ -53,6 +56,7 @@ export default function Checkout() {
   const [paymentReference, setPaymentReference] = useState('')
   const [stkPaymentState, setStkPaymentState] = useState<'idle' | 'starting' | 'pending' | 'confirmed' | 'failed' | 'manual' | 'unknown'>('idle')
   const [stkPaymentMessage, setStkPaymentMessage] = useState<string | null>(null)
+  const [showPreview, setShowPreview] = useState(false)
   const [selectedPaymentMode, setSelectedPaymentMode] = useState<'mpesa' | 'delivery'>(paybillNumber ? 'mpesa' : 'delivery')
 
   // Delivery fee state (computed server-side, never trusted from frontend)
@@ -274,6 +278,33 @@ export default function Checkout() {
   const shippingFee = deliveryFee
   const couponDiscount = couponApplied?.discount ?? 0
   const totalAmount = Math.max(0, subtotal - couponDiscount) + shippingFee
+  const previewSettings = useSettingsStore.getState().settings
+  const invoicePreview: InvoiceView = {
+    invoiceNumber: confirmedOrderNumber ? `PROFORMA ${confirmedOrderNumber}` : 'PROFORMA — PENDING',
+    issuedAt: new Date().toISOString(),
+    orderNumber: confirmedOrderNumber || 'Pending order',
+    paymentStatus: 'pending',
+    currency: previewSettings.currency || 'KES',
+    business: {
+      name: previewSettings.business_name || 'OREMITECH SOLUTIONS',
+      website: 'https://oremitech.co.ke',
+      email: previewSettings.store_email || undefined,
+      phone: previewSettings.whatsapp_e164 || undefined,
+      location: previewSettings.store_location || undefined,
+    },
+    customer: {
+      name: `${formData.firstName} ${formData.lastName}`.trim() || 'Customer',
+      email: formData.email || null,
+      phone: formData.phone || undefined,
+      deliveryAddress: [formData.street, formData.town, formData.county].filter(Boolean).join(', ') || null,
+    },
+    items: items.map((i) => ({ name: i.name, quantity: i.quantity, unitPrice: i.unit_price, lineTotal: i.unit_price * i.quantity })),
+    subtotal,
+    discount: couponDiscount,
+    deliveryFee: shippingFee,
+    total: totalAmount,
+    payment: { method: selectedPaymentMode === 'mpesa' ? 'mpesa_paybill' : 'cash_on_delivery', status: 'pending' },
+  }
 
   const applyCoupon = async () => {
     const code = couponCode.trim().toUpperCase()
@@ -498,6 +529,7 @@ export default function Checkout() {
     }
     setErrorMessage(null)
     setReferenceSubmitted(true)
+    triggerEmailOutbox()
   }
 
   if (orderPlaced) {
@@ -948,6 +980,10 @@ export default function Checkout() {
               <span>Total Payable:</span>
               <span className="text-base text-primary">{formatKES(totalAmount)}</span>
             </div>
+            <button type="button" onClick={() => setShowPreview(true)} className="btn btn-outline mt-3 w-full !h-10 text-xs font-bold">
+              <Printer className="mr-2 h-4 w-4" /> Review order summary / proforma
+            </button>
+            <p className="mt-2 text-[10px] text-muted">This is a payment-pending document, not proof of payment.</p>
           </div>
 
           <button
@@ -965,6 +1001,21 @@ export default function Checkout() {
           </p>
         </div>
       </form>
+
+      {showPreview && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 p-4 print:static print:bg-white print:p-0">
+          <div className="mx-auto max-w-3xl">
+            <div className="mb-3 flex items-center justify-between gap-3 print:hidden">
+              <h2 className="font-display text-lg font-bold text-white print:text-ink">Order summary (proforma)</h2>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => window.print()} className="btn btn-outline !h-9 text-xs font-bold"><Printer className="mr-2 h-4 w-4" />Print / Save PDF</button>
+                <button type="button" onClick={() => setShowPreview(false)} className="btn btn-emerald !h-9 text-xs font-bold">Close</button>
+              </div>
+            </div>
+            <InvoiceDocument view={invoicePreview} />
+          </div>
+        </div>
+      )}
     </div>
   )
 }

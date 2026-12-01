@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { CheckCircle2, Clock3, Mail, PackageCheck, Printer, Truck } from 'lucide-react'
+import { CheckCircle2, Clock3, Download, Mail, PackageCheck, Printer, Truck } from 'lucide-react'
 import { getSupabase } from '@/lib/supabase'
 import { formatKES, normalizePhone } from '@/lib/commerce'
 import { useSettingsStore } from '@/store/settingsStore'
 import { clearCheckoutAttempt } from '@/lib/checkoutAttempt'
+import { triggerEmailOutbox } from '@/lib/emailTrigger'
+import { requestInvoice, openInvoiceDownload } from '@/lib/invoice'
 
 type OrderItem = { name: string; quantity: number; unit_price: number; line_total: number; fulfilment: string }
 type OrderReceipt = {
@@ -43,6 +45,7 @@ export default function OrderConfirmation() {
   const [stkMessage, setStkMessage] = useState<string | null>(null)
   const [emailMessage, setEmailMessage] = useState<string | null>(null)
   const [paymentStatus, setPaymentStatus] = useState<string>('pending')
+  const [invoiceBusy, setInvoiceBusy] = useState(false)
   const didStartStk = useRef(false)
   const didSendEmail = useRef(false)
   const didRequestOwnerSms = useRef(false)
@@ -117,6 +120,7 @@ export default function OrderConfirmation() {
       else if (data?.reason === 'already_attempted') setEmailMessage('Your confirmation email has already been sent or is still being prepared.')
       else setEmailMessage('The email provider could not accept the confirmation. Your order remains confirmed.')
     }).catch(() => setEmailMessage('We could not send the email right now. Your order is confirmed.'))
+    triggerEmailOutbox()
   }, [order, initial.email, initial.phone])
 
   useEffect(() => {
@@ -127,7 +131,8 @@ export default function OrderConfirmation() {
     void supabase.functions.invoke('send-new-order-sms', {
       body: { order_number: order.order_number, phone: normalizePhone(initial.phone) },
     }).catch((error) => console.error('Order alert could not be requested:', error))
-  }, [order, initial.phone])
+    if (!initial.email) triggerEmailOutbox()
+  }, [order, initial.phone, initial.email])
 
   useEffect(() => {
     if (!order || order.payment_method !== 'mpesa_paybill' || paymentStatus === 'confirmed' || !initial.phone) return
@@ -160,6 +165,27 @@ export default function OrderConfirmation() {
             <div><p className="font-display text-xl font-black tracking-tight text-ink">OREMITECH</p><p className="text-xs text-muted">Verified technology, delivered.</p></div>
           </div>
           <div className="flex gap-2 print:hidden">
+            {paymentStatus === 'confirmed' && (
+              <button
+                type="button"
+                disabled={invoiceBusy}
+                onClick={async () => {
+                  if (!order || !initial.phone) return
+                  setInvoiceBusy(true)
+                  try {
+                    const result = await requestInvoice({ orderNumber: order.order_number, phone: normalizePhone(initial.phone) })
+                    openInvoiceDownload(result)
+                  } catch (err) {
+                    setEmailMessage((err as Error).message || 'The invoice could not be downloaded right now.')
+                  } finally {
+                    setInvoiceBusy(false)
+                  }
+                }}
+                className="btn btn-primary text-xs font-bold disabled:opacity-50"
+              >
+                <Download className="mr-2 h-4 w-4" />{invoiceBusy ? 'Preparing…' : 'Download invoice'}
+              </button>
+            )}
             <button type="button" onClick={() => window.print()} className="btn btn-outline text-xs font-bold"><Printer className="mr-2 h-4 w-4" />Print / Save PDF</button>
             <Link to="/order-tracking" className="btn btn-emerald text-xs font-bold"><Truck className="mr-2 h-4 w-4" />Track order</Link>
           </div>
