@@ -85,14 +85,6 @@ function sanitizeTagValue(value: string): string {
   return value.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 64) || 'general'
 }
 
-function base64ToBytes(b64: string): number[] {
-  const clean = b64.replace(/\s+/g, '')
-  const binary = atob(clean)
-  const bytes = new Array(binary.length)
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
-  return bytes
-}
-
 async function viaResend(msg: EmailMessage, from: string, replyTo: string): Promise<EmailResult> {
   const key = Deno.env.get('RESEND_API_KEY')
   if (!key) return { ok: false, provider: 'resend', error: 'RESEND_API_KEY is not set.' }
@@ -119,9 +111,10 @@ async function viaResend(msg: EmailMessage, from: string, replyTo: string): Prom
     payload.headers = msg.headers
   }
   if (msg.attachments && msg.attachments.length > 0) {
+    // Resend expects each attachment's content as a base64 string.
     payload.attachments = msg.attachments.map((a) => ({
       filename: a.filename,
-      content: base64ToBytes(a.contentBase64),
+      content: a.contentBase64,
       content_type: a.contentType || 'application/octet-stream',
     }))
   }

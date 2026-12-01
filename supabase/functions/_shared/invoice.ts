@@ -13,6 +13,9 @@ export const INVOICE_COLORS = {
   white: rgb(1, 1, 1),
   green: rgb(0x0f / 255, 0x9d / 255, 0x58 / 255),
   amber: rgb(0xb4 / 255, 0x53 / 255, 0x09 / 255),
+  logoNavy: rgb(0x10 / 255, 0x18 / 255, 0x20 / 255),
+  logoBlue: rgb(0x08 / 255, 0x7b / 255, 0xff / 255),
+  logoCyan: rgb(0x00 / 255, 0xc8 / 255, 0xe8 / 255),
 }
 
 export interface InvoiceLineItem {
@@ -141,11 +144,13 @@ interface Ctx {
   font: PDFFont
   bold: PDFFont
   y: number
+  onNewPage?: () => void
 }
 
 function newPage(ctx: Ctx) {
   ctx.page = ctx.doc.addPage([PAGE_W, PAGE_H])
   ctx.y = PAGE_H - M
+  if (ctx.onNewPage) ctx.onNewPage()
 }
 
 function ensure(ctx: Ctx, needed: number) {
@@ -178,27 +183,48 @@ function line(ctx: Ctx, x1: number, y1: number, x2: number, y2: number, color = 
   ctx.page.drawLine({ start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, color, thickness })
 }
 
+function drawLogo(ctx: Ctx, x: number, y: number, size: number) {
+  const s = size / 32
+  ctx.page.drawSvgPath('M7 0 H25 A7 7 0 0 1 32 7 V25 A7 7 0 0 1 25 32 H7 A7 7 0 0 1 0 25 V7 A7 7 0 0 1 7 0 Z', { x, y, scale: s, color: INVOICE_COLORS.logoNavy })
+  ctx.page.drawRectangle({ x: x + 10 * s, y: y + 10 * s, width: 4 * s, height: 12 * s, color: INVOICE_COLORS.logoBlue })
+  ctx.page.drawSvgPath('M18 10 L24 22 L19.5 22 L15 13 Z', { x, y, scale: s, color: INVOICE_COLORS.logoCyan })
+}
+
 function row(ctx: Ctx, cells: Array<{ text: string; align?: 'left' | 'right'; bold?: boolean; color?: ReturnType<typeof rgb> }>, widths: number[], fill?: ReturnType<typeof rgb>) {
   const size = 9.5
-  const rowH = 22
+  const wrapped = cells.map((c, i) => {
+    const font = c.bold ? ctx.bold : ctx.font
+    const maxW = widths[i] - 8
+    const words = String(c.text ?? '').split(/\s+/)
+    const lines: string[] = []
+    let ln = ''
+    for (const w of words) {
+      const t = ln ? `${ln} ${w}` : w
+      if (font.widthOfTextAtSize(t, size) > maxW && ln) { lines.push(ln); ln = w } else ln = t
+    }
+    if (ln || lines.length === 0) lines.push(ln)
+    return { lines, font, c }
+  })
+  const maxLines = Math.max(1, ...wrapped.map((w) => w.lines.length))
+  const rowH = Math.max(22, maxLines * (size + 3) + 8)
   ensure(ctx, rowH + 4)
   if (fill) ctx.page.drawRectangle({ x: M, y: ctx.y - 6, width: PAGE_W - 2 * M, height: rowH, color: fill })
   let x = M + 4
-  cells.forEach((c, i) => {
-    const w = widths[i]
-    const font = c.bold ? ctx.bold : ctx.font
-    const tw = font.widthOfTextAtSize(c.text, size)
-    const drawX = c.align === 'right' ? x + w - tw - 4 : x
-    const maxW = w - 8
-    const clipped = tw > maxW ? c.text.slice(0, Math.max(0, Math.floor(maxW / (size * 0.5)))) : c.text
-    ctx.page.drawText(clipped, { x: drawX, y: ctx.y, size, font, color: c.color ?? INVOICE_COLORS.text })
-    x += w
+  wrapped.forEach((w, i) => {
+    const cw = widths[i]
+    w.lines.forEach((ln, li) => {
+      const tw = w.font.widthOfTextAtSize(ln, size)
+      const drawX = w.c.align === 'right' ? x + cw - tw - 4 : x
+      ctx.page.drawText(ln, { x: drawX, y: ctx.y - li * (size + 3), size, font: w.font, color: w.c.color ?? INVOICE_COLORS.text })
+    })
+    x += cw
   })
   ctx.y -= rowH
   line(ctx, M, ctx.y + 6, PAGE_W - M, ctx.y + 6)
 }
 
 export async function renderInvoicePdf(snap: InvoiceSnapshot, logoPng?: ArrayBuffer | null): Promise<Uint8Array> {
+  void logoPng // logo is rendered as vectors for consistency; raster embedding optional
   const doc = await PDFDocument.create()
   doc.setTitle(`Invoice ${snap.invoice_number}`)
   doc.setAuthor(snap.business.name)
@@ -209,15 +235,8 @@ export async function renderInvoicePdf(snap: InvoiceSnapshot, logoPng?: ArrayBuf
 
   // Header band
   ctx.page.drawRectangle({ x: 0, y: PAGE_H - 118, width: PAGE_W, height: 118, color: INVOICE_COLORS.navy })
-  let logoDrawn = false
-  if (logoPng) {
-    try {
-      const img = await doc.embedPng(logoPng)
-      ctx.page.drawImage(img, { x: M, y: PAGE_H - 92, width: 54, height: 54 })
-      logoDrawn = true
-    } catch { logoDrawn = false }
-  }
-  const brandX = logoDrawn ? M + 66 : M
+  drawLogo(ctx, M, PAGE_H - 96, 56)
+  const brandX = M + 70
   ctx.page.drawText(snap.business.name, { x: brandX, y: PAGE_H - 62, size: 20, font: bold, color: INVOICE_COLORS.white })
   ctx.page.drawText(snap.business.website, { x: brandX, y: PAGE_H - 82, size: 9, font, color: rgb(0.58, 0.64, 0.72) })
   ctx.page.drawText('INVOICE', { x: PAGE_W - M - bold.widthOfTextAtSize('INVOICE', 22), y: PAGE_H - 62, size: 22, font: bold, color: INVOICE_COLORS.white })
@@ -258,15 +277,17 @@ export async function renderInvoicePdf(snap: InvoiceSnapshot, logoPng?: ArrayBuf
   line(ctx, M, ctx.y, PAGE_W - M, ctx.y)
   ctx.y -= 16
 
-  // Items table
+  // Items table (header repeats on each new page)
   const wProduct = 250, wQty = 55, wUnit = 90, wAmount = PAGE_W - 2 * M - wProduct - wQty - wUnit
   const cols = [wProduct, wQty, wUnit, wAmount]
-  row(ctx, [
+  const drawItemsHeader = () => row(ctx, [
     { text: 'PRODUCT', bold: true, color: INVOICE_COLORS.muted },
     { text: 'QTY', align: 'right', bold: true, color: INVOICE_COLORS.muted },
     { text: 'UNIT PRICE', align: 'right', bold: true, color: INVOICE_COLORS.muted },
     { text: 'AMOUNT', align: 'right', bold: true, color: INVOICE_COLORS.muted },
   ], cols, INVOICE_COLORS.grey)
+  drawItemsHeader()
+  ctx.onNewPage = drawItemsHeader
   snap.items.forEach((it, idx) => {
     const desc = [it.model, it.description].filter(Boolean).join(' · ')
     row(ctx, [
@@ -276,6 +297,7 @@ export async function renderInvoicePdf(snap: InvoiceSnapshot, logoPng?: ArrayBuf
       { text: kes(it.line_total), align: 'right', bold: true },
     ], cols, idx % 2 === 1 ? INVOICE_COLORS.grey : undefined)
   })
+  ctx.onNewPage = undefined
   ctx.y -= 10
 
   // Totals
@@ -321,6 +343,7 @@ export async function renderInvoicePdf(snap: InvoiceSnapshot, logoPng?: ArrayBuf
 
 /** Server-authoritative invoice generation for an order. Idempotent per order. */
 export async function generateInvoiceForOrder(service: any, siteUrl: string, order: any): Promise<any> {
+  void siteUrl // reserved for future absolute-URL needs; logo is vector-rendered
   const { data: existing } = await service.from('invoices').select('*').eq('order_id', order.id).maybeSingle()
   if (existing) {
     // Immutable once paid; a pending invoice may be finalized to PAID on verified payment.
@@ -335,9 +358,7 @@ export async function generateInvoiceForOrder(service: any, siteUrl: string, ord
       balance: 0,
       payment: { ...(existing.snapshot?.payment || {}), status: 'confirmed', paid_at: payment.created_at || new Date().toISOString(), reference: payment.reference ?? existing.snapshot?.payment?.reference ?? null },
     }
-    let logoPng: ArrayBuffer | null = null
-    try { const res = await fetch(`${siteUrl}/logo.png`); if (res.ok && (res.headers.get('content-type') || '').includes('png')) logoPng = await res.arrayBuffer() } catch { /* optional */ }
-    const pdf = await renderInvoicePdf(snap, logoPng)
+    const pdf = await renderInvoicePdf(snap)
     const path = existing.pdf_path || `${existing.invoice_number}.pdf`
     await service.storage.from('invoices').upload(path, pdf, { contentType: 'application/pdf', upsert: true })
     const { data: updated } = await service.from('invoices').update({
@@ -357,17 +378,12 @@ export async function generateInvoiceForOrder(service: any, siteUrl: string, ord
   for (const r of businessRows ?? []) business[r.key] = r.value
 
   const paid = payment?.status === 'confirmed'
-  const { data: num } = await service.rpc('allocate_invoice_number')
-  const invoiceNumber = String(num || `INV-${Date.now()}`)
+  const { data: num, error: numErr } = await service.rpc('allocate_invoice_number')
+  if (numErr || !num) throw new Error(`Invoice number allocation failed: ${numErr?.message || 'no number returned'}`)
+  const invoiceNumber = String(num)
   const snapshot = buildInvoiceSnapshot({ invoiceNumber, order, items: items ?? [], payment, business, paid })
 
-  let logoPng: ArrayBuffer | null = null
-  try {
-    const res = await fetch(`${siteUrl}/logo.png`)
-    if (res.ok && (res.headers.get('content-type') || '').includes('png')) logoPng = await res.arrayBuffer()
-  } catch { /* logo optional */ }
-
-  const pdf = await renderInvoicePdf(snapshot, logoPng)
+  const pdf = await renderInvoicePdf(snapshot)
   const path = `${invoiceNumber}.pdf`
   const { error: upErr } = await service.storage.from('invoices').upload(path, pdf, { contentType: 'application/pdf', upsert: true })
   if (upErr) throw new Error(`PDF storage failed: ${upErr.message}`)
