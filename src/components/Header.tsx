@@ -228,48 +228,64 @@ export default function Header() {
         </div>
       </div>
 
-      {/* 3. MARKETPLACE SUB-NAVIGATION BAR (Amazon / Jumia Secondary Nav) */}
+      {/* 3. MARKETPLACE SUB-NAVIGATION BAR (single dark category menu) */}
       <nav className="bg-[#1e293b] text-white/90 text-xs font-semibold border-b border-white/10">
-        <div className="wrap flex items-center justify-between gap-1 overflow-x-auto no-scrollbar py-1">
-          <div className="flex items-center gap-1 shrink-0">
+        <div className="wrap flex flex-nowrap items-center justify-between gap-2 py-1">
+          <div className="flex flex-nowrap items-center gap-1 shrink-0 min-w-0">
             {/* All Categories Toggle */}
             <button
               type="button"
               onClick={() => setMegaOpen(!megaOpen)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded hover:bg-white/10 transition-colors text-white font-bold"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded hover:bg-white/10 transition-colors text-white font-bold whitespace-nowrap"
             >
               <Menu className="h-4 w-4 text-cyan" />
               <span>All Categories</span>
               <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${megaOpen ? 'rotate-180' : ''}`} />
             </button>
 
-            {/* Category Quick Links (from database) */}
-            {departments.map((dept) => (
-              <Link
-                key={dept.slug}
-                to={`/category/${dept.slug}`}
-                className="px-2.5 py-1.5 rounded hover:bg-white/10 transition-colors whitespace-nowrap"
-              >
-                {dept.name}
-              </Link>
-            ))}
-            <Link to="/shop" className="px-2.5 py-1.5 rounded hover:bg-white/10 transition-colors whitespace-nowrap">
-              All Products
-            </Link>
-            <Link to="/business-sales" className="px-2.5 py-1.5 rounded hover:bg-white/10 transition-colors whitespace-nowrap text-cyan">
-              Business &amp; Bulk Sales
-            </Link>
+            {/* Category Quick Links (wide screens only; always in All Categories) */}
+            <div className="hidden 2xl:flex flex-nowrap items-center gap-1">
+              {departments.map((dept) => (
+                <Link
+                  key={dept.slug}
+                  to={`/category/${dept.slug}`}
+                  className="px-2.5 py-1.5 rounded hover:bg-white/10 transition-colors whitespace-nowrap"
+                >
+                  {dept.name}
+                </Link>
+              ))}
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-nowrap items-center gap-2 shrink-0">
             {/* Deals Link */}
             <Link
               to="/shop?offers=1"
-              className="flex items-center gap-1 px-3 py-1 rounded bg-amber/20 text-amber hover:bg-amber hover:text-ink font-bold transition-all whitespace-nowrap"
+              className="hidden md:flex items-center gap-1 px-3 py-1 rounded bg-amber/20 text-amber hover:bg-amber hover:text-ink font-bold transition-all whitespace-nowrap"
             >
               <Flame className="h-3.5 w-3.5 text-amber" />
               <span>Today&rsquo;s Tech Deals</span>
             </Link>
+
+            {/* More menu (overflow items, one line) */}
+            <div className="group relative">
+              <button
+                type="button"
+                className="flex items-center gap-1 px-3 py-1.5 rounded hover:bg-white/10 transition-colors text-white font-bold whitespace-nowrap"
+                aria-haspopup="true"
+              >
+                <span>More</span>
+                <ChevronDown className="h-3.5 w-3.5" />
+              </button>
+              <div className="invisible absolute right-0 z-50 mt-1 w-56 translate-y-1 rounded-lg border border-line bg-white p-2 text-ink opacity-0 shadow-xl transition-all group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
+                <Link to="/shop?offers=1" className="block rounded px-3 py-2 text-xs font-semibold hover:bg-blue-50 hover:text-primary">Offers</Link>
+                <Link to="/blog" className="block rounded px-3 py-2 text-xs font-semibold hover:bg-blue-50 hover:text-primary">Blog</Link>
+                <Link to="/categories" className="block rounded px-3 py-2 text-xs font-semibold hover:bg-blue-50 hover:text-primary">By Use</Link>
+                <Link to="/shop" className="block rounded px-3 py-2 text-xs font-semibold hover:bg-blue-50 hover:text-primary">Brands</Link>
+                <Link to="/shop" className="block rounded px-3 py-2 text-xs font-semibold hover:bg-blue-50 hover:text-primary">All Products</Link>
+                <Link to="/business-sales" className="block rounded px-3 py-2 text-xs font-semibold hover:bg-blue-50 hover:text-primary">Business &amp; Bulk Sales</Link>
+              </div>
+            </div>
           </div>
         </div>
       </nav>

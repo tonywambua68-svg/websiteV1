@@ -106,49 +106,6 @@ export default function MegaMenu({ isOpen: propIsOpen, onClose: propOnClose }: M
       onKeyDown={handleKeyDown}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onClose() }}
     >
-      <nav className="border-b border-line bg-card hidden lg:block" aria-label="Catalogue navigation">
-        <ul className="wrap flex h-11 items-center gap-1">
-          <li className="relative group">
-            <button
-              type="button"
-              onClick={() => { setIsMenuOpen((prev) => !prev); setActiveSlug(null) }}
-              onFocus={() => setIsMenuOpen(true)}
-              className="inline-flex items-center gap-2 rounded-md px-3 py-2 text-[13px] font-bold text-ink hover:bg-amber hover:text-ink transition-colors duration-150"
-              aria-expanded={isOpen && activeSlug === null}
-              aria-label="All categories"
-            >
-              <ShieldCheck className="h-3.5 w-3.5" />
-              <span>All Categories</span>
-              <ChevronDown className="h-3.5 w-3.5" />
-            </button>
-          </li>
-          {departments.map((dept) => {
-            const Icon = deptIcon(dept.name)
-            return (
-              <li key={dept.slug} className="relative group">
-                <Link
-                  to={`/category/${dept.slug}`}
-                  onClick={() => handleNavClick(`/category/${dept.slug}`)}
-                  onMouseEnter={handleMouseEnter}
-                  onMouseLeave={handleMouseLeave}
-                  className="inline-flex items-center gap-2 rounded-md px-3 py-2 text-[13px] font-bold text-ink hover:text-teal transition-colors duration-150"
-                  aria-expanded={isOpen && activeSlug === dept.slug}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {dept.name}
-                  {dept.children.length > 0 && <ChevronDown className="h-3 w-3" />}
-                </Link>
-              </li>
-            )
-          })}
-          <li className="ml-auto">
-            <Link to="/shop?offers=1" className="inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-[13px] font-extrabold text-amber hover:bg-amber/10">
-              Today&rsquo;s Deals
-            </Link>
-          </li>
-        </ul>
-      </nav>
-
       {isOpen && (
         <div onMouseEnter={handlePanelMouseEnter} onMouseLeave={handlePanelMouseLeave} className="absolute top-full left-0 right-0 z-40 mt-0">
           <div className="wrap mx-auto">
