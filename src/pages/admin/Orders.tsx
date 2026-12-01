@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react'
 import AdminLayout from './AdminLayout'
 import { getSupabase } from '@/lib/supabase'
+import { triggerEmailOutbox } from '@/lib/emailTrigger'
 import { formatKES, formatNairobi } from '@/lib/commerce'
 import {
   ShoppingCart,
@@ -78,6 +79,7 @@ export default function AdminOrders() {
           setMessage(`Error: ${error.message}`)
         } else {
           setMessage(`Order updated to ${nextStatus.replace(/_/g, ' ')}.`)
+          triggerEmailOutbox()
           const refreshed = await loadOrders()
           setSelectedOrder(refreshed.find((order: any) => order.id === orderId) ?? null)
         }
@@ -106,6 +108,7 @@ export default function AdminOrders() {
           setMessage(`Error: ${error.message}`)
         } else {
           setMessage(`M-PESA transaction ${paymentRefCode.toUpperCase()} confirmed and linked to order!`)
+          triggerEmailOutbox()
           setPaymentModalOpen(false)
           setPaymentRefCode('')
           await loadOrders()
@@ -115,6 +118,16 @@ export default function AdminOrders() {
         setMessage(`Error: ${err.message}`)
       }
     } else setMessage('Payments cannot be verified because the store database is not configured.')
+  }
+
+  const handleSendInvoice = async (orderId: string) => {
+    const supabase = getSupabase()
+    if (!supabase) return
+    const { data, error } = await supabase.rpc('queue_order_invoice', { p_order_id: orderId })
+    if (error) { setMessage(`Could not queue invoice: ${error.message}`); return }
+    if (!data?.queued) { setMessage('This order has no customer email address on file.'); return }
+    triggerEmailOutbox()
+    setMessage(`Invoice queued for delivery to ${data.recipient}.`)
   }
 
   const visibleOrders = orders.filter((order) => {
@@ -349,6 +362,13 @@ export default function AdminOrders() {
                     className="btn btn-outline !h-8 text-[11px] font-bold text-error"
                   >
                     Cancel Order
+                  </button>}
+                  {selectedOrder.guest_email && <button
+                    type="button"
+                    onClick={() => handleSendInvoice(selectedOrder.id)}
+                    className="btn btn-outline !h-8 text-[11px] font-bold"
+                  >
+                    Send Invoice Email
                   </button>}
                 </div>
               </div>

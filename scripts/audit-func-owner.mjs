@@ -1,0 +1,12 @@
+import pg from 'pg'
+const c = new pg.Client({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } })
+await c.connect()
+const fn = await c.query(`select p.proname, r.rolname as owner, p.prosecdef, p.prolang, p.proacl::text as acl from pg_proc p join pg_roles r on r.oid=p.proowner join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='allocate_invoice_number'`)
+console.log('## function', JSON.stringify(fn.rows[0]))
+const seq = await c.query(`select c.relname, r.rolname as owner, c.relacl::text as acl from pg_class c join pg_roles r on r.oid=c.relowner join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname='invoice_number_seq'`)
+console.log('## sequence', JSON.stringify(seq.rows[0]))
+const roles = await c.query(`select rolname from pg_roles where rolname in ('service_role','anon','authenticated','postgres') order by rolname`)
+console.log('## roles present:', roles.rows.map(r=>r.rolname).join(','))
+const mem = await c.query(`select r.rolname as member, g.rolname as granted_role from pg_auth_members m join pg_roles r on r.oid=m.member join pg_roles g on g.oid=m.roleid where r.rolname='service_role'`)
+console.log('## service_role memberships:', JSON.stringify(mem.rows))
+await c.end()

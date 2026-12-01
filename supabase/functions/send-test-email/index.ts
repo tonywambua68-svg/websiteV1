@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { sendEmail } from '../_shared/email.ts'
+import { resolveSender, sendEmail, type SenderIdentityKey } from '../_shared/email.ts'
+import { esc, renderEmailShell } from '../_shared/templates.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -9,8 +10,6 @@ const cors = {
 }
 const json = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
-
-const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
 
 serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: cors })
@@ -34,14 +33,50 @@ serve(async (request) => {
     const body = await request.json()
     const to = String(body.to || '').trim()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return json({ error: 'A valid recipient email is required.' }, 400)
-    const from = Deno.env.get('EMAIL_FROM') || Deno.env.get('RESEND_FROM_EMAIL')
-    const result = await sendEmail({
-      to, from,
-      subject: String(body.subject || 'OREMITECH test email'),
-      html: `<!doctype html><html><body style="margin:0;background:#f1f6f4;font-family:Arial,sans-serif;color:#152b26"><div style="max-width:680px;margin:24px auto;background:#fff;border:1px solid #dce8e4;border-radius:16px;overflow:hidden"><div style="padding:24px 28px;background:#0f172a;color:#fff"><strong style="font-size:22px">OREMITECH</strong></div><div style="padding:28px"><h2 style="margin:0 0 12px">Email delivery test</h2><p style="color:#58716a">If you can read this, OREMITECH transactional email is working. Sent ${esc(new Date().toISOString())}.</p></div></div></body></html>`,
-      idempotencyKey: `test/${authData.user.id}/${Date.now()}`,
+
+    const senderKey = (['orders', 'support', 'updates'].includes(String(body.sender_identity))
+      ? String(body.sender_identity)
+      : 'support') as SenderIdentityKey
+    const sender = resolveSender(senderKey)
+    const subject = String(body.subject || `OREMITECH test email (${sender.identity})`)
+    const idempKey = `test/${authData.user.id}/${Date.now()}`
+
+    const html = renderEmailShell({
+      title: 'Email delivery test',
+      bodyHtml: `<p style="color:#58716a">If you can read this, OREMITECH email delivery via Resend is working.</p>
+        <div style="padding:12px;background:#f5f9f7;border-radius:10px;font-size:13px">
+          <div><strong>Sender identity:</strong> ${esc(sender.formatted)}</div>
+          <div><strong>Timestamp:</strong> ${esc(new Date().toISOString())}</div>
+        </div>`,
     })
-    return result.ok ? json({ sent: true, id: result.id }) : json({ error: result.error || 'Test email failed.' }, 502)
+
+    const result = await sendEmail({
+      to,
+      senderIdentity: sender.identity,
+      subject,
+      html,
+      idempotencyKey: idempKey,
+      tags: [{ name: 'template', value: 'system_test' }, { name: 'category', value: 'system' }],
+    })
+
+    await service.from('email_outbox').insert({
+      recipient: to,
+      subject,
+      template: 'system_test',
+      category: 'system',
+      trigger_event: 'admin.send_test_email',
+      sender_identity: sender.identity,
+      sender_email: sender.email,
+      status: result.ok ? 'sent' : 'failed',
+      attempts: 1,
+      provider_message_id: result.id ?? null,
+      last_error: result.ok ? null : (result.error || 'Test email failed'),
+      sent_at: result.ok ? new Date().toISOString() : null,
+      idempotency_key: idempKey,
+      meta: { sender_identity: sender.identity, tested_by: authData.user.id },
+    })
+
+    return result.ok ? json({ sent: true, id: result.id, sender: sender.formatted }) : json({ error: result.error || 'Test email failed.' }, 502)
   } catch {
     return json({ error: 'The test email could not be sent.' }, 500)
   }

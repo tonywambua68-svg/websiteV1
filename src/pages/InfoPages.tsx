@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { INFO_ARTICLES } from '@/lib/infoContent'
 import { getSupabase } from '@/lib/supabase'
+import { triggerEmailOutbox } from '@/lib/emailTrigger'
 import ArticleBody from '@/components/ArticleBody'
 import PolicyNav from '@/components/PolicyNav'
 import { ChevronRight, CheckCircle2 } from 'lucide-react'
@@ -120,6 +121,7 @@ export function SupportFormPage({ kind }: { kind: SupportKind }) {
       return
     }
     setState('done')
+    triggerEmailOutbox()
   }
 
   return (

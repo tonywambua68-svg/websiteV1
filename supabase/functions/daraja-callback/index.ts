@@ -71,6 +71,20 @@ serve(async (req) => {
     })
     if (error) throw new Error('Provider callback validation failed')
 
+    // Best-effort trigger for queued payment confirmation / invoice / admin alert emails.
+    // Never blocks or fails the payment callback response.
+    if (data?.status === 'confirmed') {
+      try {
+        await fetch(`${supabaseUrl}/functions/v1/process-email-outbox`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' },
+          body: '{}',
+        })
+      } catch {
+        // Outbox remains queued for safe retry.
+      }
+    }
+
     return new Response(JSON.stringify({ status: data?.status ?? 'processed' }), {
       status: 200,
       headers: corsHeaders,

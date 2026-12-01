@@ -1,0 +1,465 @@
+export type TemplateGroupKey = 'customer' | 'admin' | 'auth' | 'quotation' | 'newsletter'
+export type SenderIdentityKey = 'orders' | 'support' | 'updates'
+export type TemplateConfigStatus = 'skeleton_ready' | 'configured' | 'auth_smtp_required' | 'disabled'
+
+export interface EmailTemplateRecord {
+  key: string
+  name: string
+  group_key: TemplateGroupKey
+  category: string
+  purpose: string
+  trigger_event: string
+  recipient_type: string
+  sender_identity: SenderIdentityKey
+  sender_email: string
+  config_status: TemplateConfigStatus
+  is_enabled: boolean
+  subject_placeholder: string
+  required_fields: string[]
+}
+
+export const SENDER_IDENTITIES: Array<{
+  key: SenderIdentityKey
+  label: string
+  email: string
+  formatted: string
+  usage: string
+}> = [
+  {
+    key: 'orders',
+    label: 'OREMITECH Orders',
+    email: 'orders@mail.oremitech.co.ke',
+    formatted: 'OREMITECH Orders <orders@mail.oremitech.co.ke>',
+    usage: 'Transactional order, M-PESA instructions, payment verification, invoice, shipping, and refund emails.',
+  },
+  {
+    key: 'support',
+    label: 'OREMITECH Support',
+    email: 'support@mail.oremitech.co.ke',
+    formatted: 'OREMITECH Support <support@mail.oremitech.co.ke>',
+    usage: 'Customer service, business quotations, account/auth support, returns, and system failure alerts.',
+  },
+  {
+    key: 'updates',
+    label: 'OREMITECH Updates',
+    email: 'updates@mail.oremitech.co.ke',
+    formatted: 'OREMITECH Updates <updates@mail.oremitech.co.ke>',
+    usage: 'Newsletter subscriptions, unsubscribe confirmations, and consented marketing campaigns.',
+  },
+]
+
+export const SUPPORT_INBOX_EMAIL = 'oremitechsolutions@gmail.com'
+export const MONTHLY_EMAIL_ALLOWANCE = 3000
+
+export const TEMPLATE_GROUPS: Array<{ key: TemplateGroupKey; label: string; description: string }> = [
+  { key: 'customer', label: 'A. Customer Notifications', description: 'Order lifecycle, M-PESA payment instructions, payment confirmation, invoices, shipping, and refunds.' },
+  { key: 'admin', label: 'B. Admin Notifications', description: 'Operational alerts routed to oremitechsolutions@gmail.com.' },
+  { key: 'auth', label: 'C. Account & Authentication Emails', description: 'Customer registration and password reset flows.' },
+  { key: 'quotation', label: 'D. Business Quotation Emails', description: 'Bulk & institutional enquiry receipts and formal quotations.' },
+  { key: 'newsletter', label: 'E. Newsletter & Marketing Emails', description: 'Consent-backed subscriptions, unsubscribes, and campaign broadcasts.' },
+]
+
+export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateRecord[] = [
+  {
+    key: 'order_confirmation',
+    name: 'Order Successfully Placed',
+    group_key: 'customer',
+    category: 'order',
+    purpose: 'Confirms that the customer order was recorded with itemized summary and payment status.',
+    trigger_event: 'orders.insert',
+    recipient_type: 'Customer',
+    sender_identity: 'orders',
+    sender_email: 'orders@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: 'OREMITECH order confirmation {{order_number}}',
+    required_fields: ['order_number', 'customer_name', 'created_at', 'items', 'subtotal', 'discount', 'delivery_fee', 'total', 'delivery_location', 'payment_method', 'payment_status', 'tracking_url'],
+  },
+  {
+    key: 'mpesa_payment_instructions',
+    name: 'M-PESA Payment Instructions',
+    group_key: 'customer',
+    category: 'payment',
+    purpose: 'Provides verified PayBill number, account reference, and amount when M-PESA payment is pending.',
+    trigger_event: 'orders.mpesa_pending',
+    recipient_type: 'Customer',
+    sender_identity: 'orders',
+    sender_email: 'orders@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: 'M-PESA payment instructions for order {{order_number}}',
+    required_fields: ['order_number', 'customer_name', 'total', 'paybill_number', 'paybill_business_name', 'paybill_instructions', 'tracking_url'],
+  },
+  {
+    key: 'payment_confirmation',
+    name: 'Payment Successfully Verified',
+    group_key: 'customer',
+    category: 'payment',
+    purpose: 'Confirms verified M-PESA or manual payment with official receipt/reference.',
+    trigger_event: 'payment_records.confirmed',
+    recipient_type: 'Customer',
+    sender_identity: 'orders',
+    sender_email: 'orders@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: 'OREMITECH payment confirmed {{order_number}}',
+    required_fields: ['order_number', 'amount', 'reference', 'provider', 'confirmed_at', 'totals', 'tracking_url'],
+  },
+  {
+    key: 'invoice',
+    name: 'Invoice Generated',
+    group_key: 'customer',
+    category: 'invoice',
+    purpose: 'Delivers itemized order invoice once payment is confirmed or triggered by staff.',
+    trigger_event: 'payment_records.confirmed / admin.send_invoice',
+    recipient_type: 'Customer',
+    sender_identity: 'orders',
+    sender_email: 'orders@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: 'OREMITECH invoice {{order_number}}',
+    required_fields: ['order_number', 'customer_name', 'delivery_location', 'payment_status', 'payment_reference', 'items', 'totals'],
+  },
+  {
+    key: 'order_processing',
+    name: 'Order Processing',
+    group_key: 'customer',
+    category: 'order',
+    purpose: 'Notifies customer that their order is actively being prepared.',
+    trigger_event: 'orders.status -> processing',
+    recipient_type: 'Customer',
+    sender_identity: 'orders',
+    sender_email: 'orders@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: 'Order {{order_number}} is now processing',
+    required_fields: ['order_number', 'customer_name', 'items', 'tracking_url'],
+  },
+  {
+    key: 'order_packed',
+    name: 'Order Packed',
+    group_key: 'customer',
+    category: 'shipping',
+    purpose: 'Notifies customer that their order is packed and ready for dispatch.',
+    trigger_event: 'orders.status -> ready_for_delivery',
+    recipient_type: 'Customer',
+    sender_identity: 'orders',
+    sender_email: 'orders@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: 'Order {{order_number}} is packed and ready for dispatch',
+    required_fields: ['order_number', 'customer_name', 'delivery_location', 'delivery_method', 'items', 'tracking_url'],
+  },
+  {
+    key: 'order_dispatched',
+    name: 'Order Dispatched',
+    group_key: 'customer',
+    category: 'shipping',
+    purpose: 'Notifies customer that their order has been dispatched with recorded courier/waybill details.',
+    trigger_event: 'orders.status -> dispatched',
+    recipient_type: 'Customer',
+    sender_identity: 'orders',
+    sender_email: 'orders@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: 'Order {{order_number}} has been dispatched',
+    required_fields: ['order_number', 'customer_name', 'delivery_location', 'shipment_provider', 'waybill', 'rider_name', 'rider_phone', 'expected_delivery_at', 'tracking_url'],
+  },
+  {
+    key: 'order_delivered',
+    name: 'Order Delivered',
+    group_key: 'customer',
+    category: 'shipping',
+    purpose: 'Confirms recorded delivery completion and shares support/returns guidance.',
+    trigger_event: 'orders.status -> delivered',
+    recipient_type: 'Customer',
+    sender_identity: 'orders',
+    sender_email: 'orders@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: 'Order {{order_number}} has been delivered',
+    required_fields: ['order_number', 'customer_name', 'delivered_at', 'proof_of_delivery_ref', 'items', 'returns_url'],
+  },
+  {
+    key: 'order_cancelled',
+    name: 'Order Cancelled',
+    group_key: 'customer',
+    category: 'order',
+    purpose: 'Notifies customer that their order has been cancelled.',
+    trigger_event: 'orders.status -> cancelled',
+    recipient_type: 'Customer',
+    sender_identity: 'orders',
+    sender_email: 'orders@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: 'Order {{order_number}} has been cancelled',
+    required_fields: ['order_number', 'customer_name', 'cancellation_note', 'support_email'],
+  },
+  {
+    key: 'refund_completed',
+    name: 'Refund Completed',
+    group_key: 'customer',
+    category: 'payment',
+    purpose: 'Confirms that an authorised refund payment has been completed with transaction reference.',
+    trigger_event: 'refunds.status -> completed / recorded',
+    recipient_type: 'Customer',
+    sender_identity: 'orders',
+    sender_email: 'orders@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: 'Refund completed for order {{order_number}}',
+    required_fields: ['order_number', 'return_reference', 'refund_amount', 'payment_method', 'refund_reference', 'completed_at'],
+  },
+  {
+    key: 'order_status',
+    name: 'Order Status Update (Other)',
+    group_key: 'customer',
+    category: 'order',
+    purpose: 'General status update for confirmation, supplier check, or awaiting-payment states.',
+    trigger_event: 'orders.status -> confirmed / awaiting_supplier_confirmation / awaiting_payment',
+    recipient_type: 'Customer',
+    sender_identity: 'orders',
+    sender_email: 'orders@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: 'OREMITECH order update {{order_number}}',
+    required_fields: ['order_number', 'status', 'items', 'tracking_url'],
+  },
+  {
+    key: 'admin_new_order',
+    name: 'Admin: New Order Alert',
+    group_key: 'admin',
+    category: 'admin',
+    purpose: 'Alerts operations team immediately when a new order is placed.',
+    trigger_event: 'orders.insert',
+    recipient_type: 'Admin (oremitechsolutions@gmail.com)',
+    sender_identity: 'orders',
+    sender_email: 'orders@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: '[Admin] New order {{order_number}}',
+    required_fields: ['order_number', 'customer_name', 'customer_phone', 'customer_email', 'delivery_location', 'payment_method', 'total', 'items', 'admin_orders_url'],
+  },
+  {
+    key: 'admin_payment_submitted',
+    name: 'Admin: Payment Details Submitted',
+    group_key: 'admin',
+    category: 'admin',
+    purpose: 'Alerts admin when a customer submits an M-PESA PayBill code requiring manual verification.',
+    trigger_event: 'payment_records.manual_reference_submitted',
+    recipient_type: 'Admin (oremitechsolutions@gmail.com)',
+    sender_identity: 'orders',
+    sender_email: 'orders@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: '[Admin] M-PESA reference submitted for {{order_number}}',
+    required_fields: ['order_number', 'submitted_reference', 'expected_total', 'customer_name', 'customer_phone', 'admin_orders_url'],
+  },
+  {
+    key: 'admin_payment_verified',
+    name: 'Admin: Payment Verified',
+    group_key: 'admin',
+    category: 'admin',
+    purpose: 'Confirms to admin when a payment is verified via Daraja callback or staff entry.',
+    trigger_event: 'payment_records.confirmed',
+    recipient_type: 'Admin (oremitechsolutions@gmail.com)',
+    sender_identity: 'orders',
+    sender_email: 'orders@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: '[Admin] Payment verified for {{order_number}}',
+    required_fields: ['order_number', 'provider', 'reference', 'amount', 'customer_name', 'admin_orders_url'],
+  },
+  {
+    key: 'admin_new_quote_request',
+    name: 'Admin: New Business Quotation Request',
+    group_key: 'admin',
+    category: 'admin',
+    purpose: 'Alerts admin when an organisation submits a bulk or business quotation request.',
+    trigger_event: 'bulk_enquiries.insert',
+    recipient_type: 'Admin (oremitechsolutions@gmail.com)',
+    sender_identity: 'support',
+    sender_email: 'support@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: '[Admin] New bulk quotation request {{reference}}',
+    required_fields: ['reference', 'organisation_name', 'contact_name', 'business_email', 'phone', 'delivery_location', 'expected_timeline', 'budget', 'items', 'admin_enquiries_url'],
+  },
+  {
+    key: 'admin_new_contact_enquiry',
+    name: 'Admin: New Contact Enquiry',
+    group_key: 'admin',
+    category: 'admin',
+    purpose: 'Alerts admin when a visitor submits the contact or support form.',
+    trigger_event: 'customer_inquiries.insert',
+    recipient_type: 'Admin (oremitechsolutions@gmail.com)',
+    sender_identity: 'support',
+    sender_email: 'support@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: '[Admin] New contact enquiry {{reference}}',
+    required_fields: ['reference', 'name', 'email', 'phone', 'category', 'message', 'admin_support_url'],
+  },
+  {
+    key: 'admin_new_return_request',
+    name: 'Admin: New Return / Refund Request',
+    group_key: 'admin',
+    category: 'admin',
+    purpose: 'Alerts admin when a customer submits a return or refund request.',
+    trigger_event: 'returns.insert',
+    recipient_type: 'Admin (oremitechsolutions@gmail.com)',
+    sender_identity: 'support',
+    sender_email: 'support@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: '[Admin] New return request {{reference}}',
+    required_fields: ['return_reference', 'order_number', 'customer_name', 'customer_email', 'reason', 'preferred_resolution', 'details', 'admin_returns_url'],
+  },
+  {
+    key: 'admin_email_failure',
+    name: 'Admin: Important Email Delivery Failure',
+    group_key: 'admin',
+    category: 'admin',
+    purpose: 'Alerts admin when an important transactional email fails delivery or bounces.',
+    trigger_event: 'email_outbox.failed / resend.bounced',
+    recipient_type: 'Admin (oremitechsolutions@gmail.com)',
+    sender_identity: 'support',
+    sender_email: 'support@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: '[Admin] Email delivery failure alert',
+    required_fields: ['failed_template', 'failed_recipient', 'failed_subject', 'order_number', 'last_error', 'attempts', 'admin_email_log_url'],
+  },
+  {
+    key: 'customer_registration',
+    name: 'Customer Registration Welcome',
+    group_key: 'auth',
+    category: 'account',
+    purpose: 'Welcomes a newly registered customer account (paired with Supabase Auth verification).',
+    trigger_event: 'profiles.insert (customer) / auth.signup',
+    recipient_type: 'Customer',
+    sender_identity: 'support',
+    sender_email: 'support@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: 'Welcome to OREMITECH',
+    required_fields: ['full_name', 'email', 'account_url', 'support_email'],
+  },
+  {
+    key: 'password_reset',
+    name: 'Password Reset',
+    group_key: 'auth',
+    category: 'account',
+    purpose: 'Delivers secure password reset link via Supabase Auth SMTP / Send Email Hook.',
+    trigger_event: 'auth.resetPasswordForEmail',
+    recipient_type: 'Account user',
+    sender_identity: 'support',
+    sender_email: 'support@mail.oremitech.co.ke',
+    config_status: 'auth_smtp_required',
+    is_enabled: true,
+    subject_placeholder: 'Reset your OREMITECH password',
+    required_fields: ['email', 'reset_url', 'expires_in', 'support_email'],
+  },
+  {
+    key: 'business_quote_submitted',
+    name: 'Business Quotation Submitted',
+    group_key: 'quotation',
+    category: 'quotation',
+    purpose: 'Confirms receipt of a business or bulk quotation request to the submitting organisation.',
+    trigger_event: 'bulk_enquiries.insert',
+    recipient_type: 'Business customer',
+    sender_identity: 'support',
+    sender_email: 'support@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: 'OREMITECH quotation request received {{reference}}',
+    required_fields: ['reference', 'organisation_name', 'contact_name', 'delivery_location', 'expected_timeline', 'items'],
+  },
+  {
+    key: 'business_quote_sent',
+    name: 'Business Quotation Sent',
+    group_key: 'quotation',
+    category: 'quotation',
+    purpose: 'Sends the prepared formal quotation with unit pricing, validity, and terms.',
+    trigger_event: 'admin.send_quote_email',
+    recipient_type: 'Business customer',
+    sender_identity: 'support',
+    sender_email: 'support@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: 'OREMITECH quotation {{reference}}',
+    required_fields: ['reference', 'organisation_name', 'contact_name', 'items', 'subtotal', 'quoted_amount', 'quote_valid_until', 'quote_terms'],
+  },
+  {
+    key: 'newsletter_subscribed',
+    name: 'Newsletter Subscription Confirmation',
+    group_key: 'newsletter',
+    category: 'newsletter',
+    purpose: 'Confirms newsletter opt-in with immediate unsubscribe link.',
+    trigger_event: 'newsletter_subscriptions.active',
+    recipient_type: 'Subscriber',
+    sender_identity: 'updates',
+    sender_email: 'updates@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: 'You are subscribed to OREMITECH Updates',
+    required_fields: ['email', 'unsubscribe_url'],
+  },
+  {
+    key: 'newsletter_unsubscribed',
+    name: 'Newsletter Unsubscribe Confirmation',
+    group_key: 'newsletter',
+    category: 'newsletter',
+    purpose: 'Confirms that the email address has been unsubscribed from marketing updates.',
+    trigger_event: 'newsletter_subscriptions.unsubscribed',
+    recipient_type: 'Subscriber',
+    sender_identity: 'updates',
+    sender_email: 'updates@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: 'You have unsubscribed from OREMITECH Updates',
+    required_fields: ['email', 'resubscribe_url'],
+  },
+  {
+    key: 'newsletter_campaign',
+    name: 'Newsletter Campaign Broadcast',
+    group_key: 'newsletter',
+    category: 'newsletter',
+    purpose: 'Sends approved newsletter campaigns exclusively to active, consenting subscribers.',
+    trigger_event: 'admin.send_newsletter_campaign',
+    recipient_type: 'Active consenting subscribers',
+    sender_identity: 'updates',
+    sender_email: 'updates@mail.oremitech.co.ke',
+    config_status: 'skeleton_ready',
+    is_enabled: true,
+    subject_placeholder: '{{campaign_subject}}',
+    required_fields: ['campaign_subject', 'campaign_body', 'unsubscribe_url'],
+  },
+]
+
+export function renderTemplateSkeletonPreview(tpl: EmailTemplateRecord): string {
+  const fieldsHtml = tpl.required_fields
+    .map((f) => `<code style="background:#eef2ff;color:#1e3a8a;padding:2px 6px;border-radius:4px;font-size:11px;margin:2px;display:inline-block">{{${f}}}</code>`)
+    .join(' ')
+
+  return `<!doctype html><html><body style="margin:0;background:#f1f6f4;font-family:Arial,sans-serif;color:#152b26">
+  <div style="max-width:640px;margin:20px auto;background:#fff;border:1px solid #dce8e4;border-radius:14px;overflow:hidden">
+    <div style="padding:20px 24px;background:#0f172a;color:#fff">
+      <strong style="font-size:20px;letter-spacing:.04em">OREMITECH</strong>
+      <div style="font-size:11px;color:#94a3b8">Verified technology, delivered.</div>
+    </div>
+    <div style="padding:24px">
+      <div style="font-size:11px;font-weight:bold;text-transform:uppercase;color:#64748b;margin-bottom:6px">Draft Structural Shell (Final Copy Pending Design)</div>
+      <h1 style="font-size:20px;margin:0 0 10px;color:#0f172a">${tpl.name}</h1>
+      <p style="font-size:13px;color:#475569;margin:0 0 14px">${tpl.purpose}</p>
+      <div style="padding:14px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;font-size:12px">
+        <div style="margin-bottom:6px"><strong>Subject placeholder:</strong> ${tpl.subject_placeholder}</div>
+        <div style="margin-bottom:6px"><strong>Trigger:</strong> ${tpl.trigger_event}</div>
+        <div><strong>Required dynamic fields:</strong><div style="margin-top:6px">${fieldsHtml}</div></div>
+      </div>
+    </div>
+    <div style="padding:14px 24px;background:#f5f9f7;font-size:11px;color:#58716a">
+      From: ${tpl.sender_email} · Reply-To: ${SUPPORT_INBOX_EMAIL}
+    </div>
+  </div></body></html>`
+}

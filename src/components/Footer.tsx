@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import Logo from '@/components/Logo'
 import SocialLinks from '@/components/SocialLinks'
 import { getSupabase } from '@/lib/supabase'
+import { triggerEmailOutbox } from '@/lib/emailTrigger'
 import { useSettingsStore } from '@/store/settingsStore'
 import { Phone, MapPin, Mail, ShieldCheck, Truck, CreditCard, RotateCcw } from 'lucide-react'
 import WhereToFindUs from '@/components/WhereToFindUs'
@@ -27,6 +28,7 @@ export default function Footer() {
     } else {
       setNote('Thank you for subscribing!')
       setEmail('')
+      triggerEmailOutbox()
     }
   }
 

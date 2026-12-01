@@ -1,0 +1,12 @@
+import pg from 'pg'
+const c = new pg.Client({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } })
+await c.connect()
+const r = await c.query('select key, left(value,90) v from public.business_settings order by key')
+for (const x of r.rows) console.log(x.key, '=>', x.v)
+const s = await c.query('select distinct status from public.payment_records')
+console.log('payment statuses:', s.rows.map(x => x.status).join(','))
+const os = await c.query('select distinct status from public.orders')
+console.log('order statuses:', os.rows.map(x => x.status).join(','))
+const roles = await c.query('select unnest(enum_range(null::app_role))')
+console.log('app_role values:', roles.rows.map(x => x.unnest).join(','))
+await c.end()

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Phone, Mail, MapPin } from 'lucide-react'
 import { getSupabase } from '@/lib/supabase'
+import { triggerEmailOutbox } from '@/lib/emailTrigger'
 import { useSettingsStore } from '@/store/settingsStore'
 import SocialLinks from '@/components/SocialLinks'
 
@@ -42,6 +43,7 @@ export default function Contact() {
     }
     setReference(ref)
     setSent(true)
+    triggerEmailOutbox()
   }
 
   return (

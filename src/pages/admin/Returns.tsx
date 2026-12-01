@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import AdminLayout from './AdminLayout'
 import { getSupabase } from '@/lib/supabase'
+import { triggerEmailOutbox } from '@/lib/emailTrigger'
 import { useAuthStore } from '@/store/authStore'
 import { formatKES, formatNairobi } from '@/lib/commerce'
 import { RefreshCw, RotateCcw, ShieldCheck, CheckCircle, XCircle, PackageCheck, Truck } from 'lucide-react'
@@ -83,7 +84,7 @@ export default function AdminReturns() {
     const { error } = await fn()
     setBusy(false)
     if (error) return setMsg(error.message)
-    setMsg(ok); load()
+    setMsg(ok); triggerEmailOutbox(); load()
   }
 
   const setStatus = (id: string, status: string) => act(async () => {

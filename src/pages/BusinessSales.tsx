@@ -5,6 +5,7 @@ import {
   Wifi, Laptop, Plus, Trash2, CheckCircle2, ArrowRight, ShieldCheck, FileText,
 } from 'lucide-react'
 import { getSupabase } from '@/lib/supabase'
+import { triggerEmailOutbox } from '@/lib/emailTrigger'
 
 interface Row {
   product: string
@@ -111,6 +112,7 @@ export default function BusinessSales() {
 
     setReference(ref)
     setState('done')
+    triggerEmailOutbox()
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 

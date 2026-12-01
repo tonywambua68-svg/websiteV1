@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getSupabase } from '@/lib/supabase'
+import { triggerEmailOutbox } from '@/lib/emailTrigger'
 import { useAuthStore } from '@/store/authStore'
 import { formatKES, formatNairobi } from '@/lib/commerce'
 import { RotateCcw, ShieldCheck, Upload, PackageCheck, Truck, XCircle, Clock } from 'lucide-react'
@@ -100,6 +101,7 @@ export default function ReturnsCentre() {
     if (error) return setMsg(error.message)
     setMsg(`Request ${(data as any).reference} submitted.`)
     setOrderId(''); setSelected({}); setDetails('')
+    triggerEmailOutbox()
     load()
   }
 
