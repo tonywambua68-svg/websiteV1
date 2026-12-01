@@ -581,7 +581,7 @@ serve(async (request) => {
         // Payment confirmation: generate the real invoice PDF and attach it.
         // Invoice failure must never block the confirmation email.
         let attachments: Array<{ filename: string; contentBase64: string; contentType?: string }> | undefined
-        if ((row.template === 'payment_confirmation' || row.template === 'invoice') && row.meta?.order_id) {
+        if ((row.template === 'payment_confirmation' || row.template === 'invoice' || row.template === 'admin_new_order') && row.meta?.order_id) {
           try {
             const { data: order } = await service.from('orders').select('*').eq('id', row.meta.order_id).maybeSingle()
             if (order) {
