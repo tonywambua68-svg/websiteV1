@@ -441,7 +441,7 @@ export default function AdminDashboard() {
     spark?: number[],
     sparkColor = '#10b981'
   ) => (
-    <div className="rounded-xl border border-[#334155] bg-[#1e293b] p-5 shadow-xs">
+    <div className="rounded-[14px] border border-[#22304D] bg-[#111A2E] p-5 shadow-xs">
       <div className="flex items-center justify-between text-slate-400">
         <span className="text-xs font-extrabold uppercase">{title}</span>
         <Icon className={`h-4 w-4 ${colorClass}`} />
@@ -484,27 +484,13 @@ export default function AdminDashboard() {
           </select>
           {dateRange === 'custom' && (
             <div className="flex items-center gap-1">
-              <input
-                type="date"
-                value={customFrom}
-                onChange={(e) => setCustomFrom(e.target.value)}
-                className="input !h-9 text-xs w-32"
-              />
+              <input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} className="input !h-9 text-xs w-32" />
               <span className="text-xs text-slate-400">to</span>
-              <input
-                type="date"
-                value={customTo}
-                onChange={(e) => setCustomTo(e.target.value)}
-                className="input !h-9 text-xs w-32"
-              />
+              <input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} className="input !h-9 text-xs w-32" />
             </div>
           )}
           {canViewSales && (
-            <button
-              type="button"
-              onClick={exportSalesCSV}
-              className="btn btn-emerald !h-9 gap-1.5 text-xs font-bold"
-            >
+            <button type="button" onClick={exportSalesCSV} className="btn btn-emerald !h-9 gap-1.5 text-xs font-bold">
               <Download className="h-3.5 w-3.5" /> Export CSV
             </button>
           )}
@@ -517,443 +503,241 @@ export default function AdminDashboard() {
         </div>
       }
     >
-      <div className="-mx-3 -my-3 min-h-[calc(100vh-4rem)] bg-[#0f172a] px-3 py-5 sm:-mx-5 sm:-my-5 sm:px-5">
+      <div className="-mx-3 -my-3 min-h-[calc(100vh-4rem)] bg-[#0A0F1C] px-3 py-5 text-[#E8EEFB] sm:-mx-5 sm:-my-5 sm:px-5">
         {message && (
           <div className="mb-4 flex items-center justify-between rounded-lg border border-sky-500/30 bg-sky-500/10 p-3 text-xs font-bold text-sky-300">
             <span>{message}</span>
-            <button type="button" onClick={() => setMessage(null)} className="text-slate-400 hover:text-white">
-              ✕
-            </button>
+            <button type="button" onClick={() => setMessage(null)} className="text-slate-400 hover:text-white">✕</button>
           </div>
         )}
-
-        {/* Date filter note */}
         {dateRange === 'custom' && (!customFrom || !customTo) && (
-          <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs font-semibold text-amber-400">
-            Please select both dates for custom range.
-          </div>
+          <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs font-semibold text-amber-400">Please select both dates for custom range.</div>
         )}
 
-        {/* Quick Action Command Center */}
-        <div className="mb-6 rounded-xl border border-[#334155] bg-[#1e293b] p-5 shadow-xs">
-          <div className="flex flex-col gap-3 border-b border-[#334155] pb-4 sm:flex-row sm:items-center sm:justify-between">
+        {/* 2. SALES HERO CARD */}
+        <section className="mb-4 rounded-[14px] border border-[#22304D] bg-[#111A2E] p-5 sm:p-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h2 className="flex items-center gap-2 font-display text-base font-bold text-white">
-                <Sparkles className="h-4 w-4 text-amber-400" /> OREMITECH Operations & Scraper Hub
-              </h2>
-              <p className="text-xs text-slate-400">Direct shortcuts to scrape products, manage live catalog, and run store operations</p>
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#9AA7BD]">Revenue · {rangeLabel(dateRange)}</p>
+              <div className="mt-1 flex flex-wrap items-center gap-3">
+                <p className="font-display text-[44px] font-black leading-none text-[#E8EEFB]">{canViewSales ? formatKES(stats.totalRevenue) : '—'}</p>
+                {canViewSales && stats.revenueTrend !== null && stats.revenueTrend !== undefined && (
+                  <span className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold ${stats.revenueTrend > 0 ? 'bg-[#34D399]/15 text-[#34D399]' : stats.revenueTrend < 0 ? 'bg-red-500/15 text-red-400' : 'bg-[#22304D] text-[#9AA7BD]'}`}>
+                    {stats.revenueTrend > 0 ? '+' : ''}{stats.revenueTrend}% vs previous period
+                  </span>
+                )}
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="rounded-full bg-emerald/10 px-2.5 py-1 text-[11px] font-extrabold text-emerald-400">
-                KES Store Currency · Nairobi
-              </span>
+            <div className="flex items-center gap-4 text-[11px] font-bold text-[#9AA7BD]">
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#60A5FA]" />Revenue</span>
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#34D399]" />Profit</span>
             </div>
           </div>
+          <div className="mt-4"><AreaChart series={series} /></div>
+          <div className="mt-4 grid grid-cols-2 gap-4 border-t border-[#22304D] pt-4 lg:grid-cols-4">
+            {canViewSales ? (
+              <>
+                <div>
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#9AA7BD]">Orders</p>
+                  <p className="mt-1 font-display text-[22px] font-bold text-[#E8EEFB]">{stats.totalOrders}</p>
+                  <p className="text-[11px] text-[#9AA7BD]">{stats.orderTrend === null || stats.orderTrend === undefined ? '—' : `${stats.orderTrend > 0 ? '+' : ''}${stats.orderTrend}% vs previous`}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#9AA7BD]">Average order value</p>
+                  <p className="mt-1 font-display text-[22px] font-bold text-[#E8EEFB]">{formatKES(stats.averageOrderValue)}</p>
+                  <p className="text-[11px] text-[#9AA7BD]">per paid order</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#9AA7BD]">Gross profit</p>
+                  <p className="mt-1 font-display text-[22px] font-bold text-[#34D399]">{formatKES(stats.grossProfit)}</p>
+                  <p className="text-[11px] text-[#9AA7BD]">{stats.totalRevenue > 0 ? `${Math.round((Math.max(0, stats.grossProfit) / stats.totalRevenue) * 100)}% margin` : '—'}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#9AA7BD]">Net profit</p>
+                  <p className="mt-1 font-display text-[22px] font-bold text-[#E8EEFB]">{formatKES(stats.grossProfit - stats.expensesTotal)}</p>
+                  <p className="text-[11px] text-[#9AA7BD]">after recorded expenses</p>
+                </div>
+              </>
+            ) : (
+              <p className="col-span-full text-xs text-[#9AA7BD]">Manager or Owner role required to view financial data.</p>
+            )}
+          </div>
+        </section>
 
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            <Link
-              to="/admin/product-import"
-              className="flex flex-col items-center justify-center gap-2 rounded-xl border border-[#334155] bg-[#0f172a]/60 p-3.5 text-center transition hover:border-emerald hover:bg-[#0f172a]"
-            >
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-sky-500/10 text-sky-400">
-                <UploadCloud className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-white">Product Scraper</p>
-                <p className="text-[10px] text-slate-400">Single & Bulk (up to 100)</p>
-              </div>
-            </Link>
+        {/* 3. TWO COLUMNS */}
+        <div className="mb-4 grid gap-4 lg:grid-cols-[2fr_1fr]">
+          <section className="rounded-[14px] border border-[#22304D] bg-[#111A2E] p-5">
+            <div className="flex items-center justify-between border-b border-[#22304D] pb-3">
+              <h2 className="font-display text-base font-bold text-[#E8EEFB]">Top selling products</h2>
+              <Link to="/admin/products" className="text-xs font-bold text-[#60A5FA] hover:underline">All products →</Link>
+            </div>
+            <div className="mt-3 space-y-3">
+              {topProducts.length > 0 ? (
+                topProducts.map((p, i) => (
+                  <div key={i} className="text-xs">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="min-w-0 truncate font-bold text-[#E8EEFB]">{p.name}</span>
+                      <span className="shrink-0 text-[#9AA7BD]">{p.qty} units</span>
+                      <span className="w-24 shrink-0 text-right font-extrabold text-[#34D399]">{formatKES(p.revenue)}</span>
+                    </div>
+                    <div className="mt-1 h-1.5 w-full rounded-full bg-[#0A0F1C]">
+                      <span className="block h-1.5 rounded-full bg-[#60A5FA]" style={{ width: `${Math.min(100, (p.revenue / Math.max(1, topProducts[0]?.revenue || 1)) * 100)}%` }} />
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p className="py-6 text-center text-xs text-[#9AA7BD]">No sales data yet.</p>
+              )}
+            </div>
+          </section>
 
-            <Link
-              to="/admin/product-import"
-              className="flex flex-col items-center justify-center gap-2 rounded-xl border border-[#334155] bg-[#0f172a]/60 p-3.5 text-center transition hover:border-emerald hover:bg-[#0f172a]"
-            >
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-amber-500/10 text-amber-400">
-                <Sparkles className="h-5 w-5" />
+          <div className="grid gap-4">
+            <section className="rounded-[14px] border border-[#22304D] bg-[#111A2E] p-5">
+              <h2 className="font-display text-base font-bold text-[#E8EEFB]">Orders by status</h2>
+              <div className="mt-3 space-y-2">
+                {Object.entries(ordersByStatus).map(([status, count]) => (
+                  <div key={status} className="flex items-center justify-between text-xs">
+                    <span className="text-[#9AA7BD] capitalize">{status.replace(/_/g, ' ')}</span>
+                    <span className="font-bold text-[#E8EEFB]">{count}</span>
+                  </div>
+                ))}
+                {Object.keys(ordersByStatus).length === 0 && <p className="text-xs text-[#9AA7BD]">No orders in this period.</p>}
               </div>
-              <div>
-                <p className="text-xs font-bold text-white">Search & Auto-Stage</p>
-                <p className="text-[10px] text-slate-400">Google / Keyword discovery</p>
-              </div>
-            </Link>
-
-            <Link
-              to="/admin/product-publishing"
-              className="flex flex-col items-center justify-center gap-2 rounded-xl border border-[#334155] bg-[#0f172a]/60 p-3.5 text-center transition hover:border-emerald hover:bg-[#0f172a]"
-            >
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-emerald/10 text-emerald-400">
-                <Package className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-white">Publishing Hub</p>
-                <p className="text-[10px] text-slate-400">Batch live publishing</p>
-              </div>
-            </Link>
-
-            <Link
-              to="/admin/blog"
-              className="flex flex-col items-center justify-center gap-2 rounded-xl border border-[#334155] bg-[#0f172a]/60 p-3.5 text-center transition hover:border-emerald hover:bg-[#0f172a]"
-            >
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-sky-500/10 text-sky-400">
-                <BookOpen className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-white">Knowledge Centre</p>
-                <p className="text-[10px] text-slate-400">SEO articles & guides</p>
-              </div>
-            </Link>
-
-            <Link
-              to="/admin/orders"
-              className="col-span-2 flex flex-col items-center justify-center gap-2 rounded-xl border border-[#334155] bg-[#0f172a]/60 p-3.5 text-center transition hover:border-emerald hover:bg-[#0f172a] sm:col-span-1"
-            >
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-emerald/10 text-emerald-400">
-                <ShoppingCart className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-white">Orders & Delivery</p>
-                <p className="text-[10px] text-slate-400">Verify payments & dispatch</p>
-              </div>
-            </Link>
+            </section>
+            <section className="rounded-[14px] border border-[#22304D] bg-[#111A2E] p-5">
+              <h2 className="font-display text-base font-bold text-[#E8EEFB]">How customers pay</h2>
+              <p className="mt-3 text-xs text-[#9AA7BD]">No payment data yet.</p>
+            </section>
           </div>
         </div>
 
-        {/* Needs Attention (real DB counts) */}
-        <div className="mb-6 rounded-xl border border-[#334155] bg-[#1e293b] p-4 shadow-xs">
+        {/* 4. NEEDS ATTENTION */}
+        <section className="mb-4 rounded-[14px] border border-[#22304D] bg-[#111A2E] p-4">
           <div className="mb-3 flex items-center gap-2">
-            <Inbox className="h-4 w-4 text-primary" />
-            <h2 className="font-display text-sm font-bold text-white">Needs Attention</h2>
-            <span className="text-[11px] text-slate-400">· live counts from the database</span>
+            <Inbox className="h-4 w-4 text-[#60A5FA]" />
+            <h2 className="font-display text-sm font-bold text-[#E8EEFB]">Needs Attention</h2>
+            <span className="text-[11px] text-[#9AA7BD]">· live counts from the database</span>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {attentionItems.map((a) => (
-              <Link
-                key={a.to}
-                to={a.to}
-                className={`flex items-center gap-3 rounded-lg border p-3 transition hover:shadow-xs ${
-                  a.value > 0 ? 'border-amber-500/40 bg-amber-500/5' : 'border-[#334155] bg-[#0f172a]/60'
-                }`}
-              >
-                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${a.value > 0 ? 'bg-amber-500/15 text-amber-400' : 'bg-[#1e293b] text-slate-400'}`}>
-                  <a.Icon className="h-4 w-4" />
-                </span>
+              <Link key={a.to} to={a.to} className={`flex items-center gap-3 rounded-lg border p-3 transition hover:shadow-xs ${a.value > 0 ? 'border-amber-500/40 bg-amber-500/5' : 'border-[#22304D] bg-[#0A0F1C]/60'}`}>
+                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${a.value > 0 ? 'bg-amber-500/15 text-amber-400' : 'bg-[#111A2E] text-[#9AA7BD]'}`}><a.Icon className="h-4 w-4" /></span>
                 <div className="min-w-0">
-                  <p className="font-display text-lg font-extrabold leading-none text-white">{a.value}</p>
-                  <p className="truncate text-[11px] text-slate-400">{a.label}</p>
+                  <p className="font-display text-lg font-extrabold leading-none text-[#E8EEFB]">{a.value}</p>
+                  <p className="truncate text-[11px] text-[#9AA7BD]">{a.label}</p>
                 </div>
               </Link>
             ))}
           </div>
+        </section>
+
+        {/* 5. INVENTORY */}
+        <div className="mb-4 grid gap-4 sm:grid-cols-3">
+          {statCard('Catalogue products', stats.totalProducts, `${stats.publishedProducts} published · ${stats.pendingApproval} awaiting approval`, Package, 'text-[#60A5FA]', '/admin/products')}
+          {statCard('Available stock', stats.ownedStock, `(+${stats.supplierStock} supplier) · ${stats.lowStockCount} low stock`, Boxes, 'text-[#60A5FA]', '/admin/inventory')}
+          {statCard('Low stock models', stats.lowStockCount, 'models at 2 units or fewer', AlertTriangle, 'text-amber-400', '/admin/inventory')}
         </div>
 
-        {/* Top Metric Cards */}
-        <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {statCard(
-            'Catalogue Products',
-            stats.totalProducts,
-            `${stats.publishedProducts} published · ${stats.pendingApproval} awaiting approval`,
-            Package,
-            'text-sky-400',
-            '/admin/products'
-          )}
-          {statCard(
-            'Available Stock',
-            stats.ownedStock,
-            `(+${stats.supplierStock} supplier) · ${stats.lowStockCount} low stock`,
-            Boxes,
-            'text-sky-400',
-            '/admin/inventory'
-          )}
-          {statCard(
-            'Orders ' + rangeLabel(dateRange),
-            canViewSales ? stats.totalOrders : '—',
-            `${stats.ordersToday} today · ${stats.pendingOrders} pending · ${stats.cancelledOrders} cancelled`,
-            ShoppingCart,
-            'text-sky-400',
-            '/admin/orders',
-            stats.orderTrend,
-            series.orders,
-            '#3b82f6'
-          )}
-          {statCard(
-            'Revenue ' + rangeLabel(dateRange),
-            canViewSales ? formatKES(stats.totalRevenue) : '—',
-            `AOV ${formatKES(stats.averageOrderValue)} · ${stats.completedOrders} completed`,
-            TrendingUp,
-            'text-emerald-400',
-            '/admin/orders',
-            stats.revenueTrend,
-            series.revenue,
-            '#10b981'
-          )}
+        {/* 6. OPERATIONS & SCRAPER HUB */}
+        <section className="mb-4 rounded-[14px] border border-[#22304D] bg-[#111A2E] p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-amber-400" />
+              <h2 className="font-display text-sm font-bold text-[#E8EEFB]">Operations &amp; Scraper Hub</h2>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              <Link to="/admin/product-import" className="btn btn-outline !h-9 text-[11px] font-bold">Product Scraper</Link>
+              <Link to="/admin/product-import" className="btn btn-outline !h-9 text-[11px] font-bold">Search &amp; Auto-Stage</Link>
+              <Link to="/admin/product-publishing" className="btn btn-outline !h-9 text-[11px] font-bold">Publishing Hub</Link>
+              <Link to="/admin/blog" className="btn btn-outline !h-9 text-[11px] font-bold">Knowledge Centre</Link>
+              <Link to="/admin/orders" className="btn btn-emerald !h-9 text-[11px] font-bold">Orders &amp; Delivery</Link>
+            </div>
+          </div>
+        </section>
+
+        {/* ADDITIONAL INSIGHTS (preserved) */}
+        <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {statCard('Total customers', stats.totalCustomers, 'Registered customer accounts', Users, 'text-[#60A5FA]', '/account')}
+          {statCard('New ' + rangeLabel(dateRange), stats.newCustomers, 'New registrations in period', User, 'text-[#60A5FA]')}
+          {statCard('Completed orders', stats.completedOrders, 'Orders marked delivered in this period', CheckCircle2, 'text-[#34D399]', '/admin/orders')}
+          {statCard('Pending orders', stats.pendingOrders, 'Awaiting payment or confirmation', Clock, 'text-amber-400', '/admin/orders')}
         </div>
 
-        {/* Revenue & Profit (Owner only) */}
         {isOwner && (
-          <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {statCard(
-              'Gross Profit Estimate (All Time)',
-              formatKES(stats.grossProfit),
-              'All-time sales less recorded product costs',
-              ShieldCheck,
-              'text-emerald-400',
-              undefined,
-              undefined,
-              series.profit,
-              '#10b981'
-            )}
-            {statCard(
-              'Known Product Cost (All Time)',
-              formatKES(stats.knownProductCost),
-              'All-time recorded purchase costs',
-              CreditCard,
-              'text-slate-400'
-            )}
-            {statCard(
-              'Operating Expenses (All Time)',
-              formatKES(stats.expensesTotal),
-              'All-time logged business expenses',
-              AlertTriangle,
-              'text-red-400'
-            )}
-            {statCard(
-              'Net Operating Profit (All Time)',
-              formatKES(stats.grossProfit - stats.expensesTotal),
-              'All-time estimate after recorded expenses',
-              TrendingUp,
-              stats.grossProfit > stats.expensesTotal ? 'text-emerald-400' : 'text-red-400'
-            )}
+          <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {statCard('Gross profit estimate (all time)', formatKES(stats.grossProfit), 'All-time sales less recorded product costs', ShieldCheck, 'text-[#34D399]', undefined, undefined, series.profit, '#34D399')}
+            {statCard('Known product cost (all time)', formatKES(stats.knownProductCost), 'All-time recorded purchase costs', CreditCard, 'text-[#9AA7BD]')}
+            {statCard('Operating expenses (all time)', formatKES(stats.expensesTotal), 'All-time logged business expenses', AlertTriangle, 'text-red-400')}
+            {statCard('Net operating profit (all time)', formatKES(stats.grossProfit - stats.expensesTotal), 'All-time estimate after recorded expenses', TrendingUp, stats.grossProfit > stats.expensesTotal ? 'text-[#34D399]' : 'text-red-400')}
           </div>
         )}
 
-        {/* Revenue & Profit Trend Chart */}
-        <div className="mb-6 rounded-xl border border-[#334155] bg-[#1e293b] p-6 shadow-xs">
-          <div className="flex flex-col gap-2 border-b border-[#334155] pb-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="font-display text-base font-bold text-white">Revenue & Profit Trends</h2>
-              <p className="text-xs text-slate-400">Daily performance over {rangeLabel(dateRange).toLowerCase()}</p>
-            </div>
-            <div className="flex items-center gap-4 text-[11px] font-bold">
-              <span className="flex items-center gap-1.5 text-slate-300">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#3b82f6]" /> Revenue
-              </span>
-              <span className="flex items-center gap-1.5 text-slate-300">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#10b981]" /> Profit
-              </span>
-            </div>
-          </div>
-          <div className="mt-4">
-            <AreaChart series={series} />
-          </div>
-        </div>
-
-        {/* Customer Performance */}
-        <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {statCard(
-            'Total Customers',
-            stats.totalCustomers,
-            'Registered customer accounts',
-            Users,
-            'text-sky-400',
-            '/account'
-          )}
-          {statCard(
-            'New ' + rangeLabel(dateRange),
-            stats.newCustomers,
-            'New registrations in period',
-            User,
-            'text-sky-400'
-          )}
-          {statCard(
-            'Completed Orders',
-            stats.completedOrders,
-            'Orders marked delivered in this period',
-            CheckCircle2,
-            'text-emerald-400',
-            '/admin/orders'
-          )}
-          {statCard(
-            'Pending Orders',
-            stats.pendingOrders,
-            'Awaiting payment or confirmation',
-            Clock,
-            'text-amber-400',
-            '/admin/orders'
-          )}
-        </div>
-
-        {/* Main Grid: Charts & Activity */}
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-
-          {/* Orders by Status + Recent Orders */}
-          <div className="rounded-xl border border-[#334155] bg-[#1e293b] p-6 shadow-xs">
-            <div className="flex items-center justify-between border-b border-[#334155] pb-4">
+        <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+          <section className="rounded-[14px] border border-[#22304D] bg-[#111A2E] p-5">
+            <div className="flex items-center justify-between border-b border-[#22304D] pb-3">
               <div>
-                <h2 className="font-display text-base font-bold text-white">Order Monitoring</h2>
-                <p className="text-xs text-slate-400">Recent orders and status distribution</p>
+                <h2 className="font-display text-base font-bold text-[#E8EEFB]">Recent orders</h2>
+                <p className="text-xs text-[#9AA7BD]">Latest orders in the selected period</p>
               </div>
-              <Link to="/admin/orders" className="text-xs font-bold text-sky-400 hover:underline">
-                All Orders →
-              </Link>
+              <Link to="/admin/orders" className="text-xs font-bold text-[#60A5FA] hover:underline">All orders →</Link>
             </div>
-
-            {/* Status breakdown */}
-            <div className="mt-4 space-y-3">
-              {Object.entries(ordersByStatus).map(([status, count]) => (
-                <div key={status} className="flex items-center justify-between text-xs">
-                  <span className="text-slate-400">{status.replace(/_/g, ' ')}</span>
-                  <div className="flex items-center gap-2">
-                    <span className="w-16 rounded-full bg-[#0f172a] h-2">
-                      <span
-                        className={`block h-2 rounded-full ${
-                          status === 'delivered' || status === 'paid' ? 'bg-emerald-500' : status === 'pending' || status === 'awaiting_payment' ? 'bg-amber-500' : 'bg-slate-600'
-                        }`}
-                        style={{ width: `${Math.min(100, (count / Math.max(1, Math.max(...Object.values(ordersByStatus)))) * 100)}%` }}
-                      />
-                    </span>
-                    <span className="w-8 text-right font-bold text-white">{count}</span>
-                  </div>
-                </div>
-              ))}
-              {Object.keys(ordersByStatus).length === 0 && (
-                <p className="text-xs text-slate-400">No orders in this period.</p>
-              )}
-            </div>
-
-            {/* Recent orders table */}
-            <div className="mt-6">
-              <h3 className="mb-2 text-xs font-bold uppercase text-slate-400">Recent Orders</h3>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#334155] bg-[#0f172a]">
-                    <tr>
-                      <th className="px-4 py-2 text-slate-400">Order #</th>
-                      <th className="px-4 py-2 text-slate-400">Customer</th>
-                      <th className="px-4 py-2 text-slate-400">Amount</th>
-                      <th className="px-4 py-2 text-slate-400">Status</th>
-                      <th className="px-4 py-2 text-slate-400">Date</th>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-[#22304D] bg-[#0A0F1C]">
+                  <tr>
+                    <th className="px-3 py-2 text-[#9AA7BD]">Order #</th>
+                    <th className="px-3 py-2 text-[#9AA7BD]">Customer</th>
+                    <th className="px-3 py-2 text-[#9AA7BD]">Amount</th>
+                    <th className="px-3 py-2 text-[#9AA7BD]">Status</th>
+                    <th className="px-3 py-2 text-[#9AA7BD]">Date</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#22304D]">
+                  {recentOrders.map((o) => (
+                    <tr key={o.id} className="hover:bg-[#0A0F1C]/50">
+                      <td className="px-3 py-2 font-mono font-bold text-[#E8EEFB]">#{o.order_number}</td>
+                      <td className="px-3 py-2 text-[#9AA7BD]">{o.guest_name}</td>
+                      <td className="px-3 py-2 font-extrabold text-[#34D399]">{formatKES(o.total)}</td>
+                      <td className="px-3 py-2 text-[#9AA7BD] capitalize">{o.status.replace(/_/g, ' ')}</td>
+                      <td className="px-3 py-2 text-[#9AA7BD]">{formatNairobi(o.created_at)}</td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#334155]">
-                    {recentOrders.map((o) => (
-                      <tr key={o.id} className="hover:bg-[#0f172a]/50">
-                        <td className="px-4 py-2 font-mono font-bold text-white">#{o.order_number}</td>
-                        <td className="px-4 py-2 text-slate-300">{o.guest_name}</td>
-                        <td className="px-4 py-2 font-extrabold text-emerald-400">{formatKES(o.total)}</td>
-                        <td className="px-4 py-2">
-                          <span
-                            className={`rounded px-2 py-0.5 text-[10px] font-extrabold uppercase ${
-                              o.status === 'delivered' || o.status === 'paid'
-                                ? 'bg-emerald-500/15 text-emerald-400'
-                                : o.status === 'pending' || o.status === 'awaiting_payment'
-                                  ? 'bg-amber-500/15 text-amber-400'
-                                  : o.status === 'cancelled'
-                                    ? 'bg-red-500/15 text-red-400'
-                                    : 'bg-[#0f172a] text-slate-300'
-                            }`}
-                          >
-                            {o.status.replace(/_/g, ' ')}
-                          </span>
-                        </td>
-                        <td className="px-4 py-2 text-slate-400">{formatNairobi(o.created_at)}</td>
-                      </tr>
-                    ))}
-                    {recentOrders.length === 0 && (
-                      <tr>
-                        <td colSpan={5} className="py-8 text-center text-xs text-slate-400">
-                          No orders yet.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-
-          {/* Right column: Quick insights */}
-          <div className="grid gap-4 lg:grid-cols-1">
-            {/* Product Performance */}
-            <div className="rounded-xl border border-[#334155] bg-[#1e293b] p-6 shadow-xs">
-              <div className="flex items-center justify-between border-b border-[#334155] pb-4">
-                <h2 className="font-display text-base font-bold text-white">Product Performance</h2>
-                <Link to="/admin/products" className="text-xs font-bold text-sky-400 hover:underline">
-                  All Products →
-                </Link>
-              </div>
-              <div className="mt-4 space-y-3">
-                {topProducts.length > 0 ? (
-                  topProducts.map((p, i) => (
-                    <div key={i} className="flex items-center justify-between text-xs">
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-bold text-white">{p.name}</p>
-                        <p className="text-[10px] text-slate-400">{p.qty} units sold</p>
-                      </div>
-                      <span className="font-extrabold text-emerald-400">{formatKES(p.revenue)}</span>
-                    </div>
-                  ))
-                ) : (
-                  <p className="py-4 text-center text-xs text-slate-400">No sales data yet.</p>
-                )}
-                <div className="mt-3 border-t border-[#334155] pt-3">
-                  <p className="text-[10px] font-bold text-slate-400">Low Stock Alert</p>
-                  <p className="text-xs text-white">{stats.lowStockCount} models at 2 units or fewer</p>
-                  {stats.lowStockCount > 0 && (
-                    <Link to="/admin/inventory" className="mt-1 inline-block text-xs font-bold text-sky-400 hover:underline">
-                      Manage Stock →
-                    </Link>
+                  ))}
+                  {recentOrders.length === 0 && (
+                    <tr><td colSpan={5} className="py-8 text-center text-xs text-[#9AA7BD]">No orders yet.</td></tr>
                   )}
-                </div>
-              </div>
+                </tbody>
+              </table>
             </div>
+          </section>
 
-            {/* Research Pipeline */}
-            <div className="rounded-xl border border-[#334155] bg-[#1e293b] p-6 shadow-xs">
-              <div className="flex items-center justify-between border-b border-[#334155] pb-4">
-                <h2 className="font-display text-base font-bold text-white">Research Queue</h2>
-                <Link to="/admin/research" className="text-xs font-bold text-sky-400 hover:underline">
-                  Research →
-                </Link>
+          <div className="grid gap-4">
+            <section className="rounded-[14px] border border-[#22304D] bg-[#111A2E] p-5">
+              <div className="flex items-center justify-between border-b border-[#22304D] pb-3">
+                <h2 className="font-display text-base font-bold text-[#E8EEFB]">Research queue</h2>
+                <Link to="/admin/research" className="text-xs font-bold text-[#60A5FA] hover:underline">Research →</Link>
               </div>
-              <div className="mt-6 grid grid-cols-2 gap-3 text-center">
-                <div className="rounded-lg border border-[#334155] bg-[#0f172a] p-3">
-                  <span className="text-[10px] font-extrabold uppercase text-slate-400">Pending Verification</span>
+              <div className="mt-4 grid grid-cols-2 gap-3 text-center">
+                <div className="rounded-lg border border-[#22304D] bg-[#0A0F1C] p-3">
+                  <span className="text-[10px] font-extrabold uppercase text-[#9AA7BD]">Pending verification</span>
                   <p className="mt-1 font-display text-lg font-bold text-amber-400">{stats.pendingApproval}</p>
                 </div>
-                <div className="rounded-lg border border-[#334155] bg-emerald/10 p-3">
-                  <span className="text-[10px] font-extrabold uppercase text-emerald-400">Published Products</span>
-                  <p className="mt-1 font-display text-lg font-bold text-emerald-400">{stats.publishedProducts}</p>
+                <div className="rounded-lg border border-[#22304D] bg-[#34D399]/10 p-3">
+                  <span className="text-[10px] font-extrabold uppercase text-[#34D399]">Published products</span>
+                  <p className="mt-1 font-display text-lg font-bold text-[#34D399]">{stats.publishedProducts}</p>
                 </div>
               </div>
-            </div>
-
-            {/* Export Section */}
-            <div className="rounded-xl border border-[#334155] bg-[#1e293b] p-6 shadow-xs">
-              <h2 className="mb-4 font-display text-base font-bold text-white">Reports & Exports</h2>
-              {canViewSales && (
+            </section>
+            <section className="rounded-[14px] border border-[#22304D] bg-[#111A2E] p-5">
+              <h2 className="mb-3 font-display text-base font-bold text-[#E8EEFB]">Reports &amp; exports</h2>
+              {canViewSales ? (
                 <div className="space-y-2">
-                  <button
-                    type="button"
-                    onClick={exportSalesCSV}
-                    className="btn btn-emerald flex w-full !h-10 items-center justify-center gap-2 text-xs font-bold"
-                  >
-                    <Download className="h-4 w-4" /> Export Sales CSV
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/admin/finance')}
-                    className="btn btn-outline flex w-full !h-10 items-center justify-center gap-2 border-amber-500/30 text-xs font-bold text-amber-400"
-                  >
-                    <CreditCard className="h-4 w-4" /> Finance & Expenses
-                  </button>
+                  <button type="button" onClick={exportSalesCSV} className="btn btn-emerald flex w-full !h-10 items-center justify-center gap-2 text-xs font-bold"><Download className="h-4 w-4" />Export sales CSV</button>
+                  <button type="button" onClick={() => navigate('/admin/finance')} className="btn btn-outline flex w-full !h-10 items-center justify-center gap-2 border-amber-500/30 text-xs font-bold text-amber-400"><CreditCard className="h-4 w-4" />Finance &amp; expenses</button>
                 </div>
+              ) : (
+                <div className="rounded-lg bg-[#0A0F1C] p-3 text-xs text-[#9AA7BD]">Manager or Owner role required to view financial data.</div>
               )}
-              {!canViewSales && (
-                <div className="rounded-lg bg-[#0f172a] p-3 text-xs text-slate-400">
-                  Manager or Owner role required to view financial data.
-                </div>
-              )}
-            </div>
+            </section>
           </div>
         </div>
       </div>
