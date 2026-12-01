@@ -26,7 +26,7 @@ alter table public.email_outbox enable row level security;
 drop policy if exists email_outbox_staff on public.email_outbox;
 create policy email_outbox_staff on public.email_outbox
   for select to authenticated
-  using (public.current_profile_role() in ('owner','manager','staff'));
+  using (public.current_profile_role() in ('owner','manager'));
 
 -- Writes happen only through the service role inside edge functions.
 
