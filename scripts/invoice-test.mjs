@@ -32,6 +32,7 @@ try {
   )
 
   const r1 = await call({ order_number: orderNumber, phone: '254700000000' })
+  if (r1.status !== 200) console.log('RAW ERROR:', JSON.stringify(r1.body))
   console.log('pending generate:', r1.status, JSON.stringify({ number: r1.body.invoice?.invoice_number, status: r1.body.invoice?.payment_status, total: r1.body.invoice?.total, has_url: !!r1.body.download_url }))
   const inv1 = r1.body.invoice
 

@@ -206,6 +206,9 @@ export function buildVariables(event: EmailEvent, ctx: TemplateContext): Record<
     : statusRaw === 'refunded' ? 'Refunded' : 'Not paid'
   const base: Record<string, string | number> = {
     CUSTOMER_NAME: String(o.guest_name ?? ''),
+    CUSTOMER_EMAIL: String(o.guest_email ?? ''),
+    CUSTOMER_PHONE: String(o.guest_phone ?? ''),
+    CURRENCY: String(o.currency || 'KES'),
     DELIVERY_ADDRESS: String(o.delivery_location ?? ''),
     DELIVERY_FEE: kes(o.delivery_fee),
     ITEMS_HTML: renderOrderItemsTable(ctx.items || []),
@@ -220,10 +223,30 @@ export function buildVariables(event: EmailEvent, ctx: TemplateContext): Record<
     TRACKING_URL: `${ctx.siteUrl}/order-tracking?number=${encodeURIComponent(orderNumber)}`,
     WEBSITE_URL: ctx.siteUrl,
   }
-  if (event === 'PAYMENT_CONFIRMATION') {
-    base.AMOUNT_PAID = kes(ctx.meta?.amount ?? p.amount ?? o.total)
-    base.PAYMENT_REFERENCE = String(ctx.meta?.reference || p.reference || '')
-  }
+  const amountPaid = statusRaw === 'confirmed' ? Number(ctx.meta?.amount ?? p.amount ?? o.total) : 0
+  const balance = Math.max(0, Number(o.total || 0) - amountPaid)
+  base.AMOUNT_PAID = kes(amountPaid)
+  base.TOTAL_PAID = kes(amountPaid)
+  base.PAYMENT_REFERENCE = String(ctx.meta?.reference || p.reference || '')
+  base.TRANSACTION_REFERENCE = String(ctx.meta?.reference || p.reference || '')
+  base.TRANSACTION_ID = String(ctx.meta?.reference || p.reference || '')
+  base.AMOUNT = kes(amountPaid)
+  base.BALANCE = kes(balance)
+  base.ORDER_TOTAL = kes(o.total)
+  base.REFUND_METHOD = ''
+  base.REFUND_DATE = ''
+  base.REFUND_AMOUNT = ''
+  base.REFUND_REFERENCE = ''
+  base.ADMIN_ORDER_URL = `${ctx.siteUrl}/admin/orders?number=${encodeURIComponent(orderNumber)}`
+  base.CUSTOMER_NOTES = String(o.notes ?? o.customer_notes ?? '')
+  base.BALANCE_REMAINING = kes(balance)
+  base.AMOUNT_DUE = kes(balance)
+  base.DISCOUNT = kes(o.discount)
+  base.TAX = kes(o.tax ?? 0)
+  base.ORDER_STATUS = String(o.status ?? '')
+  base.DELIVERY_METHOD = String(o.delivery_method ?? '')
+  base.PAYMENT_DATE = p.created_at ? formatNairobi(p.created_at) : ''
+  base.BUSINESS_NAME = String(s.business_name || BRAND.name)
   if (event === 'INVOICE') base.INVOICE_NUMBER = `INV-${orderNumber}`
   if (event === 'BUSINESS_QUOTATION') base.REFERENCE = String(ctx.meta?.reference || '')
   return base

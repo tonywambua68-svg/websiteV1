@@ -602,6 +602,7 @@ serve(async (request) => {
                 // Stable website route; ownership is verified when clicked, then a fresh
                 // short-lived signed URL is issued. Never put the signed URL in the email.
                 variables.INVOICE_DOWNLOAD_URL = `${siteUrl}/invoice/${inv.invoice_number}`
+                variables.INVOICE_PDF_URL = variables.INVOICE_DOWNLOAD_URL
               }
             }
           } catch { /* never block the email on invoice errors */ }

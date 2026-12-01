@@ -19,7 +19,7 @@ try {
   const r1 = await runOutbox()
   console.log('outbox run 1:', r1.status, JSON.stringify(r1.body))
   const inv = await c.query(`select invoice_number, payment_status, amount_paid, balance from public.invoices where order_id=$1`, [orderId])
-  const em = await c.query(`select template, status, provider_message_id from public.email_outbox where meta->>'order_id'=$1`, [orderId])
+  const em = await c.query(`select template, status, provider_message_id, last_error from public.email_outbox where meta->>'order_id'=$1`, [orderId])
   console.log('invoice:', JSON.stringify(inv.rows[0]))
   console.log('emails:', JSON.stringify(em.rows))
 
