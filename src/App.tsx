@@ -12,6 +12,7 @@ import Cart from '@/pages/Cart'
 import Checkout from '@/pages/Checkout'
 import OrderTracking from '@/pages/OrderTracking'
 import OrderConfirmation from '@/pages/OrderConfirmation'
+import InvoiceDownload from '@/pages/InvoiceDownload'
 import AboutUs from '@/pages/AboutUs'
 import FAQ from '@/pages/FAQ'
 import Contact from '@/pages/Contact'
@@ -93,6 +94,7 @@ function App() {
           <Route path="checkout" element={<Checkout />} />
           <Route path="order-tracking" element={<OrderTracking />} />
           <Route path="order-confirmation/:orderNumber" element={<OrderConfirmation />} />
+          <Route path="invoice/:invoiceNumber" element={<InvoiceDownload />} />
           <Route path="wishlist" element={<Wishlist />} />
           <Route path="compare" element={<Compare />} />
           <Route path="laptop-finder" element={<LaptopFinder />} />

@@ -34,6 +34,7 @@ serve(async (request) => {
 
   try {
     const orderId = typeof body.order_id === 'string' ? body.order_id : null
+    const invoiceNumber = typeof body.invoice_number === 'string' ? String(body.invoice_number).trim() : ''
     const orderNumber = typeof body.order_number === 'string' ? String(body.order_number).trim().toUpperCase() : ''
     const phone = normalizePhone(String(body.phone || ''))
 
@@ -56,7 +57,23 @@ serve(async (request) => {
     }
 
     let order: any = null
-    if (orderId && staff) {
+    if (invoiceNumber) {
+      // Stable-route resolution: look up the invoice, then authorize by staff,
+      // owning customer (JWT), or guest phone matching the invoice's guest phone.
+      const { data: inv } = await service.from('invoices').select('order_id, guest_phone').eq('invoice_number', invoiceNumber).maybeSingle()
+      if (inv) {
+        if (staff) {
+          const { data } = await service.from('orders').select('*').eq('id', inv.order_id).maybeSingle()
+          order = data
+        } else if (userId) {
+          const { data } = await service.from('orders').select('*').eq('id', inv.order_id).maybeSingle()
+          if (data && (data.customer_id === userId || (userEmail && data.guest_email && data.guest_email === userEmail))) order = data
+        } else if (phone && inv.guest_phone === phone) {
+          const { data } = await service.from('orders').select('*').eq('id', inv.order_id).maybeSingle()
+          order = data
+        }
+      }
+    } else if (orderId && staff) {
       const { data } = await service.from('orders').select('*').eq('id', orderId).maybeSingle()
       order = data
     } else if (orderId && userId) {

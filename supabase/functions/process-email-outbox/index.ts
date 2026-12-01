@@ -587,17 +587,21 @@ serve(async (request) => {
             if (order) {
               const inv = await generateInvoiceForOrder(service, siteUrl, order)
               const filename = `${inv.invoice_number}.pdf`
-              const { data: signed } = await service.storage.from('invoices').createSignedUrl(inv.pdf_path || filename, 120, { download: filename })
               const { data: blob } = await service.storage.from('invoices').download(inv.pdf_path || filename)
               if (blob) attachments = [{ filename, contentBase64: bytesToBase64(new Uint8Array(await blob.arrayBuffer())), contentType: 'application/pdf' }]
               if (variables) {
+                const issueDate = inv.issued_at || inv.paid_at
                 variables.CUSTOMER_NAME = String(inv.guest_name || variables.CUSTOMER_NAME || '')
                 variables.INVOICE_NUMBER = inv.invoice_number
-                variables.INVOICE_DATE = inv.issued_at || inv.paid_at || ''
-                variables.ORDER_NUMBER = String(inv.order_number || variables.ORDER_NUMBER || '')
+                variables.INVOICE_DATE = issueDate
+                  ? new Intl.DateTimeFormat('en-KE', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'Africa/Nairobi' }).format(new Date(issueDate))
+                  : ''
+                variables.ORDER_NUMBER = String(variables.ORDER_NUMBER || '')
                 variables.PAYMENT_STATUS = inv.payment_status === 'paid' ? 'Paid and confirmed' : 'Pending'
                 variables.TOTAL = `KSh ${Number(inv.total || 0).toLocaleString('en-KE', { maximumFractionDigits: 2 })}`
-                variables.INVOICE_DOWNLOAD_URL = signed?.signedUrl || ''
+                // Stable website route; ownership is verified when clicked, then a fresh
+                // short-lived signed URL is issued. Never put the signed URL in the email.
+                variables.INVOICE_DOWNLOAD_URL = `${siteUrl}/invoice/${inv.invoice_number}`
               }
             }
           } catch { /* never block the email on invoice errors */ }

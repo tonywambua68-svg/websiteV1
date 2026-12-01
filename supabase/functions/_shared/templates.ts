@@ -191,7 +191,7 @@ export function buildVariables(event: EmailEvent, ctx: TemplateContext): Record<
     PAYMENT_STATUS: paymentStatus,
     SUBTOTAL: kes(o.subtotal),
     SUPPORT_EMAIL: String(s.store_email || 'oremitechsolutions@gmail.com'),
-    SUPPORT_PHONE: String(s.whatsapp_e164 || ''),
+    SUPPORT_PHONE: String(s.whatsapp_e164 || '0143198930'),
     TOTAL: kes(o.total),
     TRACKING_URL: `${ctx.siteUrl}/order-tracking?number=${encodeURIComponent(orderNumber)}`,
     WEBSITE_URL: ctx.siteUrl,
