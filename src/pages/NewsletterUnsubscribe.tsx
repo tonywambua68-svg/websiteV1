@@ -11,10 +11,7 @@ export default function NewsletterUnsubscribe() {
     setMsg(null)
     const supabase = getSupabase()
     if (!supabase) { setMsg('This service is unavailable right now.'); return }
-    const { error } = await supabase
-      .from('newsletter_subscriptions')
-      .update({ status: 'unsubscribed', unsubscribed_at: new Date().toISOString() })
-      .eq('email', email.trim().toLowerCase())
+    const { error } = await supabase.rpc('newsletter_unsubscribe', { p_email: email.trim().toLowerCase() })
     setMsg(error ? 'We could not process your request. Please try again.' : 'You have been unsubscribed from the OREMITECH newsletter.')
   }
 

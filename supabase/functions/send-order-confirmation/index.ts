@@ -26,7 +26,7 @@ function formatKes(value: unknown): string {
 function paymentLabel(method: string): string {
   if (method === 'mpesa_paybill') return 'M-PESA'
   if (method === 'cash_on_delivery') return 'Cash on Delivery'
-  return method.replace(/_/g, ' ')
+  return String(method || '').replace(/_/g, ' ') || 'Payment'
 }
 
 serve(async (request) => {
