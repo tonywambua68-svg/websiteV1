@@ -99,25 +99,51 @@ function AreaChart({ series }: { series: Series }) {
   }
 
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="h-[220px] w-full" preserveAspectRatio="none" role="img" aria-label="Revenue and profit trend">
-      <defs>
-        <linearGradient id="revFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.35" />
-          <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="profFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#10b981" stopOpacity="0.3" />
-          <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {[0.25, 0.5, 0.75].map((g) => (
-        <line key={g} x1={pad} x2={w - pad} y1={pad + innerH * g} y2={pad + innerH * g} stroke="#334155" strokeWidth="1" strokeDasharray="4 4" />
-      ))}
-      <path d={area(series.revenue)} fill="url(#revFill)" />
-      <path d={area(series.profit)} fill="url(#profFill)" />
-      <path d={line(series.revenue)} fill="none" stroke="#3b82f6" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-      <path d={line(series.profit)} fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-    </svg>
+    <div className="relative">
+      <svg viewBox={`0 0 ${w} ${h}`} className="h-[220px] w-full" preserveAspectRatio="none" role="img" aria-label="Revenue and profit trend">
+        <defs>
+          <linearGradient id="revFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="profFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#10b981" stopOpacity="0.3" />
+            <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {[0.25, 0.5, 0.75].map((g) => (
+          <line key={g} x1={pad} x2={w - pad} y1={pad + innerH * g} y2={pad + innerH * g} stroke="#334155" strokeWidth="1" strokeDasharray="4 4" />
+        ))}
+        <path d={area(series.revenue)} fill="url(#revFill)" />
+        <path d={area(series.profit)} fill="url(#profFill)" />
+        <path d={line(series.revenue)} fill="none" stroke="#3b82f6" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+        <path d={line(series.profit)} fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+      </svg>
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+        <div className="pointer-events-auto w-full h-full" onMouseMove={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect()
+          const x = e.clientX - rect.left
+          const idx = Math.round((x - pad) / step)
+          if (idx >= 0 && idx < n) {
+            const rev = series.revenue[idx]
+            const prof = series.profit[idx]
+            const label = series.labels[idx]
+            const tooltip = document.getElementById('areachart-tooltip')
+            if (tooltip) {
+              tooltip.style.left = `${x + 12}px`
+              tooltip.style.top = `${e.clientY - rect.top - 40}px`
+              tooltip.style.opacity = '1'
+              tooltip.innerHTML = `<strong>${label}</strong><br/>Revenue: ${rev.toLocaleString()}<br/>Profit: ${prof.toLocaleString()}`
+            }
+          }
+        }} onMouseLeave={() => {
+          const tooltip = document.getElementById('areachart-tooltip')
+          if (tooltip) tooltip.style.opacity = '0'
+        }}>
+          <div id="areachart-tooltip" className="absolute pointer-events-none rounded bg-[#111A2E] border border-[#22304D] px-2 py-1 text-[11px] text-white opacity-0 transition-opacity z-10" style={{ opacity: 0 }} />
+        </div>
+      </div>
+    </div>
   )
 }
 
