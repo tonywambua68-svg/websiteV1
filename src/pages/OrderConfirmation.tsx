@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams, useNavigate } from 'react-router-dom'
 import { CheckCircle2, Clock3, Download, Mail, PackageCheck, Printer, Truck } from 'lucide-react'
 import { getSupabase } from '@/lib/supabase'
 import { formatKES, normalizePhone } from '@/lib/commerce'
 import { useSettingsStore } from '@/store/settingsStore'
+import { useCartStore } from '@/store/cartStore'
 import { clearCheckoutAttempt } from '@/lib/checkoutAttempt'
 import { triggerEmailOutbox } from '@/lib/emailTrigger'
 import { requestInvoice, openInvoiceDownload } from '@/lib/invoice'
@@ -34,9 +35,13 @@ function paymentStatusLabel(status?: string) {
   return 'Not paid'
 }
 
+const STK_PERSIST_KEY = 'oremitech_pending_stk'
+const CART_CLEAR_KEY = 'oremitech_pending_cart_clear'
+
 export default function OrderConfirmation() {
   const { orderNumber = '' } = useParams()
   const location = useLocation()
+  const navigate = useNavigate()
   const initial = (location.state || {}) as ConfirmationState
   const { settings, load: loadSettings } = useSettingsStore()
   const [order, setOrder] = useState<OrderReceipt | null>(null)
@@ -51,6 +56,34 @@ export default function OrderConfirmation() {
   const didRequestOwnerSms = useRef(false)
   const [paybillNumber, setPaybillNumber] = useState<string | null>(null)
 
+  // --- Persist STK params to survive refresh ---
+  useEffect(() => {
+    const phone = initial.phone || sessionStorage.getItem(`${STK_PERSIST_KEY}_phone`)
+    const orderId = initial.orderId || sessionStorage.getItem(`${STK_PERSIST_KEY}_orderId`)
+    const startMpesa = initial.startMpesa || sessionStorage.getItem(`${STK_PERSIST_KEY}_startMpesa`) === 'true'
+    const email = initial.email || sessionStorage.getItem(`${STK_PERSIST_KEY}_email`)
+    if (phone) sessionStorage.setItem(`${STK_PERSIST_KEY}_phone`, phone)
+    if (orderId) sessionStorage.setItem(`${STK_PERSIST_KEY}_orderId`, orderId)
+    if (startMpesa) sessionStorage.setItem(`${STK_PERSIST_KEY}_startMpesa`, 'true')
+    if (email) sessionStorage.setItem(`${STK_PERSIST_KEY}_email`, email)
+  }, [initial.phone, initial.orderId, initial.startMpesa, initial.email])
+
+  // --- Clear cart on mount if flagged by checkout ---
+  useEffect(() => {
+    const cartStore = useCartStore.getState()
+    const raw = sessionStorage.getItem(CART_CLEAR_KEY)
+    if (raw) {
+      try {
+        const { orderNumber: on, phone } = JSON.parse(raw)
+        if (on === orderNumber && phone === initial.phone) {
+          cartStore.clearCart()
+        }
+      } catch { /* ignore */ }
+      sessionStorage.removeItem(CART_CLEAR_KEY)
+    }
+  }, [orderNumber, initial.phone])
+
+  // --- Load PayBill number ---
   useEffect(() => {
     const supabase = getSupabase()
     if (!supabase) return
@@ -59,12 +92,15 @@ export default function OrderConfirmation() {
     })
   }, [])
 
+  // --- Load settings ---
   useEffect(() => { void loadSettings() }, [loadSettings])
 
+  // --- Load order ---
   useEffect(() => {
     let active = true
+    const phone = initial.phone || sessionStorage.getItem(`${STK_PERSIST_KEY}_phone`)
     const loadOrder = async () => {
-      if (!initial.phone || !orderNumber) {
+      if (!phone || !orderNumber) {
         setLoadError('Order details could not be verified in this browser session. Use order tracking with your order number and phone to look it up.')
         setLoading(false)
         return
@@ -77,7 +113,7 @@ export default function OrderConfirmation() {
       }
       const { data, error } = await supabase.rpc('get_order_confirmation', {
         p_number: orderNumber,
-        p_phone: normalizePhone(initial.phone),
+        p_phone: normalizePhone(phone),
       })
       if (!active) return
       if (error || !data?.found) {
@@ -91,15 +127,19 @@ export default function OrderConfirmation() {
     }
     void loadOrder()
     return () => { active = false }
-  }, [initial.phone, orderNumber])
+  }, [orderNumber])
 
+  // --- Start STK Push (survives refresh) ---
   useEffect(() => {
-    if (!order || !initial.startMpesa || !initial.orderId || !initial.phone || didStartStk.current) return
+    const phone = sessionStorage.getItem(`${STK_PERSIST_KEY}_phone`)
+    const orderId = sessionStorage.getItem(`${STK_PERSIST_KEY}_orderId`)
+    const startMpesa = sessionStorage.getItem(`${STK_PERSIST_KEY}_startMpesa`) === 'true'
+    if (!order || !phone || !orderId || !startMpesa || didStartStk.current) return
     const supabase = getSupabase()
     if (!supabase) return
     didStartStk.current = true
     void supabase.functions.invoke('daraja-stk-push', {
-      body: { phone: normalizePhone(initial.phone), order_id: initial.orderId },
+      body: { phone: normalizePhone(phone), order_id: orderId },
     }).then(({ data, error }) => {
       if (error) {
         setStkMessage('We could not confirm whether the payment request reached Safaricom. Your order is safe. Check its status before trying to pay again.')
@@ -112,45 +152,53 @@ export default function OrderConfirmation() {
         setStkMessage(data?.message || 'Payment status is uncertain. Check order tracking before attempting payment again.')
       }
     }).catch(() => setStkMessage('We could not confirm payment request status. Your order is safe; check its status before paying again.'))
-  }, [order, initial.startMpesa, initial.orderId, initial.phone])
+  }, [order])
 
+  // --- Send order confirmation email ---
   useEffect(() => {
-    if (!order || !initial.email || !initial.phone || didSendEmail.current) return
+    const phone = sessionStorage.getItem(`${STK_PERSIST_KEY}_phone`)
+    const email = sessionStorage.getItem(`${STK_PERSIST_KEY}_email`)
+    if (!order || !email || !phone || didSendEmail.current) return
     const supabase = getSupabase()
     if (!supabase) return
     didSendEmail.current = true
     void supabase.functions.invoke('send-order-confirmation', {
-      body: { order_number: order.order_number, phone: normalizePhone(initial.phone) },
+      body: { order_number: order.order_number, phone: normalizePhone(phone) },
     }).then(({ data, error }) => {
       if (error || data?.error) setEmailMessage('We could not send the email right now. Your order is confirmed; contact the store if you need a copy.')
-      else if (data?.sent) setEmailMessage(`Confirmation sent to ${initial.email}.`)
+      else if (data?.sent) setEmailMessage(`Confirmation sent to ${email}.`)
       else if (data?.reason === 'no_email') setEmailMessage('No email address was provided for this order.')
       else if (data?.reason === 'already_attempted') setEmailMessage('Your confirmation email has already been sent or is still being prepared.')
       else setEmailMessage('The email provider could not accept the confirmation. Your order remains confirmed.')
     }).catch(() => setEmailMessage('We could not send the email right now. Your order is confirmed.'))
     triggerEmailOutbox()
-  }, [order, initial.email, initial.phone])
+  }, [order])
 
+  // --- Request owner SMS ---
   useEffect(() => {
-    if (!order || !initial.phone || didRequestOwnerSms.current) return
+    const phone = sessionStorage.getItem(`${STK_PERSIST_KEY}_phone`)
+    const email = sessionStorage.getItem(`${STK_PERSIST_KEY}_email`)
+    if (!order || !phone || didRequestOwnerSms.current) return
     const supabase = getSupabase()
     if (!supabase) return
     didRequestOwnerSms.current = true
     void supabase.functions.invoke('send-new-order-sms', {
-      body: { order_number: order.order_number, phone: normalizePhone(initial.phone) },
+      body: { order_number: order.order_number, phone: normalizePhone(phone) },
     }).catch((error) => console.error('Order alert could not be requested:', error))
-    if (!initial.email) triggerEmailOutbox()
-  }, [order, initial.phone, initial.email])
+    if (!email) triggerEmailOutbox()
+  }, [order])
 
+  // --- Poll payment status ---
   useEffect(() => {
-    if (!order || order.payment_method !== 'mpesa_paybill' || paymentStatus === 'confirmed' || !initial.phone) return
+    const phone = sessionStorage.getItem(`${STK_PERSIST_KEY}_phone`)
+    if (!order || order.payment_method !== 'mpesa_paybill' || paymentStatus === 'confirmed' || !phone) return
     const supabase = getSupabase()
     if (!supabase) return
     let stopped = false
     let attempts = 0
     const check = async () => {
       attempts += 1
-      const { data } = await supabase.rpc('track_order', { p_number: order.order_number, p_phone: normalizePhone(initial.phone!) })
+      const { data } = await supabase.rpc('track_order', { p_number: order.order_number, p_phone: normalizePhone(phone) })
       if (stopped || !data?.found) return attempts >= 12
       if (data.payment_status) setPaymentStatus(String(data.payment_status))
       return data.payment_status === 'confirmed' || data.payment_status === 'failed' || attempts >= 12
@@ -158,7 +206,7 @@ export default function OrderConfirmation() {
     const timer = setInterval(() => { void check().then((done) => { if (done) clearInterval(timer) }) }, 5000)
     void check().then((done) => { if (done) clearInterval(timer) })
     return () => { stopped = true; clearInterval(timer) }
-  }, [order, paymentStatus, initial.phone])
+  }, [order, paymentStatus])
 
   const dateLabel = order?.created_at
     ? new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Nairobi' }).format(new Date(order.created_at))

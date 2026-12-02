@@ -496,13 +496,15 @@ export default function Checkout() {
             }
           })()
         }
+        // Clear cart AFTER navigation to avoid race with render-time redirect guard.
+        // Store order details for the confirmation page to clear the cart on mount.
+        sessionStorage.setItem('oremitech_pending_cart_clear', JSON.stringify({ orderNumber, phone: normalizedPhone }))
         const orderState = {
           orderId,
           phone: normalizedPhone,
           email: formData.email.trim(),
           startMpesa: selectedPaymentMode === 'mpesa' && stkEnabled,
         }
-        void clearCart().catch((clearError) => console.error('Cart cleanup after confirmed order failed:', clearError))
         navigate(`/order-confirmation/${encodeURIComponent(orderNumber)}`, { replace: true, state: orderState })
         return
       } catch (dbErr: any) {
