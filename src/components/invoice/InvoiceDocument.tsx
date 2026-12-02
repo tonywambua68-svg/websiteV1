@@ -89,9 +89,14 @@ export default function InvoiceDocument({ view }: { view: InvoiceView }) {
   // Use delivery address if available, otherwise billing address, as the single customer address
   const customerAddress = view.customer.deliveryAddress || view.customer.billingAddress || '—'
 
+  // Payment status display: PAID only when verified server-side, otherwise PENDING
+  const paymentStatusLabel = paid ? 'PAID' : 'PENDING'
+  const amountPaid = paid ? (view.amountPaid ?? view.total) : 0
+  const balanceDue = paid ? 0 : view.total
+
   return (
     <article className="invoice-doc mx-auto w-full max-w-[820px] bg-white text-[#101d38] shadow-sm print:max-w-none print:shadow-none" style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-      {/* Header band - navy with logo, company, website, INVOICE/Proforma, number */}
+      {/* Header band - navy with logo, company, website, INVOICE (always), number */}
       <header className="flex items-start justify-between gap-4 bg-[#101d38] px-8 py-7 text-white print:px-8 invoice-print-header">
         <div className="flex items-center gap-3">
           <img 
@@ -107,7 +112,7 @@ export default function InvoiceDocument({ view }: { view: InvoiceView }) {
           </div>
         </div>
         <div className="text-right">
-          <p className="font-display text-2xl font-black tracking-wide invoice-print-title">{isProforma ? 'PROFORMA' : 'INVOICE'}</p>
+          <p className="font-display text-2xl font-black tracking-wide invoice-print-title">INVOICE</p>
           <p className="text-[11px] text-slate-300">{view.invoiceNumber}</p>
         </div>
       </header>
@@ -151,7 +156,7 @@ export default function InvoiceDocument({ view }: { view: InvoiceView }) {
           </tbody>
         </table>
 
-        {/* Financial summary - Subtotal, Delivery, Grand Total only */}
+        {/* Financial summary - Subtotal, Delivery, Grand Total */}
         <div className="ml-auto mt-5 max-w-xs space-y-1.5 text-sm invoice-print-totals">
           <div className="flex justify-between"><span className="text-[#58716a]">Subtotal</span><span className="font-semibold">{formatKES(view.subtotal)}</span></div>
           <div className="flex justify-between"><span className="text-[#58716a]">Delivery</span><span className="font-semibold">{formatKES(view.deliveryFee)}</span></div>
@@ -159,12 +164,22 @@ export default function InvoiceDocument({ view }: { view: InvoiceView }) {
         </div>
       </div>
 
-      {/* Payment information - single line: Method + Status + Amount */}
+      {/* Payment information - clear status, amount paid, balance due */}
       <div className="border-t border-[#e5eeeb] px-8 py-4 text-sm invoice-print-payment">
         <p className="text-[10px] font-extrabold uppercase tracking-wide text-[#1674e8]">PAYMENT</p>
         <p className="mt-1">
-          Method: {methodLabel(view.payment.method)} · Status: {paid ? 'Paid' : 'Pending'} · Amount: {paid ? formatKES(view.amountPaid ?? view.total) : formatKES(view.total)}
+          Method: {methodLabel(view.payment.method)} · Status: {paymentStatusLabel}
         </p>
+        <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+          <div>
+            <p className="text-[#58716a]">Amount paid</p>
+            <p className="font-semibold">{formatKES(amountPaid)}</p>
+          </div>
+          <div>
+            <p className="text-[#58716a]">Balance due</p>
+            <p className="font-semibold {balanceDue > 0 ? 'text-[#b45309]' : 'text-[#16a34a]'}">{formatKES(balanceDue)}</p>
+          </div>
+        </div>
         {paid && view.payment.reference && <p className="mt-1 text-[#58716a]">Transaction reference: {view.payment.reference}</p>}
       </div>
 

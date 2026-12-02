@@ -271,7 +271,7 @@ export async function renderInvoicePdf(snap: InvoiceSnapshot, supabaseUrl?: stri
     } catch {}
   }
   const doc = await PDFDocument.create()
-  doc.setTitle(`${snap.payment_status === 'paid' ? 'Invoice' : 'Proforma'} ${snap.invoice_number}`)
+  doc.setTitle(`Invoice ${snap.invoice_number}`)
   doc.setAuthor(snap.business.name)
   doc.setCreator('OREMITECH Invoice System')
   const font = await doc.embedFont(StandardFonts.Helvetica)
@@ -279,10 +279,9 @@ export async function renderInvoicePdf(snap: InvoiceSnapshot, supabaseUrl?: stri
   const ctx: Ctx = { doc, page: doc.addPage([PAGE_W, PAGE_H]), font, bold, y: PAGE_H - M }
 
   const paid = snap.payment_status === 'paid'
-  const isProforma = snap.payment_status !== 'paid'
 
   // ============================================================
-  // HEADER — Navy band: Logo left, Company name + website, INVOICE/Proforma + number right
+  // HEADER — Navy band: Logo left, Company name + website, INVOICE (always) + number right
   // ============================================================
   const headerTop = PAGE_H - M
   const headerHeight = 80
@@ -307,8 +306,8 @@ export async function renderInvoicePdf(snap: InvoiceSnapshot, supabaseUrl?: stri
   ctx.page.drawText(snap.business.name, { x: brandX, y: headerTop - 18, size: 18, font: bold, color: INVOICE_COLORS.white })
   ctx.page.drawText(snap.business.website, { x: brandX, y: headerTop - 36, size: 9, font, color: rgb(0x94 / 255, 0xa3 / 255, 0xb8 / 255) })
 
-  // Right: INVOICE/Proforma label + number
-  const labelText = isProforma ? 'PROFORMA' : 'INVOICE'
+  // Right: INVOICE label + number (always INVOICE, never Proforma)
+  const labelText = 'INVOICE'
   const labelSize = 28
   const labelWidth = bold.widthOfTextAtSize(labelText, labelSize)
   ctx.page.drawText(labelText, { x: PAGE_W - M - labelWidth, y: headerTop - 18, size: labelSize, font: bold, color: INVOICE_COLORS.white })
@@ -426,16 +425,28 @@ export async function renderInvoicePdf(snap: InvoiceSnapshot, supabaseUrl?: stri
   ctx.y -= 16
 
   // ============================================================
-  // PAYMENT — Single line: Method + Status + Amount
+  // PAYMENT — Clear status, Amount paid, Balance due
   // ============================================================
-  ensure(ctx, 50)
+  ensure(ctx, 70)
   ctx.page.drawText('PAYMENT', { x: M, y: ctx.y, size: 7.5, font: bold, color: INVOICE_COLORS.electric })
   ctx.y -= 14
 
   const methodLabel = paymentMethodLabel(snap.payment.method)
-  const paymentStatusText = paid ? 'Paid' : 'Pending'
-  const paymentAmount = paid ? kes(snap.amount_paid) : kes(snap.total)
-  ctx.page.drawText(`Method: ${methodLabel} · Status: ${paymentStatusText} · Amount: ${paymentAmount}`, { x: M, y: ctx.y, size: 9, font, color: INVOICE_COLORS.text })
+  const paymentStatusLabel = paid ? 'PAID' : 'PENDING'
+  ctx.page.drawText(`Method: ${methodLabel} · Status: ${paymentStatusLabel}`, { x: M, y: ctx.y, size: 9, font, color: INVOICE_COLORS.text })
+  ctx.y -= 16
+
+  // Amount paid and Balance due
+  const amountPaid = paid ? snap.amount_paid : 0
+  const balanceDue = paid ? 0 : snap.total
+  const labelX = M
+  const valueX = M + 180
+  ctx.page.drawText('Amount paid', { x: labelX, y: ctx.y, size: 9, font, color: INVOICE_COLORS.muted })
+  ctx.page.drawText(kes(amountPaid), { x: valueX, y: ctx.y, size: 9, font: bold, color: INVOICE_COLORS.text })
+  ctx.y -= 14
+  ctx.page.drawText('Balance due', { x: labelX, y: ctx.y, size: 9, font, color: INVOICE_COLORS.muted })
+  const balanceColor = balanceDue > 0 ? INVOICE_COLORS.amber : INVOICE_COLORS.success
+  ctx.page.drawText(kes(balanceDue), { x: valueX, y: ctx.y, size: 9, font: bold, color: balanceColor })
   ctx.y -= 14
 
   if (paid && snap.payment.reference) {

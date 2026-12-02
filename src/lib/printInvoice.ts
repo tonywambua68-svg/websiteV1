@@ -63,11 +63,15 @@ export function printInvoice(view: InvoiceView & { isProforma?: boolean }): void
 
   const today = new Date()
   const dateStr = today.toISOString().split('T')[0].replace(/-/g, '-')
-  const pdfTitle = `${safeText(view.business.name)}-${isProforma ? 'Proforma' : 'Invoice'}-${dateStr}`
+  const pdfTitle = `${safeText(view.business.name)}-Invoice-${dateStr}`
 
   const customerName = toTitleCase(view.customer.name || 'Customer')
   const customerPhone = view.customer.phone ? formatKenyanPhone(view.customer.phone) : '—'
   const customerAddress = view.customer.deliveryAddress || view.customer.billingAddress || '—'
+
+  const paymentStatusLabel = paid ? 'PAID' : 'PENDING'
+  const amountPaid = paid ? (view.amountPaid ?? view.total) : 0
+  const balanceDue = paid ? 0 : view.total
 
   const itemsRows = view.items.map((it, i) => `
     <tr class="${i % 2 ? 'bg-[#f5f7fa]' : ''}">
@@ -97,7 +101,7 @@ export function printInvoice(view: InvoiceView & { isProforma?: boolean }): void
           </div>
         </div>
         <div class="text-right">
-          <p class="font-display text-2xl font-black tracking-wide invoice-print-title">${isProforma ? 'PROFORMA' : 'INVOICE'}</p>
+          <p class="font-display text-2xl font-black tracking-wide invoice-print-title">INVOICE</p>
           <p class="text-[11px] text-slate-300">${safeText(view.invoiceNumber)}</p>
         </div>
       </header>
@@ -138,7 +142,17 @@ export function printInvoice(view: InvoiceView & { isProforma?: boolean }): void
 
       <div class="border-t border-[#e5eeeb] px-8 py-4 text-sm invoice-print-payment">
         <p class="text-[10px] font-extrabold uppercase tracking-wide text-[#1674e8]">PAYMENT</p>
-        <p class="mt-1">Method: ${methodLabel(view.payment.method)} · Status: ${paid ? 'Paid' : 'Pending'} · Amount: ${paid ? formatKES(view.amountPaid ?? view.total) : formatKES(view.total)}</p>
+        <p class="mt-1">Method: ${methodLabel(view.payment.method)} · Status: ${paymentStatusLabel}</p>
+        <div class="mt-2 grid grid-cols-2 gap-2 text-sm">
+          <div>
+            <p class="text-[#58716a]">Amount paid</p>
+            <p class="font-semibold">${formatKES(amountPaid)}</p>
+          </div>
+          <div>
+            <p class="text-[#58716a]">Balance due</p>
+            <p class="font-semibold ${balanceDue > 0 ? 'text-[#b45309]' : 'text-[#16a34a]'}">${formatKES(balanceDue)}</p>
+          </div>
+        </div>
         ${paid && view.payment.reference ? `<p class="mt-1 text-[#58716a]">Transaction reference: ${safeText(view.payment.reference)}</p>` : ''}
       </div>
 
