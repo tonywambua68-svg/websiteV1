@@ -749,7 +749,7 @@ export default function Checkout() {
   ]
 
   return (
-    <div className="jumia-page">
+    <div className="checkout-page">
       <div className="wrap py-6">
         {/* Progress Steps */}
         <div className="hidden lg:flex items-center justify-between mb-8">
@@ -763,18 +763,18 @@ export default function Checkout() {
               <div key={step} className="flex items-center">
                 <div className="flex items-center gap-3">
                   <div className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold transition-all ${
-                    isCompleted ? 'bg-[#F68B1E] text-white' :
-                    isActive ? 'bg-[#F68B1E] text-white' :
-                    'bg-[#E0E0E0] text-[#75757A]'
+                    isCompleted ? 'bg-primary text-white' :
+                    isActive ? 'bg-primary text-white' :
+                    'bg-line text-muted'
                   }`}>
                     {isCompleted ? <CheckCircle2 className="h-5 w-5" /> : <Icon className="h-5 w-5" />}
                   </div>
-                  <span className={`text-sm font-medium ${isActive || isCompleted ? 'text-[#313133]' : 'text-[#75757A]'}`}>
+                  <span className={`text-sm font-medium ${isActive || isCompleted ? 'text-ink' : 'text-muted'}`}>
                     {labels[step]}
                   </span>
                 </div>
                 {index < 2 && (
-                  <div className={`w-20 h-1 mx-4 rounded ${isCompleted ? 'bg-[#F68B1E]' : 'bg-[#E0E0E0]'}`} />
+                  <div className={`w-20 h-1 mx-4 rounded ${isCompleted ? 'bg-primary' : 'bg-line'}`} />
                 )}
               </div>
             )
@@ -791,13 +791,13 @@ export default function Checkout() {
               return (
                 <div key={step} className="flex flex-col items-center flex-1">
                   <div className={`flex items-center justify-center w-10 h-10 rounded-full text-sm font-bold transition-all ${
-                    isCompleted ? 'bg-[#F68B1E] text-white' :
-                    isActive ? 'bg-[#F68B1E] text-white' :
-                    'bg-[#E0E0E0] text-[#75757A]'
+                    isCompleted ? 'bg-primary text-white' :
+                    isActive ? 'bg-primary text-white' :
+                    'bg-line text-muted'
                   }`}>
                     {isCompleted ? <CheckCircle2 className="h-5 w-5" /> : <span>{index + 1}</span>}
                   </div>
-                  <span className={`mt-1 text-xs font-medium ${isActive || isCompleted ? 'text-[#313133]' : 'text-[#75757A]'}`}>
+                  <span className={`mt-1 text-xs font-medium ${isActive || isCompleted ? 'text-ink' : 'text-muted'}`}>
                     {labels[step]}
                   </span>
                 </div>
@@ -811,14 +811,14 @@ export default function Checkout() {
           <div className="lg:col-span-1">
             {/* Error Message */}
             {errorMessage && (
-              <div className="mb-4 p-3 bg-[#FDEDEC] border border-[#EB5757] rounded-lg text-sm text-[#EB5757]">
+              <div className="mb-4 p-3 bg-error/10 border border-error rounded-lg text-sm text-error">
                 {errorMessage}
               </div>
             )}
 
             {/* Supplier Notice */}
             {hasSupplierItems && (
-              <div className="mb-4 p-3 bg-[#FFF8F0] border border-[#F68B1E] rounded-lg text-xs font-medium text-[#F68B1E] flex items-start gap-2">
+              <div className="mb-4 p-3 bg-primary/10 border border-primary/20 rounded-lg text-xs font-medium text-primary flex items-start gap-2">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <div>
                   <span className="font-bold">Supplier-Backed Items:</span> One or more items in your cart are fulfilled through verified suppliers. Dispatch is confirmed following our standard physical verification.
@@ -828,34 +828,34 @@ export default function Checkout() {
 
             {/* STEP 1: ADDRESS */}
             {currentStep === 'address' && (
-              <div className="jumia-card p-5 space-y-6" style={{ animation: 'fadeIn 0.3s ease' }}>
+              <div className="card p-5 space-y-6" style={{ animation: 'fadeIn 0.3s ease' }}>
                 <div className="flex items-center justify-between mb-2">
-                  <h2 className="text-lg font-bold text-[#313133]">Delivery Address</h2>
-                  {completedSteps.has('address') && <span className="text-xs text-[#27AE60] flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Completed</span>}
+                  <h2 className="text-lg font-bold text-ink">Delivery Address</h2>
+                  {completedSteps.has('address') && <span className="text-xs text-success flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Completed</span>}
                 </div>
 
                 {savedAddresses.length > 0 && (
-                  <div className="space-y-3 p-3 bg-[#F1F1F2] rounded-lg">
-                    <label className="block text-sm font-bold text-[#75757A] mb-2">Saved Addresses</label>
+                  <div className="space-y-3 p-3 bg-muted/10 rounded-lg">
+                    <label className="block text-sm font-bold text-muted mb-2">Saved Addresses</label>
                     <div className="space-y-2">
                       {savedAddresses.map((addr) => (
                         <label key={addr.id} className={`flex items-start gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all ${
-                          selectedAddressId === addr.id ? 'border-[#F68B1E] bg-[#FEF3E9]' : 'border-[#E0E0E0] hover:border-[#F68B1E]'
+                          selectedAddressId === addr.id ? 'border-primary bg-primary/5' : 'border-line hover:border-primary'
                         }`}>
                           <input
                             type="radio"
                             name="savedAddress"
                             checked={selectedAddressId === addr.id}
                             onChange={() => applySavedAddress(addr.id)}
-                            className="mt-1 h-4 w-4 text-[#F68B1E] focus:ring-[#F68B1E]"
+                            className="mt-1 h-4 w-4 text-primary focus:ring-primary"
                           />
                           <div className="flex-1">
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-[#313133]">{addr.label}</span>
-                              {addr.is_default && <span className="text-xs bg-[#F68B1E] text-white px-2 py-0.5 rounded">Default</span>}
+                              <span className="font-bold text-ink">{addr.label}</span>
+                              {addr.is_default && <span className="text-xs bg-primary text-white px-2 py-0.5 rounded">Default</span>}
                             </div>
-                            <p className="text-sm text-[#75757A] mt-1">{addr.recipient_name} · {addr.phone}</p>
-                            <p className="text-sm text-[#75757A]">{addr.location}</p>
+                            <p className="text-sm text-muted mt-1">{addr.recipient_name} · {addr.phone}</p>
+                            <p className="text-sm text-muted">{addr.location}</p>
                           </div>
                         </label>
                       ))}
@@ -864,7 +864,7 @@ export default function Checkout() {
                       <button
                         type="button"
                         onClick={() => { setSelectedAddressId(null); setFormData({ ...formData, firstName: '', lastName: '', phone: '', town: '', street: '', area: '', deliveryNotes: '' }) }}
-                        className="mt-3 text-sm text-[#F68B1E] hover:underline flex items-center gap-1"
+                        className="mt-3 text-sm text-primary hover:underline flex items-center gap-1"
                       >
                         <Edit2 className="h-4 w-4" /> Use a different address
                       </button>
@@ -876,113 +876,114 @@ export default function Checkout() {
                   <div className="space-y-4">
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div>
-                        <label className="block text-sm font-bold text-[#75757A] mb-1">First Name *</label>
+                        <label className="block text-sm font-bold text-muted mb-1">First Name *</label>
                         <input
                           type="text"
                           required
                           value={formData.firstName}
                           onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
                           placeholder="e.g. Samuel"
-                          className="jumia-input"
+                          className="input"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-bold text-[#75757A] mb-1">Last Name *</label>
+                        <label className="block text-sm font-bold text-muted mb-1">Last Name *</label>
                         <input
                           type="text"
                           required
                           value={formData.lastName}
                           onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
                           placeholder="e.g. Ochieng"
-                          className="jumia-input"
+                          className="input"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-bold text-[#75757A] mb-1">Phone Number *</label>
+                        <label className="block text-sm font-bold text-muted mb-1">Phone Number *</label>
                         <input
                           type="tel"
                           required
                           value={formData.phone}
                           onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                           placeholder="0712 345 678"
-                          className="jumia-input"
+                          className="input"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-bold text-[#75757A] mb-1">Email (Optional)</label>
+                        <label className="block text-sm font-bold text-muted mb-1">Email (Optional)</label>
                         <input
                           type="email"
                           value={formData.email}
                           onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                           placeholder="receipt@example.com"
-                          className="jumia-input"
+                          className="input"
                         />
                       </div>
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div>
-                        <label className="block text-sm font-bold text-[#75757A] mb-1">County *</label>
+                        <label className="block text-sm font-bold text-muted mb-1">County *</label>
                         <select
                           value={formData.county}
                           onChange={(e) => setFormData({ ...formData, county: e.target.value })}
-                          className="jumia-select"
+                          className="input appearance-none bg-white cursor-pointer"
+                          style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")", backgroundRepeat: 'no-repeat', backgroundPosition: 'right 12px center', paddingRight: '40px' }}
                         >
                           {KENYA_COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className="block text-sm font-bold text-[#75757A] mb-1">Town / Neighborhood *</label>
+                        <label className="block text-sm font-bold text-muted mb-1">Town / Neighborhood *</label>
                         <input
                           type="text"
                           required
                           value={formData.town}
                           onChange={(e) => setFormData({ ...formData, town: e.target.value })}
                           placeholder="e.g. Westlands, CBD, Ruiru"
-                          className="jumia-input"
+                          className="input"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-bold text-[#75757A] mb-1">Area / Estate</label>
+                        <label className="block text-sm font-bold text-muted mb-1">Area / Estate</label>
                         <input
                           type="text"
                           value={formData.area}
                           onChange={(e) => setFormData({ ...formData, area: e.target.value })}
                           placeholder="e.g. Parklands, Kilimani"
-                          className="jumia-input"
+                          className="input"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-sm font-bold text-[#75757A] mb-1">Building / Street / Landmark</label>
+                      <label className="block text-sm font-bold text-muted mb-1">Building / Street / Landmark</label>
                       <input
                         type="text"
                         value={formData.street}
                         onChange={(e) => setFormData({ ...formData, street: e.target.value })}
                         placeholder="e.g. Apex Tower, 4th Floor or Near Total Station"
-                        className="jumia-input"
+                        className="input"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-sm font-bold text-[#75757A] mb-1">Delivery Instructions</label>
+                      <label className="block text-sm font-bold text-muted mb-1">Delivery Instructions</label>
                       <textarea
                         rows={2}
                         value={formData.deliveryNotes}
                         onChange={(e) => setFormData({ ...formData, deliveryNotes: e.target.value })}
                         placeholder="e.g. Call upon arrival at the gate"
-                        className="jumia-input"
+                        className="input"
                       />
                     </div>
 
                     {user && (
-                      <label className="flex items-center gap-2 text-sm text-[#75757A]">
+                      <label className="flex items-center gap-2 text-sm text-muted">
                         <input
                           type="checkbox"
                           checked={saveAddress}
                           onChange={(e) => setSaveAddress(e.target.checked)}
-                          className="h-4 w-4 rounded border-[#E0E0E0] text-[#F68B1E] focus:ring-[#F68B1E]"
+                          className="h-4 w-4 rounded border-line text-primary focus:ring-primary"
                         />
                         Save this address to my account for faster checkout next time
                       </label>
@@ -995,7 +996,7 @@ export default function Checkout() {
                   type="button"
                   onClick={goToNextStep}
                   disabled={!canProceedFromAddress()}
-                  className="jumia-btn-primary w-full gap-2"
+                  className="btn btn-primary w-full gap-2"
                 >
                   Continue to Delivery
                   <ChevronRight className="h-5 w-5" />
@@ -1005,38 +1006,39 @@ export default function Checkout() {
 
             {/* STEP 2: DELIVERY */}
             {currentStep === 'delivery' && (
-              <div className="jumia-card p-5 space-y-6" style={{ animation: 'fadeIn 0.3s ease' }}>
+              <div className="card p-5 space-y-6" style={{ animation: 'fadeIn 0.3s ease' }}>
                 <div className="flex items-center justify-between mb-2">
-                  <h2 className="text-lg font-bold text-[#313133]">Delivery Method</h2>
-                  {completedSteps.has('delivery') && <span className="text-xs text-[#27AE60] flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Completed</span>}
+                  <h2 className="text-lg font-bold text-ink">Delivery Method</h2>
+                  {completedSteps.has('delivery') && <span className="text-xs text-success flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Completed</span>}
                 </div>
 
                 <div className="space-y-3">
-                  <label className="block text-sm font-bold text-[#75757A] mb-1">City / Region</label>
+                  <label className="block text-sm font-bold text-muted mb-1">City / Region</label>
                   <select
                     value={formData.county}
                     onChange={(e) => setFormData({ ...formData, county: e.target.value })}
-                    className="jumia-select"
+                    className="input appearance-none bg-white cursor-pointer"
+                    style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")", backgroundRepeat: 'no-repeat', backgroundPosition: 'right 12px center', paddingRight: '40px' }}
                   >
                     {KENYA_COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>
 
                 <div className="space-y-3">
-                  <label className="block text-sm font-bold text-[#75757A] mb-1">Area / Pickup Zone</label>
+                  <label className="block text-sm font-bold text-muted mb-1">Area / Pickup Zone</label>
                   <input
                     type="text"
                     value={formData.area}
                     onChange={(e) => setFormData({ ...formData, area: e.target.value })}
                     placeholder="e.g. Westlands, CBD, Ruiru"
-                    className="jumia-input"
+                    className="input"
                   />
                 </div>
 
                 {deliveryLoading && (
-                  <div className="text-center text-sm text-[#75757A] py-4">
+                  <div className="text-center text-sm text-muted py-4">
                     <div className="inline-flex items-center gap-2">
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#F68B1E] border-t-transparent" />
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
                       Checking delivery options...
                     </div>
                   </div>
@@ -1049,49 +1051,49 @@ export default function Checkout() {
                         <label
                           key={opt.id}
                           className={`relative flex items-start gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all ${
-                            opt.highlight ? 'border-[#F68B1E] bg-[#FEF3E9]' : 'border-[#E0E0E0] hover:border-[#F68B1E]'
+                            opt.highlight ? 'border-primary bg-primary/5' : 'border-line hover:border-primary'
                           }`}
                         >
                           <input
                             type="radio"
                             name="delivery"
-                            className="mt-1 h-4 w-4 text-[#F68B1E] focus:ring-[#F68B1E]"
+                            className="mt-1 h-4 w-4 text-primary focus:ring-primary"
                           />
-                          <opt.icon className="h-6 w-6 text-[#F68B1E] shrink-0" />
+                          <opt.icon className="h-6 w-6 text-primary shrink-0" />
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-[#313133]">{opt.title}</span>
+                              <span className="font-bold text-ink">{opt.title}</span>
                               {opt.badge && (
-                                <span className="jumia-badge-orange text-[10px]">{opt.badge}</span>
+                                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary">{opt.badge}</span>
                               )}
                             </div>
-                            <p className="text-sm text-[#75757A] mt-0.5">{opt.subtitle}</p>
+                            <p className="text-sm text-muted mt-0.5">{opt.subtitle}</p>
                             <div className="flex items-center justify-between mt-2">
-                              <span className="font-bold text-[#313133]">
+                              <span className="font-bold text-ink">
                                 KES {opt.fee.toLocaleString()}
-                                {opt.fee === 0 && <span className="text-[#27AE60] ml-1">Free</span>}
+                                {opt.fee === 0 && <span className="text-success ml-1">Free</span>}
                               </span>
-                              <span className="text-sm text-[#75757A]">{opt.date}</span>
+                              <span className="text-sm text-muted">{opt.date}</span>
                             </div>
                           </div>
                         </label>
                       ))
                     ) : (
-                      <p className="text-sm text-[#75757A]">{deliveryInfo.message || 'Enter your area to see delivery options.'}</p>
+                      <p className="text-sm text-muted">{deliveryInfo.message || 'Enter your area to see delivery options.'}</p>
                     )}
                   </>
                 )}
 
                 {!deliveryLoading && !deliveryInfo && (
-                  <p className="text-sm text-[#75757A]">Select your city and area to see delivery options.</p>
+                  <p className="text-sm text-muted">Select your city and area to see delivery options.</p>
                 )}
 
-                <div className="mt-4 pt-4 border-t border-[#E0E0E0]">
+                <div className="mt-4 pt-4 border-t border-line">
                   <div className="flex items-start gap-2 text-sm">
-                    <RotateCcw className="h-5 w-5 text-[#27AE60] shrink-0 mt-0.5" />
+                    <RotateCcw className="h-5 w-5 text-success shrink-0 mt-0.5" />
                     <div>
-                      <p className="font-semibold text-[#313133]">7-Day Return Policy</p>
-                      <p className="text-[#75757A]">Free returns within 7 days. <Link to="/policies/returns" className="text-[#F68B1E] hover:underline">Details</Link></p>
+                      <p className="font-semibold text-ink">7-Day Return Policy</p>
+                      <p className="text-muted">Free returns within 7 days. <Link to="/policies/returns" className="text-primary hover:underline">Details</Link></p>
                     </div>
                   </div>
                 </div>
@@ -1101,7 +1103,7 @@ export default function Checkout() {
                   <button
                     type="button"
                     onClick={goToPrevStep}
-                    className="jumia-btn-secondary flex-1"
+                    className="btn btn-outline flex-1"
                   >
                     <ChevronLeft className="h-5 w-5" />
                     Back
@@ -1110,7 +1112,7 @@ export default function Checkout() {
                     type="button"
                     onClick={goToNextStep}
                     disabled={!canProceedFromDelivery()}
-                    className="jumia-btn-primary flex-1 gap-2"
+                    className="btn btn-primary flex-1 gap-2"
                   >
                     Continue to Payment
                     <ChevronRight className="h-5 w-5" />
@@ -1121,30 +1123,30 @@ export default function Checkout() {
 
             {/* STEP 3: PAYMENT */}
             {currentStep === 'payment' && (
-              <div className="jumia-card p-5 space-y-6" style={{ animation: 'fadeIn 0.3s ease' }}>
+              <div className="card p-5 space-y-6" style={{ animation: 'fadeIn 0.3s ease' }}>
                 <div className="flex items-center justify-between mb-2">
-                  <h2 className="text-lg font-bold text-[#313133]">Payment Method</h2>
+                  <h2 className="text-lg font-bold text-ink">Payment Method</h2>
                 </div>
 
                 <div className="space-y-3">
                   {mpesaAvailable && (
                     <label className={`flex cursor-pointer items-start gap-3 p-3 rounded-lg border-2 transition ${
-                      selectedPaymentMode === 'mpesa' ? 'border-[#F68B1E] bg-[#FEF3E9]' : 'border-[#E0E0E0] hover:border-[#F68B1E]'
+                      selectedPaymentMode === 'mpesa' ? 'border-primary bg-primary/5' : 'border-line hover:border-primary'
                     }`}>
                       <input
                         type="radio"
                         name="payment"
                         checked={selectedPaymentMode === 'mpesa'}
                         onChange={() => setSelectedPaymentMode('mpesa')}
-                        className="mt-1 h-4 w-4 text-[#F68B1E] focus:ring-[#F68B1E]"
+                        className="mt-1 h-4 w-4 text-primary focus:ring-primary"
                       />
-                      <Smartphone className="h-6 w-6 text-[#F68B1E] shrink-0" />
+                      <Smartphone className="h-6 w-6 text-primary shrink-0" />
                       <div className="flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-[#313133]">{stkEnabled ? 'M-PESA STK Push' : 'M-PESA PayBill'}</span>
-                          <span className="jumia-badge-orange text-[10px]">Recommended</span>
+                          <span className="font-bold text-ink">{stkEnabled ? 'M-PESA STK Push' : 'M-PESA PayBill'}</span>
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary">Recommended</span>
                         </div>
-                        <p className="text-sm text-[#75757A] mt-1">
+                        <p className="text-sm text-muted mt-1">
                           {stkEnabled
                             ? 'We will send a payment request to your phone. Enter your M-PESA PIN to complete.'
                             : 'Pay to the PayBill number, then enter your transaction reference.'}
@@ -1155,31 +1157,31 @@ export default function Checkout() {
 
                   {codEligible && (
                     <label className={`flex cursor-pointer items-start gap-3 p-3 rounded-lg border-2 transition ${
-                      selectedPaymentMode === 'delivery' ? 'border-[#F68B1E] bg-[#FEF3E9]' : 'border-[#E0E0E0] hover:border-[#F68B1E]'
+                      selectedPaymentMode === 'delivery' ? 'border-primary bg-primary/5' : 'border-line hover:border-primary'
                     }`}>
                       <input
                         type="radio"
                         name="payment"
                         checked={selectedPaymentMode === 'delivery'}
                         onChange={() => setSelectedPaymentMode('delivery')}
-                        className="mt-1 h-4 w-4 text-[#F68B1E] focus:ring-[#F68B1E]"
+                        className="mt-1 h-4 w-4 text-primary focus:ring-primary"
                       />
-                      <Send className="h-6 w-6 text-[#F68B1E] shrink-0" />
+                      <Send className="h-6 w-6 text-primary shrink-0" />
                       <div className="flex-1">
-                        <span className="font-bold text-[#313133]">Pay on Delivery</span>
-                        <p className="text-sm text-[#75757A] mt-1">Pay with cash or M-PESA when your order arrives. Available for eligible locations.</p>
+                        <span className="font-bold text-ink">Pay on Delivery</span>
+                        <p className="text-sm text-muted mt-1">Pay with cash or M-PESA when your order arrives. Available for eligible locations.</p>
                       </div>
                     </label>
                   )}
 
                   {!mpesaAvailable && !codEligible && (
-                    <div className="p-3 bg-[#FDEDEC] border border-[#EB5757] rounded-lg text-sm text-[#EB5757]">
+                    <div className="p-3 bg-error/10 border border-error/20 rounded-lg text-sm text-error">
                       Checkout is temporarily unavailable: no payment method is currently offered for your area. Please contact the store or try again later.
                     </div>
                   )}
 
                   {!codEligible && deliverySupported && (
-                    <div className="p-3 bg-[#FFF8F0] border border-[#F68B1E] rounded-lg text-sm text-[#F68B1E]">
+                    <div className="p-3 bg-warning/10 border border-warning/20 rounded-lg text-sm text-warning">
                       Cash on Delivery is not available for this location or order amount.
                     </div>
                   )}
@@ -1187,32 +1189,32 @@ export default function Checkout() {
 
                 {/* M-PESA PayBill Instructions */}
                 {selectedPaymentMode === 'mpesa' && paybillEnabled && (
-                  <div className="p-4 bg-[#F1F1F2] rounded-lg text-xs space-y-2">
-                    <p className="font-bold text-[#313133] flex items-center gap-2">
-                      <Phone className="h-4 w-4 text-[#F68B1E]" /> M-PESA PayBill Instructions
+                  <div className="p-4 bg-muted/10 rounded-lg text-xs space-y-2">
+                    <p className="font-bold text-ink flex items-center gap-2">
+                      <Phone className="h-4 w-4 text-primary" /> M-PESA PayBill Instructions
                     </p>
                     <div className="space-y-2 text-xs">
                       <div className="flex justify-between">
-                        <span className="text-[#75757A]">PayBill Number:</span>
-                        <span className="font-bold text-[#313133] bg-white border border-[#E0E0E0] px-2 py-0.5 rounded">{paybillNumber || 'Not configured'}</span>
+                        <span className="text-muted">PayBill Number:</span>
+                        <span className="font-bold text-ink bg-white border border-line px-2 py-0.5 rounded">{paybillNumber || 'Not configured'}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[#75757A]">Account Number:</span>
-                        <span className="font-bold text-[#313133] bg-white border border-[#E0E0E0] px-2 py-0.5 rounded">{confirmedOrderNumber || formData.phone}</span>
+                        <span className="text-muted">Account Number:</span>
+                        <span className="font-bold text-ink bg-white border border-line px-2 py-0.5 rounded">{confirmedOrderNumber || formData.phone}</span>
                       </div>
                       {paybill.business_name && (
                         <div className="flex justify-between">
-                          <span className="text-[#75757A]">Business Name:</span>
-                          <span className="font-bold text-[#313133] bg-white border border-[#E0E0E0] px-2 py-0.5 rounded">{paybill.business_name}</span>
+                          <span className="text-muted">Business Name:</span>
+                          <span className="font-bold text-ink bg-white border border-line px-2 py-0.5 rounded">{paybill.business_name}</span>
                         </div>
                       )}
                       <div className="flex justify-between">
-                        <span className="text-[#75757A]">Amount (KES):</span>
-                        <span className="font-bold text-[#313133]">{formatKES(totalAmount)}</span>
+                        <span className="text-muted">Amount (KES):</span>
+                        <span className="font-bold text-ink">{formatKES(totalAmount)}</span>
                       </div>
                     </div>
-                    {paybill.instructions && <p className="mt-2 whitespace-pre-wrap text-[#75757A]">{paybill.instructions}</p>}
-                    <p className="mt-2 text-[#75757A]">
+                    {paybill.instructions && <p className="mt-2 whitespace-pre-wrap text-muted">{paybill.instructions}</p>}
+                    <p className="mt-2 text-muted">
                       STK Push is sent after order creation. If it cannot be started, the confirmation screen will provide these PayBill details and a transaction-code form.
                     </p>
                   </div>
@@ -1220,16 +1222,16 @@ export default function Checkout() {
 
                 {/* Security Badges */}
                 <div className="flex flex-wrap gap-3 pt-2">
-                  <div className="flex items-center gap-2 text-sm text-[#75757A]">
-                    <Lock className="h-4 w-4 text-[#27AE60]" />
+                  <div className="flex items-center gap-2 text-sm text-muted">
+                    <Lock className="h-4 w-4 text-success" />
                     <span>Secure Payment</span>
                   </div>
-                  <div className="flex items-center gap-2 text-sm text-[#75757A]">
-                    <ShieldCheck className="h-4 w-4 text-[#27AE60]" />
+                  <div className="flex items-center gap-2 text-sm text-muted">
+                    <ShieldCheck className="h-4 w-4 text-success" />
                     <span>PCI DSS Compliant</span>
                   </div>
-                  <div className="flex items-center gap-2 text-sm text-[#75757A]">
-                    <CreditCard className="h-4 w-4 text-[#27AE60]" />
+                  <div className="flex items-center gap-2 text-sm text-muted">
+                    <CreditCard className="h-4 w-4 text-success" />
                     <span>Encrypted Transactions</span>
                   </div>
                 </div>
@@ -1239,7 +1241,7 @@ export default function Checkout() {
                   <button
                     type="button"
                     onClick={goToPrevStep}
-                    className="jumia-btn-secondary flex-1"
+                    className="btn btn-outline flex-1"
                   >
                     <ChevronLeft className="h-5 w-5" />
                     Back
@@ -1251,24 +1253,24 @@ export default function Checkout() {
 
           {/* RIGHT: ORDER SUMMARY */}
           <div className="lg:col-span-1">
-            <div className="sticky top-24 jumia-card p-5 space-y-5" style={{ animation: 'fadeIn 0.3s ease' }}>
-              <h3 className="text-base font-bold text-[#313133]">Order Summary ({items.length} {items.length === 1 ? 'item' : 'items'})</h3>
+            <div className="sticky top-24 card p-5 space-y-5" style={{ animation: 'fadeIn 0.3s ease' }}>
+              <h3 className="text-base font-bold text-ink">Order Summary ({items.length} {items.length === 1 ? 'item' : 'items'})</h3>
 
-              <div className="max-h-60 space-y-3 overflow-y-auto border-b border-[#E0E0E0] pb-4">
+              <div className="max-h-60 space-y-3 overflow-y-auto border-b border-line pb-4">
                 {items.map((line) => (
                   <div key={line.product_id} className="flex items-center gap-3">
                     <img
                       src={line.image_url || PLACEHOLDER}
                       alt={line.name}
                       loading="lazy"
-                      className="h-14 w-14 shrink-0 rounded border border-[#E0E0E0] bg-white object-contain p-1"
+                      className="h-14 w-14 shrink-0 rounded border border-line bg-white object-contain p-1"
                       onError={(e) => { e.currentTarget.src = PLACEHOLDER }}
                     />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm text-[#75757A] truncate">{line.name}</p>
-                      <p className="text-xs text-[#75757A]">Qty: {line.quantity}</p>
+                      <p className="text-sm text-muted truncate">{line.name}</p>
+                      <p className="text-xs text-muted">Qty: {line.quantity}</p>
                     </div>
-                    <span className="shrink-0 font-bold text-[#313133]">
+                    <span className="shrink-0 font-bold text-ink">
                       {formatKES(line.unit_price * line.quantity)}
                     </span>
                   </div>
@@ -1277,16 +1279,16 @@ export default function Checkout() {
 
               {/* Coupon */}
               <div>
-                <label className="text-xs font-bold text-[#75757A] block mb-2">Promo Code</label>
+                <label className="text-xs font-bold text-muted block mb-2">Promo Code</label>
                 {couponApplied ? (
-                  <div className="flex items-center justify-between gap-2 p-3 bg-[#E8F5E9] border border-[#27AE60] rounded-lg">
-                    <span className="font-bold text-[#27AE60] text-sm">
+                  <div className="flex items-center justify-between gap-2 p-3 bg-success/10 border border-success/20 rounded-lg">
+                    <span className="font-bold text-success text-sm">
                       {couponApplied.code} applied · -{formatKES(couponApplied.discount)}
                     </span>
                     <button
                       type="button"
                       onClick={() => { setCouponApplied(null); setCouponCode(''); setCouponError(null) }}
-                      className="text-[#75757A] hover:text-[#EB5757] text-lg leading-none"
+                      className="text-muted hover:text-error text-lg leading-none"
                       aria-label="Remove coupon"
                     >
                       ×
@@ -1298,58 +1300,58 @@ export default function Checkout() {
                       value={couponCode}
                       onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                       placeholder="Enter code"
-                      className="jumia-input flex-1 text-xs font-mono uppercase"
+                      className="input flex-1 text-xs font-mono uppercase"
                     />
                     <button
                       type="button"
                       onClick={applyCoupon}
                       disabled={couponLoading}
-                      className="jumia-btn-secondary !h-11 px-3 text-xs font-bold disabled:opacity-50"
+                      className="btn btn-outline !h-11 px-3 text-xs font-bold disabled:opacity-50"
                     >
                       {couponLoading ? '…' : 'Apply'}
                     </button>
                   </div>
                 )}
-                {couponError && <p className="mt-1 text-xs font-semibold text-[#EB5757]">{couponError}</p>}
+                {couponError && <p className="mt-1 text-xs font-semibold text-error">{couponError}</p>}
               </div>
 
               {/* Price Breakdown */}
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-[#75757A]">Items Subtotal</span>
-                  <span className="font-bold text-[#313133]">{formatKES(subtotal)}</span>
+                  <span className="text-muted">Items Subtotal</span>
+                  <span className="font-bold text-ink">{formatKES(subtotal)}</span>
                 </div>
                 {couponApplied && (
-                  <div className="flex justify-between text-[#27AE60]">
+                  <div className="flex justify-between text-success">
                     <span>Discount ({couponApplied.code})</span>
                     <span className="font-bold">-{formatKES(couponApplied.discount)}</span>
                   </div>
                 )}
                 {deliverySupported && deliveryZone && (
                   <div className="flex justify-between">
-                    <span className="text-[#75757A]">Delivery ({deliveryZone})</span>
-                    <span className="font-bold text-[#313133]">{formatKES(deliveryFee)}</span>
+                    <span className="text-muted">Delivery ({deliveryZone})</span>
+                    <span className="font-bold text-ink">{formatKES(deliveryFee)}</span>
                   </div>
                 )}
                 {!deliverySupported && deliveryMessage && (
-                  <div className="flex justify-between text-xs text-[#EB5757]">
+                  <div className="flex justify-between text-xs text-error">
                     <span>Delivery</span>
-                    <span className="font-bold text-[#EB5757]">{deliveryMessage}</span>
+                    <span className="font-bold text-error">{deliveryMessage}</span>
                   </div>
                 )}
                 {!deliverySupported && !deliveryMessage && feeCalculating && (
-                  <div className="flex justify-between text-xs text-[#75757A]">
+                  <div className="flex justify-between text-xs text-muted">
                     <span>Delivery</span>
-                    <span className="font-bold text-[#75757A]">Calculating…</span>
+                    <span className="font-bold text-muted">Calculating…</span>
                   </div>
                 )}
-                <div className="flex justify-between border-t border-[#E0E0E0] pt-3 text-lg font-extrabold text-[#313133]">
+                <div className="flex justify-between border-t border-line pt-3 text-lg font-extrabold text-ink">
                   <span>Total</span>
-                  <span className="text-[#F68B1E]">{formatKES(totalAmount)}</span>
+                  <span className="text-primary">{formatKES(totalAmount)}</span>
                 </div>
               </div>
 
-              <p className="text-[10px] text-[#75757A] text-center">
+              <p className="text-[10px] text-muted text-center">
                 This is a payment-pending document, not proof of payment.
               </p>
 
@@ -1358,23 +1360,23 @@ export default function Checkout() {
                 type="button"
                 onClick={handleSubmit}
                 disabled={loading || submitting || feeCalculating || !deliverySupported || !deliveryZoneId || !canProceedFromDelivery() || selectedPaymentMode === 'none'}
-                className="jumia-btn-primary w-full gap-2 text-base !h-12"
+                className="btn btn-primary w-full gap-2 text-base !h-12"
               >
                 {loading || submitting ? 'Placing Order…' : 'Confirm Order'}
               </button>
 
-              <p className="text-center text-[10px] text-[#75757A]">
+              <p className="text-center text-[10px] text-muted">
                 By placing your order, you agree to OREMITECH Kenya{' '}
-                <Link to="/policies/terms" className="text-[#F68B1E] hover:underline">Terms of Service</Link>{' '}
+                <Link to="/policies/terms" className="text-primary hover:underline">Terms of Service</Link>{' '}
                 and{' '}
-                <Link to="/policies/returns" className="text-[#F68B1E] hover:underline">Returns Policy</Link>
+                <Link to="/policies/returns" className="text-primary hover:underline">Returns Policy</Link>
               </p>
 
               {/* Proforma Preview Button */}
               <button
                 type="button"
                 onClick={() => setShowPreview(true)}
-                className="jumia-btn-secondary w-full gap-2"
+                className="btn btn-outline w-full gap-2"
               >
                 <Printer className="h-5 w-5" />
                 Review Order Summary / Proforma
@@ -1385,12 +1387,12 @@ export default function Checkout() {
       </div>
 
       {/* Mobile Sticky Bottom Bar */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-[#E0E0E0] shadow-lg p-3 z-50">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-line shadow-lg p-3 z-50">
         <button
           type="button"
           onClick={handleSubmit}
           disabled={loading || submitting || feeCalculating || !deliverySupported || !deliveryZoneId || !canProceedFromDelivery() || selectedPaymentMode === 'none'}
-          className="jumia-btn-primary w-full gap-2 text-base !h-12"
+          className="btn btn-primary w-full gap-2 text-base !h-12"
         >
           {loading || submitting ? 'Placing Order…' : `Confirm Order - ${formatKES(totalAmount)}`}
         </button>
@@ -1403,13 +1405,13 @@ export default function Checkout() {
       {showPreview && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 p-4" onClick={() => setShowPreview(false)} role="dialog" aria-modal="true">
           <div className="bg-white rounded-lg max-w-3xl mx-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[#E0E0E0]">
-              <h2 className="text-base font-semibold text-[#313133]">Order summary</h2>
+            <div className="flex items-center justify-between px-4 py-3 border-b border-line">
+              <h2 className="text-base font-semibold text-ink">Order summary</h2>
               <div className="flex gap-2">
-                <button type="button" onClick={() => printInvoice(invoicePreview)} className="jumia-btn-secondary !h-9 text-xs font-bold gap-2">
+                <button type="button" onClick={() => printInvoice(invoicePreview)} className="btn btn-outline !h-9 text-xs font-bold gap-2">
                   <Printer className="h-4 w-4" /> Print / Save PDF
                 </button>
-                <button type="button" onClick={() => setShowPreview(false)} className="jumia-btn-primary !h-9 text-xs font-bold">Close</button>
+                <button type="button" onClick={() => setShowPreview(false)} className="btn btn-primary !h-9 text-xs font-bold">Close</button>
               </div>
             </div>
             <div className="p-4">
