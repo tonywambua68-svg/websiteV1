@@ -10,6 +10,7 @@ import type { CatalogueProduct } from '@/lib/domain'
 import { getSupabase } from '@/lib/supabase'
 import ProductRow from '@/components/ProductRow/ProductRow'
 import type { ProductRowItem } from '@/components/ProductRow/ProductCard'
+import ImageGallery from '@/components/ImageGallery/ImageGallery'
 import RecentlyViewed, { recordRecentlyViewed } from '@/components/RecentlyViewed'
 import { formatKES, whatsappHref, clampQuantity, availableUnits } from '@/lib/commerce'
 import { KENYA_COUNTIES } from '@/lib/kenyaCounties'
@@ -158,7 +159,6 @@ export default function ProductDetail() {
 
   // Gallery
   const [mainImg, setMainImg] = useState(0)
-  const [zoomOpen, setZoomOpen] = useState(false)
 
   // Reviews
   const [reviews, setReviews] = useState<Array<{ id: string; rating: number; body: string; created_at: string; profiles?: { full_name: string | null } | null }>>([])
@@ -815,90 +815,13 @@ export default function ProductDetail() {
         {/* LEFT COLUMN: Product Gallery, Info, Tabs, Related Products */}
         <div className="lg:col-span-1" ref={mainContentRef}>
           {/* Product Gallery */}
-          <div className="card p-4 mb-6">
-            {/* Main Image */}
-            <div className="relative overflow-hidden rounded-lg bg-muted/10 mb-4" style={{ maxHeight: '450px' }}>
-              <button
-                type="button"
-                onClick={() => setZoomOpen(true)}
-                className="w-full h-full flex items-center justify-center"
-                aria-label="Zoom image"
-              >
-                <img
-                  src={activeImg.url}
-                  alt={activeImg.alt}
-                  className="max-w-full max-h-[420px] object-contain p-4"
-                  onError={(e) => { e.currentTarget.src = PLACEHOLDER }}
-                />
-              </button>
-              {flashSale && (
-                <div className="absolute top-3 left-3">
-                  <span className="bg-error text-white text-xs font-bold px-2 py-1 rounded">
-                    FLASH SALE
-                  </span>
-                </div>
-              )}
-              {discountPercent > 0 && !flashSale && (
-                <div className="absolute top-3 left-3">
-                  <span className="bg-primary text-white text-xs font-bold px-2 py-1 rounded">
-                    -{discountPercent}%
-                  </span>
-                </div>
-              )}
-            </div>
-
-            {/* Thumbnail Carousel */}
-            {images.length > 1 && (
-              <div className="relative">
-                <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
-                  {images.map((img, i) => (
-                    <button
-                      key={`${img.url}-${i}`}
-                      type="button"
-                      onClick={() => setMainImg(i)}
-                      aria-label={`View image ${i + 1}`}
-                      className={`h-20 w-20 shrink-0 overflow-hidden rounded-lg border-2 bg-white p-1 ${
-                        mainImg === i ? 'border-primary' : 'border-transparent hover:border-line'
-                      }`}
-                    >
-                      <img src={img.url} alt="" loading="lazy" className="h-full w-full object-contain" onError={(e) => { e.currentTarget.src = PLACEHOLDER }} />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Social Share */}
-            <div className="mt-4 flex items-center gap-3">
-              <span className="text-sm text-muted">Share:</span>
-              <div className="flex gap-2">
-                <button onClick={handleShare} className="p-2 rounded border border-line hover:bg-muted/10 transition-colors" aria-label="Share">
-                  <Share2 className="h-5 w-5 text-muted" />
-                </button>
-                {waLink && (
-                  <a href={waLink} target="_blank" rel="noreferrer" className="p-2 rounded border border-line hover:bg-muted/10 transition-colors" aria-label="Share on WhatsApp">
-                    <MessageSquare className="h-5 w-5 text-green-500" />
-                  </a>
-                )}
-                <button className="p-2 rounded border border-line hover:bg-muted/10 transition-colors" aria-label="Share on Facebook">
-                  <svg className="h-5 w-5 text-blue-600" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
-                </button>
-                <button className="p-2 rounded border border-line hover:bg-muted/10 transition-colors" aria-label="Share on X">
-                  <svg className="h-5 w-5 text-sky-500" viewBox="0 0 24 24" fill="currentColor"><path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"/></svg>
-                </button>
-              </div>
-            </div>
-
-            {/* Report Button */}
-            <button
-              type="button"
-              onClick={() => setReportOpen(true)}
-              className="mt-3 w-full flex items-center justify-center gap-2 text-sm font-medium text-primary hover:text-primary-hover"
-            >
-              <Flag className="h-4 w-4" />
-              Report incorrect product information
-            </button>
-          </div>
+          <ImageGallery
+            images={images}
+            mainImg={mainImg}
+            setMainImg={setMainImg}
+            flashSale={!!flashSale}
+            discountPercent={discountPercent}
+          />
 
           {/* Product Info Card */}
           <div className="card p-5 mb-6">
@@ -1689,16 +1612,6 @@ export default function ProductDetail() {
 
       {/* Mobile Bottom Padding for Sticky Bar */}
       <div className="lg:hidden h-20" />
-
-      {/* Zoom Modal */}
-      {zoomOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4" onClick={() => setZoomOpen(false)} role="dialog" aria-modal="true">
-          <button type="button" onClick={() => setZoomOpen(false)} aria-label="Close" className="absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white">
-            <X className="h-5 w-5" />
-          </button>
-          <img src={activeImg.url} alt={activeImg.alt} className="max-h-[90vh] max-w-full rounded-lg object-contain" onError={(e) => { e.currentTarget.src = PLACEHOLDER }} />
-        </div>
-      )}
 
       {/* Report Modal */}
       {reportOpen && (
