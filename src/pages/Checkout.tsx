@@ -1033,7 +1033,7 @@ export default function Checkout() {
       </form>
 
       {showPreview && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 p-4 print:static print:bg-white print:p-0">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 p-4 invoice-print-root">
           <div className="mx-auto max-w-3xl">
             <div className="mb-3 flex items-center justify-between gap-3 print:hidden">
               <h2 className="font-display text-lg font-bold text-white print:text-ink">Order summary (proforma)</h2>
@@ -1042,7 +1042,7 @@ export default function Checkout() {
                 <button type="button" onClick={() => setShowPreview(false)} className="btn btn-emerald !h-9 text-xs font-bold">Close</button>
               </div>
             </div>
-            <InvoiceDocument view={invoicePreview} />
+            <InvoiceDocument view={{ ...invoicePreview, isProforma: true }} />
           </div>
         </div>
       )}
