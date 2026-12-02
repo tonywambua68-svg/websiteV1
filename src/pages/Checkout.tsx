@@ -44,6 +44,78 @@ const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
 type CheckoutStep = 'address' | 'delivery' | 'payment'
 
 export default function Checkout() {
+  // Skeleton loader for checkout page while auth/data loads
+  const CheckoutSkeleton = () => (
+    <div className="wrap py-8">
+      <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
+        {/* Left: Form skeleton */}
+        <div className="card p-5 space-y-6">
+          <div className="h-6 w-1/4 bg-muted/50 rounded animate-pulse" />
+          <div className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="space-y-1">
+                  <div className="h-4 w-1/3 bg-muted/50 rounded animate-pulse" />
+                  <div className="h-10 w-full bg-muted/50 rounded animate-pulse" />
+                </div>
+              ))}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="space-y-1">
+                  <div className="h-4 w-1/3 bg-muted/50 rounded animate-pulse" />
+                  <div className="h-10 w-full bg-muted/50 rounded animate-pulse" />
+                </div>
+              ))}
+            </div>
+            <div className="space-y-1">
+              <div className="h-4 w-1/3 bg-muted/50 rounded animate-pulse" />
+              <div className="h-20 w-full bg-muted/50 rounded animate-pulse" />
+            </div>
+          </div>
+          <div className="h-10 w-full bg-muted/50 rounded animate-pulse mt-4" />
+        </div>
+
+        {/* Right: Order summary skeleton */}
+        <div className="lg:col-span-1">
+          <div className="sticky top-24 card p-5 space-y-5">
+            <div className="h-6 w-1/3 bg-muted/50 rounded animate-pulse" />
+            <div className="max-h-60 space-y-3 overflow-y-auto border-b border-line pb-4">
+              {[...Array(3)].map((_, i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <div className="h-10 w-10 shrink-0 rounded border border-line bg-muted/50 animate-pulse" />
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <div className="h-4 w-3/4 bg-muted/50 rounded animate-pulse" />
+                    <div className="h-3 w-1/4 bg-muted/50 rounded animate-pulse" />
+                  </div>
+                  <div className="h-6 w-24 shrink-0 bg-muted/50 rounded animate-pulse" />
+                </div>
+              ))}
+            </div>
+            <div className="space-y-3">
+              <div className="h-4 w-1/4 bg-muted/50 rounded animate-pulse" />
+              <div className="h-10 w-full bg-muted/50 rounded animate-pulse" />
+            </div>
+            <div className="space-y-3 text-sm">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="flex justify-between">
+                  <div className="h-4 w-1/3 bg-muted/50 rounded animate-pulse" />
+                  <div className="h-4 w-20 bg-muted/50 rounded animate-pulse" />
+                </div>
+              ))}
+              <div className="flex justify-between border-t border-line pt-3">
+                <div className="h-6 w-16 bg-muted/50 rounded animate-pulse" />
+                <div className="h-6 w-24 bg-muted/50 rounded animate-pulse" />
+              </div>
+            </div>
+            <div className="h-10 w-full bg-muted/50 rounded animate-pulse mt-4" />
+            <div className="h-10 w-full bg-muted/50 rounded animate-pulse mt-2" />
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+
   const navigate = useNavigate()
   const location = useLocation()
   const { items, totals, clearCart, refreshPrices } = useCartStore()
@@ -321,12 +393,12 @@ export default function Checkout() {
   }, [orderPlaced, selectedPaymentMode, stkPaymentState, confirmedOrderNumber, formData.phone])
 
   if (!authReady) {
-    return null
+    return <CheckoutSkeleton />
   }
 
   if (items.length === 0 && !orderPlaced) {
     navigate('/cart')
-    return null
+    return <CheckoutSkeleton />
   }
 
   const hasSupplierItems = items.some((item) => item.availability === 'supplier')
@@ -1263,7 +1335,7 @@ export default function Checkout() {
                       src={line.image_url || PLACEHOLDER}
                       alt={line.name}
                       loading="lazy"
-                      className="h-14 w-14 shrink-0 rounded border border-line bg-white object-contain p-1"
+                      className="h-10 w-10 shrink-0 rounded border border-line bg-white object-contain p-1"
                       onError={(e) => { e.currentTarget.src = PLACEHOLDER }}
                     />
                     <div className="flex-1 min-w-0">

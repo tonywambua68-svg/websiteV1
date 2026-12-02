@@ -27,7 +27,7 @@ export default function Layout() {
       <ScrollToTop />
       <Analytics />
       <Header />
-      <main className="flex-grow">
+      <main className="flex-grow min-h-[calc(100vh-var(--header-height)-var(--footer-height))]">
         <Outlet />
       </main>
       <CompareBar />

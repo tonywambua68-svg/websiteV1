@@ -60,6 +60,26 @@
   --color-emeralddeep: #15803D;     /* Legacy "emerald deep" -> dark success */
 }
 
+/* Layout height variables for stable footer positioning */
+:root {
+  --header-height: 72px;
+  --footer-height: 280px;
+}
+
+@media (max-width: 1024px) {
+  :root {
+    --header-height: 64px;
+    --footer-height: 320px;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --header-height: 56px;
+    --footer-height: 360px;
+  }
+}
+
 /* Reusable pill button for "See all / View all" style links (never underlined). */
 .link-pill {
   display: inline-flex;

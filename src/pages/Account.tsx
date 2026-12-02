@@ -50,13 +50,69 @@ const ORDER_FILTERS: Array<{ id: OrderFilter; label: string }> = [
 const emptyAddr = { label: 'Home', recipient_name: '', phone: '', county: 'Nairobi', town: '', estate: '', street: '', house: '', instructions: '' }
 
 export default function Account() {
-  const { user, isAuthenticated, logout, refreshProfile } = useAuthStore()
+  const { user, isAuthenticated, isLoading: authLoading, logout, refreshProfile } = useAuthStore()
   const settings = useSettingsStore((s) => s.settings)
   const allProducts = useProductStore((s) => s.allProducts)
   const addItem = useCartStore((s) => s.addItem)
   const wishlistIds = useWishlistStore((s) => s.ids)
   const toggleWishlist = useWishlistStore((s) => s.toggle)
   const navigate = useNavigate()
+
+  // Skeleton loader for account page while auth/data loads
+  const AccountSkeleton = () => (
+    <div className="wrap py-8">
+      <div className="mb-8">
+        <div className="h-8 w-48 animate-pulse rounded bg-muted/50" />
+        <div className="mt-2 h-4 w-64 animate-pulse rounded bg-muted/50" />
+      </div>
+      <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
+        {/* Sidebar skeleton */}
+        <div className="lg:col-span-1">
+          <div className="rounded-xl border border-line bg-white p-5 shadow-sm">
+            <div className="h-10 w-24 animate-pulse rounded bg-muted/50 mb-4" />
+            <div className="space-y-3">
+              {[...Array(8)].map((_, i) => (
+                <div key={i} className="h-10 w-full animate-pulse rounded bg-muted/50" />
+              ))}
+            </div>
+          </div>
+        </div>
+        {/* Content skeleton */}
+        <div className="lg:col-span-1 space-y-6">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[...Array(4)].map((_, i) => (
+              <div key={i} className="rounded-xl border border-line bg-white p-5 shadow-sm">
+                <div className="h-4 w-24 animate-pulse rounded bg-muted/50 mb-2" />
+                <div className="h-8 w-20 animate-pulse rounded bg-muted/50" />
+              </div>
+            ))}
+          </div>
+          <div className="rounded-xl border border-line bg-white shadow-sm">
+            <div className="border-b border-line p-5">
+              <div className="h-6 w-32 animate-pulse rounded bg-muted/50" />
+            </div>
+            <div className="p-5 space-y-4">
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="flex items-center gap-4">
+                  <div className="h-12 w-12 animate-pulse rounded bg-muted/50 shrink-0" />
+                  <div className="flex-1 space-y-1">
+                    <div className="h-4 w-3/4 animate-pulse rounded bg-muted/50" />
+                    <div className="h-3 w-1/2 animate-pulse rounded bg-muted/50" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+
+  if (authLoading) {
+    return <AccountSkeleton />
+  }
+
+  if (!user) return null
 
   const [searchParams] = useSearchParams()
   const initialTab = (['overview', 'profile', 'orders', 'addresses', 'wishlist', 'recent', 'reviews', 'returns', 'notifications', 'security'].includes(searchParams.get('tab') || '') ? searchParams.get('tab') : 'overview') as Tab
@@ -129,8 +185,6 @@ export default function Account() {
       setLoading(false)
     })()
   }, [isAuthenticated, user, navigate, allProducts])
-
-  if (!user) return null
 
   const orderNumber = (o: any) => o?.order_number || o?.orderNumber || o?.id || ''
   const productOf = (id: string) => allProducts.find((p) => p.id === id)
@@ -305,11 +359,11 @@ export default function Account() {
               </div>
               <div className="rounded-xl border border-line bg-card p-5 shadow-xs">
                 <h2 className="font-display text-base font-bold text-ink">Recent orders</h2>
-                {orders.length === 0 ? <p className="mt-2 text-xs text-muted">You haven’t placed an order yet.</p> : <div className="mt-3 space-y-2">{orders.slice(0, 4).map((o) => <Link key={o.id} to={`/order-tracking?number=${encodeURIComponent(orderNumber(o))}&id=${o.id}`} className="flex items-center justify-between rounded-lg border border-line px-3 py-2 text-xs hover:border-primary"><span className="font-mono font-bold text-ink">#{orderNumber(o)}</span><span className="text-muted">{formatNairobi(o.created_at)}</span><span className="font-bold text-primary">{formatKES(o.total)}</span></Link>)}</div>}
+                {orders.length === 0 ? <p className="mt-2 text-xs text-muted">You haven't placed an order yet.</p> : <div className="mt-3 space-y-2">{orders.slice(0, 4).map((o) => <Link key={o.id} to={`/order-tracking?number=${encodeURIComponent(orderNumber(o))}&id=${o.id}`} className="flex items-center justify-between rounded-lg border border-line px-3 py-2 text-xs hover:border-primary"><span className="font-mono font-bold text-ink">#{orderNumber(o)}</span><span className="text-muted">{formatNairobi(o.created_at)}</span><span className="font-bold text-primary">{formatKES(o.total)}</span></Link>)}</div>}
               </div>
               <div className="rounded-xl border border-line bg-card p-5 shadow-xs">
                 <h2 className="font-display text-base font-bold text-ink">Recent notifications</h2>
-                {notifications.length === 0 ? <p className="mt-2 text-xs text-muted">You’re all caught up!</p> : <div className="mt-3 space-y-2">{notifications.slice(0, 4).map((n) => <button key={n.id} type="button" onClick={() => markRead(n.id)} className="flex w-full items-center justify-between rounded-lg border border-line px-3 py-2 text-left text-xs hover:border-primary"><span className="line-clamp-1 text-ink">{n.title}</span>{!n.read_at && <span className="ml-2 h-2 w-2 shrink-0 rounded-full bg-error" />}</button>)}</div>}
+                {notifications.length === 0 ? <p className="mt-2 text-xs text-muted">You're all caught up!</p> : <div className="mt-3 space-y-2">{notifications.slice(0, 4).map((n) => <button key={n.id} type="button" onClick={() => markRead(n.id)} className="flex w-full items-center justify-between rounded-lg border border-line px-3 py-2 text-left text-xs hover:border-primary"><span className="line-clamp-1 text-ink">{n.title}</span>{!n.read_at && <span className="ml-2 h-2 w-2 shrink-0 rounded-full bg-error" />}</button>)}</div>}
               </div>
             </div>
           )}
@@ -322,8 +376,8 @@ export default function Account() {
               <label className="mt-3 block text-xs font-bold text-muted">Email (read-only)</label>
               <input className="input mt-1 w-full text-xs opacity-60" value={user.email || ''} readOnly />
               <label className="mt-3 block text-xs font-bold text-muted">Phone</label>
-              <input className="input mt-1 w-full text-xs" type="tel" value={profileForm.phone} onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })} placeholder="07… or +254…" />
-              <button className="btn btn-primary mt-4 !h-10 text-xs font-bold" type="submit" disabled={savingProfile}>{savingProfile ? 'Saving…' : 'Save details'}</button>
+              <input className="input mt-1 w-full text-xs" type="tel" value={profileForm.phone} onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })} placeholder="07... or +254..." />
+              <button className="btn btn-primary mt-4 !h-10 text-xs font-bold" type="submit" disabled={savingProfile}>{savingProfile ? 'Saving...' : 'Save details'}</button>
             </form>
           )}
 
@@ -338,7 +392,7 @@ export default function Account() {
               <div className="mt-3 flex gap-1.5 overflow-x-auto no-scrollbar">
                 {ORDER_FILTERS.map((f) => <button key={f.id} type="button" onClick={() => { setOrderFilter(f.id); setPage(1) }} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold ${orderFilter === f.id ? 'border-primary bg-blue-50 text-primary' : 'border-line text-muted'}`}>{f.label}</button>)}
               </div>
-              {loading ? <p className="mt-4 text-xs text-muted">Loading…</p> : pageOrders.length === 0 ? <div className="mt-4"><Empty text="No orders match this view." /></div> : (
+              {loading ? <p className="mt-4 text-xs text-muted">Loading...</p> : pageOrders.length === 0 ? <div className="mt-4"><Empty text="No orders match this view." /></div> : (
                 <div className="mt-4 space-y-4">
                   {pageOrders.map((o) => (
                     <div key={o.id} className="rounded-xl border border-line bg-card p-5 shadow-xs">
@@ -349,8 +403,8 @@ export default function Account() {
                       <div className="mt-3 flex flex-wrap gap-2">
                         {(o.order_items || []).slice(0, 4).map((it: any) => { const p = productOf(it.product_id); return <img key={it.id} src={p?.image_url || PLACEHOLDER} alt="" loading="lazy" className="h-12 w-12 rounded border border-line object-contain" onError={(e) => { e.currentTarget.src = PLACEHOLDER }} /> })}
                       </div>
-                      <div className="mt-3 space-y-1 text-xs">{(o.order_items || []).map((it: any) => <div key={it.id} className="flex justify-between text-muted"><span>{productOf(it.product_id)?.name || it.product_name || 'Item'} × {it.quantity}</span><span className="font-semibold text-ink">{formatKES(it.line_total)}</span></div>)}</div>
-                      <div className="mt-3 flex items-center justify-between text-xs"><span className="text-muted">Total: <span className="font-extrabold text-ink">{formatKES(o.total)}</span></span><div className="flex items-center gap-3"><button type="button" onClick={async (e) => { e.preventDefault(); try { const r = await requestInvoice({ orderId: o.id }); openInvoiceDownload(r) } catch (err) { setMessage((err as Error).message || 'Invoice unavailable.') } }} className="font-bold text-primary hover:underline">Invoice</button><Link to={`/order-tracking?number=${encodeURIComponent(orderNumber(o))}&id=${o.id}`} className="font-bold text-primary hover:underline">Details & tracking →</Link></div></div>
+                      <div className="mt-3 space-y-1 text-xs">{(o.order_items || []).map((it: any) => <div key={it.id} className="flex justify-between text-muted"><span>{productOf(it.product_id)?.name || it.product_name || 'Item'} x {it.quantity}</span><span className="font-semibold text-ink">{formatKES(it.line_total)}</span></div>)}</div>
+                      <div className="mt-3 flex items-center justify-between text-xs"><span className="text-muted">Total: <span className="font-extrabold text-ink">{formatKES(o.total)}</span></span><div className="flex items-center gap-3"><button type="button" onClick={async (e) => { e.preventDefault(); try { const r = await requestInvoice({ orderId: o.id }); openInvoiceDownload(r) } catch (err) { setMessage((err as Error).message || 'Invoice unavailable.') } }} className="font-bold text-primary hover:underline">Invoice</button><Link to={`/order-tracking?number=${encodeURIComponent(orderNumber(o))}&id=${o.id}`} className="font-bold text-primary hover:underline">Details &amp; tracking &rarr;</Link></div></div>
                     </div>
                   ))}
                 </div>
@@ -365,7 +419,7 @@ export default function Account() {
                 {addresses.length === 0 ? <Empty text="No saved addresses yet." /> : addresses.map((a) => (
                   <div key={a.id} className="rounded-xl border border-line bg-card p-4 text-xs shadow-xs">
                     <div className="flex items-center justify-between"><span className="font-bold text-ink">{a.label}{a.is_default && <span className="ml-2 rounded bg-success/10 px-1.5 text-[10px] font-bold text-success">Default</span>}</span><div className="flex gap-2"><button type="button" onClick={() => { setEditingAddr(a.id); setAddrForm({ label: a.label || 'Home', recipient_name: a.recipient_name || '', phone: a.phone || '', county: a.county || 'Nairobi', town: a.town || '', estate: a.estate || '', street: a.street || '', house: a.house || '', instructions: a.instructions || '' }) }} className="text-primary" aria-label="Edit"><Pencil className="h-4 w-4" /></button><button type="button" onClick={() => removeAddress(a.id)} className="text-muted hover:text-error" aria-label="Delete"><Trash2 className="h-4 w-4" /></button></div></div>
-                    <p className="mt-1 font-semibold text-ink">{a.recipient_name} · {a.phone}</p>
+                    <p className="mt-1 font-semibold text-ink">{a.recipient_name} &middot; {a.phone}</p>
                     <p className="text-muted">{[a.county, a.town, a.estate, a.street, a.house].filter(Boolean).join(', ')}</p>
                     {a.instructions && <p className="mt-1 text-muted">{a.instructions}</p>}
                     {!a.is_default && <button type="button" onClick={() => makeDefault(a.id)} className="mt-2 text-[11px] font-bold text-primary hover:underline">Set as default</button>}
@@ -386,7 +440,7 @@ export default function Account() {
                 </div>
                 <textarea className="input mt-2 w-full text-xs" rows={2} placeholder="Delivery instructions" value={addrForm.instructions} onChange={(e) => setAddrForm({ ...addrForm, instructions: e.target.value })} />
                 <div className="mt-3 flex gap-2">
-                  <button className="btn btn-primary !h-10 flex-1 text-xs font-bold" disabled={addrBusy}>{addrBusy ? 'Saving…' : editingAddr ? 'Update address' : 'Save address'}</button>
+                  <button className="btn btn-primary !h-10 flex-1 text-xs font-bold" disabled={addrBusy}>{addrBusy ? 'Saving...' : editingAddr ? 'Update address' : 'Save address'}</button>
                   {editingAddr && <button type="button" onClick={() => { setEditingAddr(null); setAddrForm(emptyAddr) }} className="btn btn-outline !h-10 text-xs font-bold">Cancel</button>}
                 </div>
               </form>
@@ -411,17 +465,17 @@ export default function Account() {
           {tab === 'returns' && <ReturnsCentre />}
 
           {tab === 'notifications' && (
-            notifications.length === 0 ? <Empty text="You’re all caught up!" /> : (
+            notifications.length === 0 ? <Empty text="You're all caught up!" /> : (
               <div className="space-y-2">
                 <div className="mb-2 flex justify-end"><button type="button" onClick={markAllRead} className="link-pill">Mark all as read</button></div>
-                {notifications.map((n) => <button key={n.id} type="button" onClick={() => markRead(n.id)} className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left text-xs shadow-xs ${n.read_at ? 'border-line bg-card' : 'border-primary/30 bg-blue-50/50'}`}><Bell className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><div className="min-w-0"><p className="font-bold text-ink">{n.title}</p>{n.body && <p className="text-muted">{n.body}</p>}<p className="mt-1 text-[10px] text-muted">{formatNairobi(n.created_at)}</p></div>{n.href && <span className="ml-auto shrink-0 font-bold text-primary">Open →</span>}</button>)}
+                {notifications.map((n) => <button key={n.id} type="button" onClick={() => markRead(n.id)} className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left text-xs shadow-xs ${n.read_at ? 'border-line bg-card' : 'border-primary/30 bg-blue-50/50'}`}><Bell className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><div className="min-w-0"><p className="font-bold text-ink">{n.title}</p>{n.body && <p className="text-muted">{n.body}</p>}<p className="mt-1 text-[10px] text-muted">{formatNairobi(n.created_at)}</p></div>{n.href && <span className="ml-auto shrink-0 font-bold text-primary">Open &rarr;</span>}</button>)}
               </div>
             )
           )}
 
           {tab === 'security' && (
             <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-              <form onSubmit={changePassword} className="rounded-xl border border-line bg-card p-6 shadow-xs"><h2 className="flex items-center gap-2 text-base font-bold text-ink"><Lock className="h-4 w-4 text-primary" /> Change password</h2><input type="password" className="input mt-4 w-full text-xs" placeholder="New password (min 6)" value={pw} onChange={(e) => setPw(e.target.value)} /><input type="password" className="input mt-2 w-full text-xs" placeholder="Confirm new password" value={pw2} onChange={(e) => setPw2(e.target.value)} />{pwMsg && <p className="mt-2 text-xs font-semibold text-primary">{pwMsg}</p>}<button className="btn btn-primary mt-3 !h-10 text-xs font-bold" disabled={pwBusy}>{pwBusy ? 'Updating…' : 'Update password'}</button></form>
+              <form onSubmit={changePassword} className="rounded-xl border border-line bg-card p-6 shadow-xs"><h2 className="flex items-center gap-2 text-base font-bold text-ink"><Lock className="h-4 w-4 text-primary" /> Change password</h2><input type="password" className="input mt-4 w-full text-xs" placeholder="New password (min 6)" value={pw} onChange={(e) => setPw(e.target.value)} /><input type="password" className="input mt-2 w-full text-xs" placeholder="Confirm new password" value={pw2} onChange={(e) => setPw2(e.target.value)} />{pwMsg && <p className="mt-2 text-xs font-semibold text-primary">{pwMsg}</p>}<button className="btn btn-primary mt-3 !h-10 text-xs font-bold" disabled={pwBusy}>{pwBusy ? 'Updating...' : 'Update password'}</button></form>
               <div className="rounded-xl border border-line bg-card p-6 text-xs shadow-xs"><h2 className="text-base font-bold text-ink">Account</h2><p className="mt-2 text-muted">Email: <span className="font-semibold text-ink">{user.email}</span></p><p className="text-muted">Role: <span className="font-semibold uppercase text-ink">{user.role}</span></p><p className="text-muted">Status: <span className="font-semibold capitalize text-success">{user.account_status}</span></p><div className="mt-4 flex flex-wrap gap-2"><Link to="/order-tracking" className="link-pill">Track order</Link><Link to="/wishlist" className="link-pill">Wishlist</Link></div><p className="mt-4 text-[10px] text-muted">Support: {settings.whatsapp_e164 || 'contact us'}</p></div>
             </div>
           )}

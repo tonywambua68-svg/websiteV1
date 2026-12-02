@@ -533,9 +533,19 @@ export default function Shop() {
         {/* Product Grid / Empty State */}
         <main>
           {loading ? (
-            <div className="py-20 text-center">
-              <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-              <p className="mt-3 text-xs font-bold text-muted">Updating catalogue…</p>
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                {[...Array(12)].map((_, i) => (
+                  <div key={i} className="overflow-hidden rounded-xl border border-line bg-white shadow-xs animate-pulse">
+                    <div className="aspect-square bg-slate-50" />
+                    <div className="p-2.5 space-y-2">
+                      <div className="h-4 w-3/4 bg-muted/50 rounded" />
+                      <div className="h-3 w-1/2 bg-muted/50 rounded" />
+                      <div className="h-5 w-20 bg-muted/50 rounded" />
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           ) : products.length === 0 ? (
             <div className="rounded-xl border border-line bg-white p-12 text-center shadow-xs">
