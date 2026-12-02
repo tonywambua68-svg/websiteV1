@@ -148,7 +148,7 @@ export default function Invoices() {
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 p-4 print:static print:bg-white print:p-0">
           <div className="mx-auto max-w-3xl">
             <div className="mb-3 flex items-center justify-between gap-3 print:hidden">
-              <h2 className="font-display text-lg font-bold text-white print:text-ink">{viewing.invoice_number}</h2>
+              <h2 className="text-base font-semibold text-white print:text-ink">Order summary</h2>
               <div className="flex gap-2">
                 <button type="button" onClick={() => window.print()} className="btn btn-outline !h-9 text-xs font-bold">Print</button>
                 <button type="button" disabled={busy === viewing.id} onClick={() => download(viewing)} className="btn btn-primary !h-9 text-xs font-bold disabled:opacity-50"><Download className="mr-1.5 h-4 w-4" />Download PDF</button>

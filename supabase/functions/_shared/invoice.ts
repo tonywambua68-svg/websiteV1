@@ -1,13 +1,12 @@
 // OREMITECH master invoice: snapshot builder + A4 PDF renderer (pdf-lib).
-// Premium corporate invoice — INVOICE only, never proforma.
-// Payment status: PENDING (unverified) or PAID (backend-confirmed).
-// Design inspired by NineBrief professional invoice structure.
+// Simplified professional invoice — INVOICE or Proforma.
+// Design: Navy header with logo/company/website + INVOICE/Proforma + number; Invoice date; Single customer block; Items table; Subtotal/Delivery/Grand Total; One payment line; Footer with business name/location/email/phone.
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'https://esm.sh/pdf-lib@1.17.1'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 export const INVOICE_COLORS = {
   navy: rgb(0x10 / 255, 0x1d / 255, 0x38 / 255),
   electric: rgb(0x16 / 255, 0x74 / 255, 0xe8 / 255),
-  electricLight: rgb(0x39 / 255, 0x8c / 255, 0xff / 255),
   grey: rgb(0xf7 / 255, 0xf8 / 255, 0xfa / 255),
   border: rgb(0xe2 / 255, 0xe8 / 255, 0xec / 255),
   text: rgb(0x10 / 255, 0x1d / 255, 0x38 / 255),
@@ -79,7 +78,7 @@ function formatDate(value: unknown): string {
 
 function paymentMethodLabel(method: string): string {
   const m = String(method || '').toLowerCase()
-  if (m === 'mpesa_paybill' || m === 'mpesa' || m === 'mpesa_stk') return 'M-PESA STK Push'
+  if (m === 'mpesa_paybill' || m === 'mpesa' || m === 'mpesa_stk') return 'M-PESA'
   if (m === 'cash_on_delivery' || m === 'cod') return 'Cash on Delivery'
   if (m === 'card') return 'Card'
   if (m === 'bank_transfer') return 'Bank Transfer'
@@ -251,25 +250,28 @@ function row(ctx: Ctx, cells: Array<{ text: string; align?: 'left' | 'right'; bo
 function drawFooter(ctx: Ctx, snap: InvoiceSnapshot, pageNum: number, totalPages: number) {
   const p = ctx.page
   // Footer band
-  p.drawRectangle({ x: 0, y: 0, width: PAGE_W, height: 56, color: INVOICE_COLORS.grey })
-  p.drawLine({ start: { x: M, y: 56 }, end: { x: PAGE_W - M, y: 56 }, color: INVOICE_COLORS.border, thickness: 1 })
-  // Left: branding
-  p.drawText(`${snap.business.name} · ${snap.business.website}`, { x: M, y: 40, size: 8, font: ctx.bold, color: INVOICE_COLORS.navy })
-  // Left: tagline + contact
-  p.drawText('Technology. Quality. Smart Choices.', { x: M, y: 28, size: 7.5, font: ctx.bold, color: INVOICE_COLORS.electric })
-  const contact = [snap.business.email, snap.business.phone].filter(Boolean).join('  ·  ')
-  if (contact) p.drawText(contact, { x: M, y: 18, size: 7.5, font: ctx.font, color: INVOICE_COLORS.muted })
+  p.drawRectangle({ x: 0, y: 0, width: PAGE_W, height: 40, color: INVOICE_COLORS.grey })
+  p.drawLine({ start: { x: M, y: 40 }, end: { x: PAGE_W - M, y: 40 }, color: INVOICE_COLORS.border, thickness: 1 })
+  // Left: business name, location, email, phone
+  const contactParts = [snap.business.name, snap.business.location, snap.business.email, snap.business.phone].filter(Boolean)
+  p.drawText(contactParts.join(' · '), { x: M, y: 28, size: 8, font: ctx.bold, color: INVOICE_COLORS.navy })
   // Right: page number
   const pageText = `Page ${pageNum} of ${totalPages}`
-  p.drawText(pageText, { x: PAGE_W - M - ctx.font.widthOfTextAtSize(pageText, 8), y: 40, size: 8, font: ctx.font, color: INVOICE_COLORS.muted })
-  // Right: thank you
-  p.drawText('Thank you for your business.', { x: PAGE_W - M - ctx.font.widthOfTextAtSize('Thank you for your business.', 8), y: 28, size: 8, font: ctx.font, color: INVOICE_COLORS.muted })
+  p.drawText(pageText, { x: PAGE_W - M - ctx.font.widthOfTextAtSize(pageText, 8), y: 28, size: 8, font: ctx.font, color: INVOICE_COLORS.muted })
 }
 
-export async function renderInvoicePdf(snap: InvoiceSnapshot, logoPng?: ArrayBuffer | null): Promise<Uint8Array> {
-  void logoPng
+export async function renderInvoicePdf(snap: InvoiceSnapshot, supabaseUrl?: string, serviceKey?: string): Promise<Uint8Array> {
+  // Fetch logo from storage if credentials provided
+  let logoImage: Uint8Array | null = null
+  if (supabaseUrl && serviceKey) {
+    const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
+    try {
+      const { data } = await supabase.storage.from('invoices').download('logo.png')
+      if (data) logoImage = new Uint8Array(await data.arrayBuffer())
+    } catch {}
+  }
   const doc = await PDFDocument.create()
-  doc.setTitle(`Invoice ${snap.invoice_number}`)
+  doc.setTitle(`${snap.payment_status === 'paid' ? 'Invoice' : 'Proforma'} ${snap.invoice_number}`)
   doc.setAuthor(snap.business.name)
   doc.setCreator('OREMITECH Invoice System')
   const font = await doc.embedFont(StandardFonts.Helvetica)
@@ -277,102 +279,83 @@ export async function renderInvoicePdf(snap: InvoiceSnapshot, logoPng?: ArrayBuf
   const ctx: Ctx = { doc, page: doc.addPage([PAGE_W, PAGE_H]), font, bold, y: PAGE_H - M }
 
   const paid = snap.payment_status === 'paid'
+  const isProforma = snap.payment_status !== 'paid'
 
   // ============================================================
-  // HEADER — Two-sided: Logo left, INVOICE right
+  // HEADER — Navy band: Logo left, Company name + website, INVOICE/Proforma + number right
   // ============================================================
   const headerTop = PAGE_H - M
-  const headerBottom = headerTop - 80
+  const headerHeight = 80
+  const headerBottom = headerTop - headerHeight
 
-  // Left: Logo + Business name
-  drawLogo(ctx, M, headerTop - 44, 44)
-  const brandX = M + 54
-  ctx.page.drawText(snap.business.name, { x: brandX, y: headerTop - 18, size: 18, font: bold, color: INVOICE_COLORS.navy })
-  ctx.page.drawText('Technology. Quality. Smart Choices.', { x: brandX, y: headerTop - 34, size: 7.5, font: bold, color: INVOICE_COLORS.electric })
+  // Navy header background
+  ctx.page.drawRectangle({ x: 0, y: headerBottom, width: PAGE_W, height: headerHeight, color: INVOICE_COLORS.navy })
 
-  // Right: INVOICE label + number + status badge
-  const invoiceLabel = 'INVOICE'
-  const invoiceLabelSize = 28
-  const invoiceLabelWidth = bold.widthOfTextAtSize(invoiceLabel, invoiceLabelSize)
-  ctx.page.drawText(invoiceLabel, { x: PAGE_W - M - invoiceLabelWidth, y: headerTop - 18, size: invoiceLabelSize, font: bold, color: INVOICE_COLORS.navy })
+  // Left: Logo + Business name + website
+  const logoSize = 44
+  if (logoImage) {
+    try {
+      const logo = await doc.embedPng(logoImage)
+      ctx.page.drawImage(logo, { x: M, y: headerTop - logoSize, width: logoSize, height: logoSize })
+    } catch {
+      drawLogo(ctx, M, headerTop - logoSize, logoSize)
+    }
+  } else {
+    drawLogo(ctx, M, headerTop - logoSize, logoSize)
+  }
+  const brandX = M + logoSize + 10
+  ctx.page.drawText(snap.business.name, { x: brandX, y: headerTop - 18, size: 18, font: bold, color: INVOICE_COLORS.white })
+  ctx.page.drawText(snap.business.website, { x: brandX, y: headerTop - 36, size: 9, font, color: rgb(0x94 / 255, 0xa3 / 255, 0xb8 / 255) })
 
-  // Invoice number
-  ctx.page.drawText(snap.invoice_number, { x: PAGE_W - M - font.widthOfTextAtSize(snap.invoice_number, 10), y: headerTop - 38, size: 10, font, color: INVOICE_COLORS.muted })
-
-  // Status badge
-  const badgeText = paid ? 'PAID' : 'PENDING'
-  const badgeColor = paid ? INVOICE_COLORS.success : INVOICE_COLORS.amber
-  const bw = bold.widthOfTextAtSize(badgeText, 9) + 18
-  const badgeX = PAGE_W - M - bw
-  const badgeY = headerTop - 56
-  ctx.page.drawRectangle({ x: badgeX, y: badgeY - 2, width: bw, height: 18, color: badgeColor })
-  ctx.page.drawText(badgeText, { x: badgeX + 9, y: badgeY + 1, size: 9, font: bold, color: INVOICE_COLORS.white })
-
-  // Electric blue accent line under header
-  ctx.page.drawRectangle({ x: M, y: headerBottom, width: CONTENT_W, height: 2, color: INVOICE_COLORS.electric })
+  // Right: INVOICE/Proforma label + number
+  const labelText = isProforma ? 'PROFORMA' : 'INVOICE'
+  const labelSize = 28
+  const labelWidth = bold.widthOfTextAtSize(labelText, labelSize)
+  ctx.page.drawText(labelText, { x: PAGE_W - M - labelWidth, y: headerTop - 18, size: labelSize, font: bold, color: INVOICE_COLORS.white })
+  ctx.page.drawText(snap.invoice_number, { x: PAGE_W - M - font.widthOfTextAtSize(snap.invoice_number, 10), y: headerTop - 44, size: 10, font, color: rgb(0x94 / 255, 0xa3 / 255, 0xb8 / 255) })
 
   ctx.y = headerBottom - 18
 
   // ============================================================
-  // INVOICE DETAILS — Compact row
+  // INVOICE DATE
   // ============================================================
-  const detailY = ctx.y
-  const detailX = M
-  const detailGap = 120
-
-  // Left column of details
-  text(ctx, `Invoice No: ${snap.invoice_number}`, detailX, { size: 9, bold: true, color: INVOICE_COLORS.text })
-  ctx.y = detailY
-  text(ctx, `Order Ref: ${snap.order_number}`, detailX + detailGap, { size: 9, color: INVOICE_COLORS.muted })
-  ctx.y = detailY
-  text(ctx, `Issue Date: ${formatDate(snap.issued_at)}`, detailX + 2 * detailGap, { size: 9, color: INVOICE_COLORS.muted })
-  ctx.y = detailY
-  if (paid && snap.payment.paid_at) {
-    text(ctx, `Payment Date: ${formatDate(snap.payment.paid_at)}`, detailX + 3 * detailGap, { size: 9, color: INVOICE_COLORS.muted })
-  }
-  ctx.y = detailY - 24
+  ctx.page.drawText(`Invoice date: ${formatDate(snap.issued_at)}`, { x: M, y: ctx.y, size: 10, font: bold, color: INVOICE_COLORS.text })
+  ctx.y -= 22
+  line(ctx, M, ctx.y + 4, PAGE_W - M, ctx.y + 4, INVOICE_COLORS.border, 1)
+  ctx.y -= 14
 
   // ============================================================
-  // BUSINESS & CUSTOMER — Two columns
+  // SINGLE CUSTOMER BLOCK
   // ============================================================
-  const colW = CONTENT_W / 2 - 12
-  const colTop = ctx.y
+  ctx.page.drawText('CUSTOMER', { x: M, y: ctx.y, size: 7.5, font: bold, color: INVOICE_COLORS.electric })
+  ctx.y -= 14
 
-  // Left column: FROM (Business)
-  ctx.page.drawText('FROM', { x: M, y: colTop, size: 7.5, font: bold, color: INVOICE_COLORS.electric })
-  let yLeft = colTop - 12
-  const businessLines = [
-    snap.business.name,
-    snap.business.location || 'Nairobi, Kenya',
-    snap.business.email,
-    snap.business.phone,
-  ].filter(Boolean)
-  for (const l of businessLines) {
-    ctx.page.drawText(l, { x: M, y: yLeft, size: 9, font, color: INVOICE_COLORS.text })
-    yLeft -= 13
-  }
-  if (snap.business.tax_pin) {
-    ctx.page.drawText(`Tax PIN: ${snap.business.tax_pin}`, { x: M, y: yLeft, size: 8.5, font, color: INVOICE_COLORS.muted })
-    yLeft -= 12
-  }
+  const customerName = snap.customer.name
+    .toLowerCase()
+    .split(' ')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ')
 
-  // Right column: TO (Customer)
-  const colRightX = M + colW + 24
-  ctx.page.drawText('TO', { x: colRightX, y: colTop, size: 7.5, font: bold, color: INVOICE_COLORS.electric })
-  let yRight = colTop - 12
-  const customerLines = [
-    snap.customer.name,
-    snap.customer.email || '',
-    snap.customer.phone,
-    snap.customer.billing_address || snap.customer.delivery_address || '',
-  ].filter(Boolean)
-  for (const l of customerLines) {
-    ctx.page.drawText(l, { x: colRightX, y: yRight, size: 9, font, color: INVOICE_COLORS.text })
-    yRight -= 13
-  }
+  ctx.page.drawText(customerName, { x: M, y: ctx.y, size: 10, font: bold, color: INVOICE_COLORS.text })
+  ctx.y -= 14
 
-  ctx.y = Math.min(yLeft, yRight) - 18
-  line(ctx, M, ctx.y + 4, PAGE_W - M, ctx.y + 4, INVOICE_COLORS.border, 1.5)
+  if (snap.customer.email) {
+    ctx.page.drawText(snap.customer.email, { x: M, y: ctx.y, size: 9, font, color: INVOICE_COLORS.muted })
+    ctx.y -= 13
+  }
+  if (snap.customer.phone) {
+    const d = String(snap.customer.phone).replace(/\D/g, '')
+    let formatted = snap.customer.phone
+    if (/^254\d{9}$/.test(d)) formatted = `+254 ${d.slice(3, 6)} ${d.slice(6, 9)}`
+    else if (/^0\d{9}$/.test(d)) formatted = `+254 ${d.slice(1, 4)} ${d.slice(4, 7)} ${d.slice(7)}`
+    ctx.page.drawText(formatted, { x: M, y: ctx.y, size: 9, font, color: INVOICE_COLORS.muted })
+    ctx.y -= 13
+  }
+  const address = snap.customer.delivery_address || snap.customer.billing_address || '—'
+  ctx.page.drawText(address, { x: M, y: ctx.y, size: 9, font, color: INVOICE_COLORS.muted, maxWidth: CONTENT_W })
+  ctx.y -= 22
+
+  line(ctx, M, ctx.y + 4, PAGE_W - M, ctx.y + 4, INVOICE_COLORS.border, 1)
   ctx.y -= 14
 
   // ============================================================
@@ -388,9 +371,9 @@ export async function renderInvoicePdf(snap: InvoiceSnapshot, logoPng?: ArrayBuf
     // Navy header row
     ctx.page.drawRectangle({ x: M, y: ctx.y - 6, width: CONTENT_W, height: 24, color: INVOICE_COLORS.navy })
     ctx.page.drawText('DESCRIPTION', { x: M + 8, y: ctx.y, size: 8.5, font: bold, color: INVOICE_COLORS.white })
-    ctx.page.drawText('QTY', { x: M + wProduct + 8, y: ctx.y, size: 8.5, font: bold, color: INVOICE_COLORS.white, align: 'right' })
-    ctx.page.drawText('UNIT PRICE', { x: M + wProduct + wQty + 8, y: ctx.y, size: 8.5, font: bold, color: INVOICE_COLORS.white, align: 'right' })
-    ctx.page.drawText('AMOUNT', { x: M + wProduct + wQty + wUnit + 8, y: ctx.y, size: 8.5, font: bold, color: INVOICE_COLORS.white, align: 'right' })
+    ctx.page.drawText('QTY', { x: M + wProduct + 8, y: ctx.y, size: 8.5, font: bold, color: INVOICE_COLORS.white })
+    ctx.page.drawText('UNIT PRICE', { x: M + wProduct + wQty + 8, y: ctx.y, size: 8.5, font: bold, color: INVOICE_COLORS.white })
+    ctx.page.drawText('AMOUNT', { x: M + wProduct + wQty + wUnit + 8, y: ctx.y, size: 8.5, font: bold, color: INVOICE_COLORS.white })
     ctx.y -= 26
     line(ctx, M, ctx.y + 2, PAGE_W - M, ctx.y + 2, INVOICE_COLORS.border, 1)
   }
@@ -416,17 +399,13 @@ export async function renderInvoicePdf(snap: InvoiceSnapshot, logoPng?: ArrayBuf
   ctx.y -= 16
 
   // ============================================================
-  // TOTALS — Right-aligned, clean
+  // TOTALS — Right-aligned: Subtotal, Delivery, Grand Total
   // ============================================================
   const totalsX = PAGE_W - M - 260
   const totalRows: Array<{ label: string; value: string; strong: boolean; muted?: boolean }> = [
     { label: 'Subtotal', value: kes(snap.subtotal), strong: false },
-    ...(snap.discount ? [{ label: 'Discount', value: `-${kes(snap.discount)}`, strong: false, muted: true } as const] : []),
     { label: 'Delivery', value: kes(snap.delivery_fee), strong: false },
-    ...(snap.tax ? [{ label: 'Tax', value: kes(snap.tax), strong: false } as const] : []),
-    { label: 'Total', value: kes(snap.total), strong: true },
-    ...(paid ? [{ label: 'Amount Paid', value: kes(snap.amount_paid), strong: false } as const] : []),
-    ...(paid && snap.balance > 0 ? [{ label: 'Balance Due', value: kes(snap.balance), strong: false, muted: true } as const] : []),
+    { label: 'Grand Total', value: kes(snap.total), strong: true },
   ]
 
   for (const { label, value, strong, muted } of totalRows) {
@@ -447,29 +426,22 @@ export async function renderInvoicePdf(snap: InvoiceSnapshot, logoPng?: ArrayBuf
   ctx.y -= 16
 
   // ============================================================
-  // PAYMENT SECTION
+  // PAYMENT — Single line: Method + Status + Amount
   // ============================================================
-  ensure(ctx, 70)
-  const paymentTitle = paid ? 'PAID' : 'PENDING PAYMENT'
-  const paymentTitleColor = paid ? INVOICE_COLORS.success : INVOICE_COLORS.amber
-  ctx.page.drawText(paymentTitle, { x: M, y: ctx.y, size: 10, font: bold, color: paymentTitleColor })
-  ctx.y -= 16
+  ensure(ctx, 50)
+  ctx.page.drawText('PAYMENT', { x: M, y: ctx.y, size: 7.5, font: bold, color: INVOICE_COLORS.electric })
+  ctx.y -= 14
 
   const methodLabel = paymentMethodLabel(snap.payment.method)
-  text(ctx, `Payment Method: ${methodLabel}`, M, { size: 9, color: INVOICE_COLORS.text })
-  if (paid) {
-    text(ctx, `Amount Paid: ${kes(snap.amount_paid)}`, M, { size: 9, color: INVOICE_COLORS.text })
-    if (snap.payment.reference) {
-      text(ctx, `Transaction Reference: ${snap.payment.reference}`, M, { size: 9, color: INVOICE_COLORS.muted })
-    }
-    if (snap.payment.paid_at) {
-      text(ctx, `Payment Confirmed: ${formatDate(snap.payment.paid_at)}`, M, { size: 9, color: INVOICE_COLORS.muted })
-    }
-  } else {
-    text(ctx, `Amount Due: ${kes(snap.total)}`, M, { size: 9, bold: true, color: INVOICE_COLORS.electric })
-    text(ctx, 'Payment will be confirmed upon verification.', M, { size: 8.5, color: INVOICE_COLORS.muted })
-  }
+  const paymentStatusText = paid ? 'Paid' : 'Pending'
+  const paymentAmount = paid ? kes(snap.amount_paid) : kes(snap.total)
+  ctx.page.drawText(`Method: ${methodLabel} · Status: ${paymentStatusText} · Amount: ${paymentAmount}`, { x: M, y: ctx.y, size: 9, font, color: INVOICE_COLORS.text })
   ctx.y -= 14
+
+  if (paid && snap.payment.reference) {
+    ctx.page.drawText(`Transaction reference: ${snap.payment.reference}`, { x: M, y: ctx.y, size: 8.5, font, color: INVOICE_COLORS.muted })
+    ctx.y -= 14
+  }
 
   // ============================================================
   // FOOTER on all pages
@@ -486,6 +458,8 @@ export async function renderInvoicePdf(snap: InvoiceSnapshot, logoPng?: ArrayBuf
 /** Server-authoritative invoice generation for an order. Idempotent per order. */
 export async function generateInvoiceForOrder(service: any, siteUrl: string, order: any): Promise<any> {
   void siteUrl
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   const { data: existing } = await service.from('invoices').select('*').eq('order_id', order.id).maybeSingle()
   if (existing) {
     if (existing.payment_status === 'paid') return existing
@@ -499,7 +473,7 @@ export async function generateInvoiceForOrder(service: any, siteUrl: string, ord
       balance: 0,
       payment: { ...(existing.snapshot?.payment || {}), status: 'confirmed', paid_at: payment.created_at || new Date().toISOString(), reference: payment.reference ?? existing.snapshot?.payment?.reference ?? null },
     }
-    const pdf = await renderInvoicePdf(snap)
+    const pdf = await renderInvoicePdf(snap, supabaseUrl, serviceKey)
     const path = existing.pdf_path || `${existing.invoice_number}.pdf`
     await service.storage.from('invoices').upload(path, pdf, { contentType: 'application/pdf', upsert: true })
     const { data: updated } = await service.from('invoices').update({
@@ -524,7 +498,7 @@ export async function generateInvoiceForOrder(service: any, siteUrl: string, ord
   const invoiceNumber = String(num)
   const snapshot = buildInvoiceSnapshot({ invoiceNumber, order, items: items ?? [], payment, business, paid })
 
-  const pdf = await renderInvoicePdf(snapshot)
+  const pdf = await renderInvoicePdf(snapshot, supabaseUrl, serviceKey)
   const path = `${invoiceNumber}.pdf`
   const { error: upErr } = await service.storage.from('invoices').upload(path, pdf, { contentType: 'application/pdf', upsert: true })
   if (upErr) throw new Error(`PDF storage failed: ${upErr.message}`)

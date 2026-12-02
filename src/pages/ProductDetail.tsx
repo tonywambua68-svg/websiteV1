@@ -8,12 +8,10 @@ import { usePageMeta } from '@/components/Analytics'
 import { useSettingsStore } from '@/store/settingsStore'
 import type { CatalogueProduct } from '@/lib/domain'
 import { getSupabase } from '@/lib/supabase'
-import ProductCard from '@/components/ProductCard'
 import ProductRow from '@/components/ProductRow/ProductRow'
 import type { ProductRowItem } from '@/components/ProductRow/ProductCard'
 import RecentlyViewed, { recordRecentlyViewed } from '@/components/RecentlyViewed'
-import SocialLinks from '@/components/SocialLinks'
-import { formatKES, availabilityLabel, conditionLabel, whatsappHref, clampQuantity, availableUnits } from '@/lib/commerce'
+import { formatKES, whatsappHref, clampQuantity, availableUnits } from '@/lib/commerce'
 import { KENYA_COUNTIES } from '@/lib/kenyaCounties'
 import DOMPurify from 'dompurify'
 import parse from 'html-react-parser'
@@ -35,6 +33,15 @@ import {
   Store,
   RotateCcw,
   X,
+  MessageSquare,
+  CreditCard,
+  Send,
+  Tag,
+  Zap,
+  Home,
+  ChevronRight,
+  ThumbsUp,
+  ThumbsDown,
 } from 'lucide-react'
 
 const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
@@ -106,21 +113,11 @@ export default function ProductDetail() {
   const [reportError, setReportError] = useState<string | null>(null)
 
   // Tabs
-  const [activeTab, setActiveTab] = useState<'description' | 'reviews'>('description')
+  const [activeTab, setActiveTab] = useState<'description' | 'specifications' | 'reviews'>('description')
   const [specsExpanded, setSpecsExpanded] = useState(false)
   const [specTemplate, setSpecTemplate] = useState<Array<{ key: string; label: string }>>([])
 
-  useEffect(() => {
-    if (!product?.category_slug) { setSpecTemplate([]); return }
-    let active = true
-    const supabase = getSupabase()
-    if (!supabase) return
-    supabase.from('spec_templates').select('fields, categories!inner(slug)').eq('categories.slug', product.category_slug).eq('is_active', true).limit(1).maybeSingle()
-      .then(({ data }) => { if (active) setSpecTemplate((data?.fields as Array<{ key: string; label: string }>) || []) })
-    return () => { active = false }
-  }, [product?.category_slug])
-
-  // Delivery location (shared 47-county list + server delivery rules)
+  // Delivery location
   const [deliveryCounty, setDeliveryCounty] = useState('Nairobi')
   const [deliveryArea, setDeliveryArea] = useState('')
   const [deliveryInfo, setDeliveryInfo] = useState<{
@@ -133,7 +130,7 @@ export default function ProductDetail() {
   } | null>(null)
   const [deliveryLoading, setDeliveryLoading] = useState(false)
 
-  // Genuine flash sale
+  // Flash sale
   const [flashSale, setFlashSale] = useState<{
     promo_price: number
     ends_at: string
@@ -141,9 +138,24 @@ export default function ProductDetail() {
     units_sold: number
   } | null>(null)
 
+  // Sticky sidebar state
+  const [isSidebarSticky, setIsSidebarSticky] = useState(false)
+  const sidebarRef = useRef<HTMLDivElement>(null)
+  const mainContentRef = useRef<HTMLDivElement>(null)
+
   const pageTitle = product ? (product.seo_title || product.name) : 'Product · OREMITECH'
   const pageDescription = product ? (product.seo_description || product.description || '') : ''
   usePageMeta(pageTitle, pageDescription)
+
+  useEffect(() => {
+    if (!product?.category_slug) { setSpecTemplate([]); return }
+    let active = true
+    const supabase = getSupabase()
+    if (!supabase) return
+    supabase.from('spec_templates').select('fields, categories!inner(slug)').eq('categories.slug', product.category_slug).eq('is_active', true).limit(1).maybeSingle()
+      .then(({ data }) => { if (active) setSpecTemplate((data?.fields as Array<{ key: string; label: string }>) || []) })
+    return () => { active = false }
+  }, [product?.category_slug])
 
   useEffect(() => {
     let isMounted = true
@@ -185,10 +197,9 @@ export default function ProductDetail() {
     return () => {
       isMounted = false
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [identifier, fetchProductBySlug, fetchRelated])
 
-  // Server-calculated delivery for the chosen location
+  // Delivery fee calculation
   useEffect(() => {
     if (!product || !deliveryArea.trim()) {
       setDeliveryInfo(null)
@@ -228,7 +239,24 @@ export default function ProductDetail() {
     }
   }, [product, deliveryCounty, deliveryArea])
 
-  // Resume a "Buy Now" that was interrupted by the login requirement.
+  // Sticky sidebar observer
+  useEffect(() => {
+    const sidebar = sidebarRef.current
+    const mainContent = mainContentRef.current
+    if (!sidebar || !mainContent) return
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsSidebarSticky(!entry.isIntersecting)
+      },
+      { rootMargin: '0px', threshold: 0 }
+    )
+
+    observer.observe(mainContent)
+    return () => observer.disconnect()
+  }, [])
+
+  // Resume "Buy Now" after login
   useEffect(() => {
     if (!buyIntent || !user || !product || buyHandled.current) return
     const max = availableUnits(product.owned_available, product.supplier_available)
@@ -270,6 +298,7 @@ export default function ProductDetail() {
     }
   }
 
+  // SEO meta tags
   useEffect(() => {
     if (!product) return
     const head = document.head
@@ -338,19 +367,28 @@ export default function ProductDetail() {
 
   if (loading) {
     return (
-      <div className="wrap py-16 text-center">
-        <div className="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-        <p className="mt-4 font-display text-sm font-semibold text-muted">Loading product specifications…</p>
+      <div className="jumia-page py-12">
+        <div className="wrap">
+          <div className="flex justify-center">
+            <div className="h-12 w-12 animate-spin rounded-full border-4 border-[#F68B1E] border-t-transparent" />
+          </div>
+          <p className="mt-4 text-center text-[#75757A]">Loading product details...</p>
+        </div>
       </div>
     )
   }
 
   if (!product) {
     return (
-      <div className="wrap py-16 text-center">
-        <h1 className="font-display text-2xl font-bold text-ink">Product Not Found</h1>
-        <p className="mt-2 text-sm text-muted">The requested product could not be found or may no longer be published.</p>
-        <Link to="/shop" className="btn btn-primary mt-6">Browse All Products</Link>
+      <div className="jumia-page py-16">
+        <div className="wrap text-center">
+          <h1 className="text-2xl font-bold text-[#313133]">Product Not Found</h1>
+          <p className="mt-2 text-[#75757A]">The requested product could not be found or may no longer be available.</p>
+          <Link to="/shop" className="jumia-btn-primary mt-6 inline-flex">
+            <ShoppingCart className="h-5 w-5 mr-2" />
+            Browse All Products
+          </Link>
+        </div>
       </div>
     )
   }
@@ -361,7 +399,7 @@ export default function ProductDetail() {
     ? product.images.map((img) => ({ url: img.url, alt: img.alt || product.name }))
     : [{ url: product.image_url || PLACEHOLDER, alt: product.name }]
   const activeImg = images[mainImg] || images[0]
-  const off = product.comparison_price && product.comparison_price > product.selling_price
+  const discountPercent = product.comparison_price && product.comparison_price > product.selling_price
     ? Math.round((1 - product.selling_price / product.comparison_price) * 100)
     : 0
 
@@ -450,7 +488,7 @@ export default function ProductDetail() {
     try {
       const { error } = await supabase.from('customer_inquiries').insert({ name: enqName.trim(), phone: enqPhone.trim() || null, message: enqMessage.trim(), product_id: product!.id })
       if (error) throw error
-      setEnqFeedback('Your enquiry has been logged. We’ll contact you shortly.')
+      setEnqFeedback('Your enquiry has been logged. We\'ll contact you shortly.')
       setEnqName(''); setEnqPhone(''); setEnqMessage('')
     } catch (err: any) {
       setEnqFeedback(`Could not log enquiry: ${err.message}`)
@@ -462,8 +500,8 @@ export default function ProductDetail() {
   const waText = `Hello OREMITECH, I am interested in: ${product.name} (Price: ${formatKES(product.selling_price)}). Is it currently available for delivery?`
   const waLink = supportPhone ? whatsappHref(supportPhone, waText) : null
 
-  const stockLabel = !isAvailable ? 'Sold out' : maxStock <= 3 ? `Only ${maxStock} left` : 'In Stock'
-  const stockColor = !isAvailable ? 'text-error' : maxStock <= 3 ? 'text-amberdeep' : 'text-success'
+  const stockLabel = !isAvailable ? 'Out of stock' : maxStock <= 3 ? `Only ${maxStock} left` : 'In stock'
+  const stockColor = !isAvailable ? 'text-[#EB5757]' : maxStock <= 3 ? 'text-[#F68B1E]' : 'text-[#27AE60]'
 
   const fallbackSpecs: Record<string, string> = {
     processor_model: product.processor_model || '',
@@ -488,358 +526,957 @@ export default function ProductDetail() {
     }
   } else {
     if (product.operating_system) specs.push({ label: 'Operating System', value: product.operating_system })
-    if (product.processor_model) specs.push({ label: 'CPU Model', value: product.processor_model })
+    if (product.processor_model) specs.push({ label: 'Processor', value: product.processor_model })
     if (product.ram) specs.push({ label: 'RAM', value: `${product.ram} ${product.ram_type || ''}`.trim() })
     if (product.storage_capacity) specs.push({ label: 'Storage', value: `${product.storage_capacity} ${product.storage_type || ''}`.trim() })
     if (product.screen_size) specs.push({ label: 'Screen Size', value: product.screen_size })
     if (product.graphics) specs.push({ label: 'Graphics', value: product.graphics })
-    if (product.battery_condition) specs.push({ label: 'Battery Condition', value: product.battery_condition })
+    if (product.battery_condition) specs.push({ label: 'Battery', value: product.battery_condition })
     if (product.keyboard_layout) specs.push({ label: 'Keyboard', value: product.keyboard_layout })
     if (product.warranty) specs.push({ label: 'Warranty', value: product.warranty })
     if (product.weight) specs.push({ label: 'Weight', value: product.weight })
     if (product.colour) specs.push({ label: 'Colour', value: product.colour })
   }
 
+  // Delivery options for sidebar
+  const deliveryOptions = [
+    {
+      id: 'express',
+      icon: Zap,
+      title: 'Express Delivery',
+      subtitle: 'Fastest delivery option',
+      fee: deliveryInfo?.fee || 0,
+      date: 'Tomorrow, 9AM - 1PM',
+      badge: 'Recommended',
+      highlight: true,
+    },
+    {
+      id: 'pickup',
+      icon: Store,
+      title: 'Pickup Station',
+      subtitle: 'Collect from nearest station',
+      fee: Math.max(0, (deliveryInfo?.fee || 200) - 100),
+      date: 'Tomorrow, 10AM - 6PM',
+      badge: 'Save KES 100',
+      highlight: false,
+    },
+    {
+      id: 'door',
+      icon: Home,
+      title: 'Door Delivery',
+      subtitle: 'Delivered to your address',
+      fee: deliveryInfo?.fee || 200,
+      date: 'Tomorrow - Day after, 8AM - 8PM',
+      badge: 'Standard',
+      highlight: false,
+    },
+  ]
+
   return (
-    <div className="min-h-screen bg-slate-100 py-6 pb-24 lg:pb-6">
-      <div className="mx-auto max-w-[1280px] px-4">
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <nav className="flex flex-wrap items-center gap-1 text-xs text-muted">
-            <Link to="/" className="hover:text-primary">Home</Link>
-            <span>/</span>
-            <Link to="/shop" className="hover:text-primary">Shop</Link>
-            <span>/</span>
-            <Link to={`/shop?category=${product.category_slug}`} className="hover:text-primary">{product.category_name}</Link>
-            <span>/</span>
-            <span className="line-clamp-1 text-ink">{product.name}</span>
+    <div className="jumia-page">
+      {/* Main Content Grid */}
+      <div className="wrap py-6">
+        {/* Breadcrumb - Mobile only (desktop has it in header) */}
+        <div className="md:hidden mb-4">
+          <nav className="flex flex-wrap items-center gap-1 text-sm text-[#75757A]" aria-label="Breadcrumb">
+            <Link to="/" className="hover:text-[#F68B1E]">Home</Link>
+            <ChevronRight className="h-4 w-4" />
+            <Link to="/shop" className="hover:text-[#F68B1E]">Shop</Link>
+            <ChevronRight className="h-4 w-4" />
+            <Link to={`/shop?category=${product.category_slug}`} className="hover:text-[#F68B1E]">{product.category_name}</Link>
+            <ChevronRight className="h-4 w-4" />
+            <span className="text-[#313133] truncate max-w-[200px]">{product.name}</span>
           </nav>
-          <button type="button" onClick={() => navigate(-1)} className="inline-flex items-center gap-1.5 text-xs font-bold text-muted hover:text-ink">
-            <ArrowLeft className="h-4 w-4" /> Back
-          </button>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-[35%_40%_25%] lg:items-start">
-          {/* BOX 1: GALLERY */}
-          <section className="rounded-xl border border-line bg-white p-4 shadow-sm">
-            <div className="flex gap-3">
-              <div className="flex max-h-[420px] flex-col gap-2 overflow-y-auto no-scrollbar">
-                {images.map((img, i) => (
-                  <button
-                    key={`${img.url}-${i}`}
-                    type="button"
-                    onClick={() => setMainImg(i)}
-                    aria-label={`View image ${i + 1}`}
-                    className={`h-14 w-14 shrink-0 overflow-hidden rounded-md border bg-slate-50 p-0.5 ${mainImg === i ? 'border-primary ring-1 ring-primary/40' : 'border-line hover:border-muted'}`}
-                  >
-                    <img src={img.url} alt="" loading="lazy" className="h-full w-full object-contain" onError={(e) => { e.currentTarget.src = PLACEHOLDER }} />
-                  </button>
-                ))}
-              </div>
-              <div className="relative flex-1">
-                <button type="button" onClick={() => setZoomOpen(true)} className="block w-full" aria-label="Zoom image">
-                  <span className="block aspect-square w-full overflow-hidden rounded-lg border border-line bg-slate-50 p-2">
-                    <img src={activeImg.url} alt={activeImg.alt} className="h-full w-full object-contain" onError={(e) => { e.currentTarget.src = PLACEHOLDER }} />
-                  </span>
+        <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
+          {/* LEFT COLUMN: Product Gallery */}
+          <div className="lg:col-span-1">
+            <div className="jumia-card p-4">
+              {/* Main Image */}
+              <div className="aspect-square relative overflow-hidden rounded-lg bg-[#F1F1F2] mb-4">
+                <button
+                  type="button"
+                  onClick={() => setZoomOpen(true)}
+                  className="w-full h-full"
+                  aria-label="Zoom image"
+                >
+                  <img
+                    src={activeImg.url}
+                    alt={activeImg.alt}
+                    className="w-full h-full object-contain p-4"
+                    onError={(e) => { e.currentTarget.src = PLACEHOLDER }}
+                  />
                 </button>
-                <span className="mt-1 block text-center text-[11px] font-semibold text-primary">Click to zoom</span>
-                <button type="button" onClick={handleShare} aria-label="Share" className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full border border-line bg-white text-muted shadow-sm hover:text-primary">
-                  <Share2 className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="mt-3 flex items-center gap-2 text-xs text-muted">
-              <span className="font-semibold">Share this product</span>
-              <SocialLinks variant="share" size="sm" />
-            </div>
-            <button type="button" onClick={() => setReportOpen(true)} className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline">
-              <Flag className="h-3.5 w-3.5" /> Report incorrect product information
-            </button>
-          </section>
-
-          {/* BOX 2: PRODUCT INFO */}
-          <section className="rounded-xl border border-line bg-white p-5 shadow-sm">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex flex-wrap gap-1.5">
                 {flashSale && (
-                  <span className="rounded bg-error px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">Flash Sale</span>
+                  <div className="absolute top-3 left-3">
+                    <span className="bg-[#EB5757] text-white text-xs font-bold px-2 py-1 rounded">
+                      FLASH SALE
+                    </span>
+                  </div>
                 )}
-                <span className="rounded bg-blue-50 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-primary">{product.brand_name || 'Verified Tech'}</span>
-                <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-muted">{conditionLabel(product.laptop_condition)}</span>
+                {discountPercent > 0 && !flashSale && (
+                  <div className="absolute top-3 left-3">
+                    <span className="bg-[#F68B1E] text-white text-xs font-bold px-2 py-1 rounded">
+                      -{discountPercent}%
+                    </span>
+                  </div>
+                )}
               </div>
-              <button type="button" onClick={() => toggleWishlist(product.id)} aria-label="Save to wishlist" className="text-muted hover:text-error">
-                <Heart className={`h-5 w-5 ${inWishlist ? 'fill-current text-error' : ''}`} />
+
+              {/* Thumbnail Carousel */}
+              {images.length > 1 && (
+                <div className="relative">
+                  <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
+                    {images.map((img, i) => (
+                      <button
+                        key={`${img.url}-${i}`}
+                        type="button"
+                        onClick={() => setMainImg(i)}
+                        aria-label={`View image ${i + 1}`}
+                        className={`h-20 w-20 shrink-0 overflow-hidden rounded-lg border-2 bg-white p-1 ${
+                          mainImg === i ? 'border-[#F68B1E]' : 'border-transparent hover:border-[#E0E0E0]'
+                        }`}
+                      >
+                        <img src={img.url} alt="" loading="lazy" className="h-full w-full object-contain" onError={(e) => { e.currentTarget.src = PLACEHOLDER }} />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Social Share */}
+              <div className="mt-4 flex items-center gap-3">
+                <span className="text-sm text-[#75757A]">Share:</span>
+                <div className="flex gap-2">
+                  <button onClick={handleShare} className="p-2 rounded border border-[#E0E0E0] hover:bg-[#F1F1F2] transition-colors" aria-label="Share">
+                    <Share2 className="h-5 w-5 text-[#75757A]" />
+                  </button>
+                  {waLink && (
+                    <a href={waLink} target="_blank" rel="noreferrer" className="p-2 rounded border border-[#E0E0E0] hover:bg-[#F1F1F2] transition-colors" aria-label="Share on WhatsApp">
+                      <MessageSquare className="h-5 w-5 text-[#25D366]" />
+                    </a>
+                  )}
+                  <button className="p-2 rounded border border-[#E0E0E0] hover:bg-[#F1F1F2] transition-colors" aria-label="Share on Facebook">
+                    <svg className="h-5 w-5 text-[#1877F2]" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+                  </button>
+                  <button className="p-2 rounded border border-[#E0E0E0] hover:bg-[#F1F1F2] transition-colors" aria-label="Share on X">
+                    <svg className="h-5 w-5 text-[#1DA1F2]" viewBox="0 0 24 24" fill="currentColor"><path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              {/* Report Button */}
+              <button
+                type="button"
+                onClick={() => setReportOpen(true)}
+                className="mt-3 w-full flex items-center justify-center gap-2 text-sm font-medium text-[#F68B1E] hover:text-[#E67700]"
+              >
+                <Flag className="h-4 w-4" />
+                Report incorrect product information
               </button>
             </div>
+          </div>
 
-            <h1 className="mt-3 line-clamp-2 font-display text-lg font-extrabold leading-snug text-ink md:text-xl">{product.name}</h1>
-            <p className="mt-1 truncate text-xs text-muted">{[product.processor_model, product.ram && `${product.ram} RAM`, product.storage_capacity].filter(Boolean).join(' · ') || product.category_name}</p>
-
-            <p className="mt-2 text-xs text-muted">
-              Brand: <Link to={`/shop?brand=${product.brand_slug}`} className="font-semibold text-primary hover:underline">{product.brand_name}</Link>
-              {product.brand_name && <> | <Link to={`/shop?brand=${product.brand_slug}`} className="font-semibold text-primary hover:underline">Visit the {product.brand_name} store</Link></>}
-            </p>
-
-            <div className="mt-2 flex items-center gap-1.5 text-xs">
-              <span className="flex items-center gap-0.5">
-                {[1, 2, 3, 4, 5].map((s) => (
-                  <Star key={s} className={`h-3.5 w-3.5 ${s <= Math.round(avgRating) ? 'fill-amber text-amber' : 'text-slate-300'}`} />
-                ))}
-              </span>
-              <span className="font-bold text-ink">{avgRating > 0 ? avgRating.toFixed(1) : 'New'}</span>
-              <button type="button" onClick={() => setActiveTab('reviews')} className="text-primary hover:underline">({reviewCount} ratings)</button>
-            </div>
-
-            <div className="my-4 border-t border-line" />
-
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="text-2xl font-extrabold text-ink">{formatKES(product.selling_price)}</span>
-              {product.comparison_price && product.comparison_price > product.selling_price && (
-                <span className="text-sm text-muted line-through">{formatKES(product.comparison_price)}</span>
-              )}
-              {off > 0 && <span className="rounded bg-error px-2 py-0.5 text-xs font-extrabold text-white">-{off}%</span>}
-            </div>
-
-            {flashSale && (() => {
-              const left = flashSale.stock_limit ? Math.max(0, flashSale.stock_limit - flashSale.units_sold) : Math.max(0, maxStock)
-              const limit = flashSale.stock_limit ?? Math.max(left, 1)
-              const pct = Math.min(100, Math.round((left / limit) * 100))
-              return (
-                <div className="mt-4 overflow-hidden rounded-lg border border-error/30">
-                  <div className="flex items-center justify-between gap-2 bg-error px-3 py-1.5 text-white">
-                    <span className="text-xs font-extrabold">Flash Sale</span>
-                    <FlashCountdown endsAt={flashSale.ends_at} />
-                  </div>
-                  <div className="p-3">
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                      <div className="h-full rounded-full bg-error" style={{ width: `${pct}%` }} />
-                    </div>
-                    <p className="mt-1.5 text-[11px] font-semibold text-muted">{left > 0 ? `${left} items in stock` : 'Sold out in this sale'}</p>
-                  </div>
-                </div>
-              )
-            })()}
-
-            {specs.length > 0 && (
-              <div className="mt-4">
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
-                  {(specsExpanded ? specs : specs.slice(0, 6)).map((s) => (
-                    <div key={s.label} className="flex justify-between gap-2 border-b border-line/60 py-1">
-                      <dt className="font-semibold text-muted">{s.label}</dt>
-                      <dd className="text-right font-medium text-ink">{s.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-                {specs.length > 6 && (
-                  <button type="button" onClick={() => setSpecsExpanded((v) => !v)} className="mt-1 text-[11px] font-semibold text-primary hover:underline">
-                    {specsExpanded ? 'See less' : 'See more'}
-                  </button>
+          {/* CENTER COLUMN: Product Info */}
+          <div className="lg:col-span-1 min-w-0">
+            <div className="jumia-card p-5">
+              {/* Badges */}
+              <div className="flex flex-wrap items-center gap-2 mb-3">
+                {flashSale && (
+                  <span className="bg-[#EB5757] text-white text-[10px] font-bold px-2 py-1 rounded">
+                    Flash Sale
+                  </span>
                 )}
+                <span className="bg-[#EBF5FB] text-[#1877F2] text-[10px] font-bold px-2 py-1 rounded">
+                  {product.brand_name || 'Verified Tech'}
+                </span>
+                <span className="bg-[#F1F1F2] text-[#75757A] text-[10px] font-semibold px-2 py-1 rounded">
+                  {product.laptop_condition === 'new' ? 'Brand New' : product.laptop_condition === 'refurbished' ? 'Certified Refurbished' : 'Open Box'}
+                </span>
               </div>
-            )}
 
-            {product.description && (
-              <div className="mt-4 border-t border-line pt-4">
-                <h2 className="text-sm font-bold text-ink">About this item</h2>
-                <div className="prose prose-sm mt-1 max-w-none text-ink/80">
-                  {parse(DOMPurify.sanitize(product.description), {
-                    replace: (domNode: any) => {
-                      if (domNode.tagName === 'A') return { ...domNode, target: '_blank', rel: 'noopener noreferrer' }
-                      return domNode
-                    },
-                  })}
-                </div>
+              {/* Title & Wishlist */}
+              <div className="flex items-start justify-between gap-3 mb-3">
+                <h1 className="text-xl font-bold text-[#313133] leading-snug flex-1 pr-4">
+                  {product.name}
+                </h1>
+                <button
+                  type="button"
+                  onClick={() => toggleWishlist(product.id)}
+                  className={`p-2 rounded border transition-colors ${
+                    inWishlist ? 'border-[#F68B1E] text-[#F68B1E] bg-[#FEF3E9]' : 'border-[#E0E0E0] text-[#75757A] hover:border-[#F68B1E] hover:text-[#F68B1E]'
+                  }`}
+                  aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+                >
+                  <Heart className={`h-5 w-5 ${inWishlist ? 'fill-current' : ''}`} />
+                </button>
               </div>
-            )}
 
-            <div className="mt-4 flex items-center gap-2 rounded-lg border border-primary/20 bg-blue-50/60 p-3 text-xs font-semibold text-primary">
-              <ShieldCheck className="h-4 w-4" /> Pay easily with M-Pesa. Confirm payment on your phone.
-            </div>
-
-            {waLink && (
-              <a href={waLink} target="_blank" rel="noreferrer" className="btn btn-outline mt-3 !h-10 w-full gap-2 text-xs font-bold">
-                <Phone className="h-4 w-4 text-success" /> Inquire via WhatsApp
-              </a>
-            )}
-          </section>
-
-          {/* RIGHT COLUMN: BUY BOX + SELLER */}
-          <div className="space-y-4 lg:sticky lg:top-4">
-            <section className="rounded-xl border border-line bg-white p-5 shadow-sm">
-              <p className="text-2xl font-extrabold text-ink">{formatKES(product.selling_price)}</p>
-              <p className={`mt-1 flex items-center gap-1 text-xs font-bold ${stockColor}`}>
-                <CheckCircle2 className="h-4 w-4" /> {stockLabel}
+              {/* Subtitle */}
+              <p className="text-sm text-[#75757A] mb-3 truncate">
+                {product.brand_name} · {product.category_name}
               </p>
 
-              <div className="mt-4 border-t border-line pt-4">
-                <p className="flex items-center gap-1.5 text-xs font-bold text-ink"><Truck className="h-4 w-4 text-primary" /> Deliver to</p>
-                <div className="mt-2 grid gap-2">
-                  <select value={deliveryCounty} onChange={(e) => setDeliveryCounty(e.target.value)} className="input w-full text-xs" aria-label="County">
+              {/* Rating */}
+              <div className="flex items-center gap-2 mb-4">
+                <div className="flex gap-0.5">
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <Star
+                      key={s}
+                      className={`h-5 w-5 ${s <= Math.round(avgRating) ? 'fill-[#F68B1E] text-[#F68B1E]' : 'text-[#E0E0E0]'}`}
+                    />
+                  ))}
+                </div>
+                <span className="font-bold text-[#313133]">{avgRating > 0 ? avgRating.toFixed(1) : 'New'}</span>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('reviews')}
+                  className="text-[#F68B1E] hover:underline text-sm font-medium"
+                >
+                  ({reviewCount} reviews)
+                </button>
+                <span className="jumia-badge-green ml-2">
+                  <CheckCircle2 className="h-3 w-3 mr-1" /> Genuine Product
+                </span>
+              </div>
+
+              {/* Price Block */}
+              <div className="flex items-end gap-3 flex-wrap mb-4">
+                <span className="jumia-price">
+                  KES {product.selling_price.toLocaleString()}
+                </span>
+                {product.comparison_price && product.comparison_price > product.selling_price && (
+                  <span className="jumia-old-price self-end">
+                    KES {product.comparison_price.toLocaleString()}
+                  </span>
+                )}
+                {discountPercent > 0 && (
+                  <span className="jumia-discount-badge self-end">
+                    -{discountPercent}%
+                  </span>
+                )}
+              </div>
+
+              {/* Flash Sale Countdown */}
+              {flashSale && (() => {
+                const left = flashSale.stock_limit ? Math.max(0, flashSale.stock_limit - flashSale.units_sold) : Math.max(0, maxStock)
+                const limit = flashSale.stock_limit ?? Math.max(left, 1)
+                const pct = Math.min(100, Math.round((left / limit) * 100))
+                return (
+                  <div className="mb-4 p-3 bg-[#FFF8F0] border border-[#F68B1E] rounded-lg">
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="text-sm font-bold text-[#F68B1E]">Flash Sale</span>
+                      <FlashCountdown endsAt={flashSale.ends_at} />
+                    </div>
+                    <div className="h-2 w-full bg-[#E0E0E0] rounded-full overflow-hidden">
+                      <div className="h-full bg-[#F68B1E] rounded-full transition-all" style={{ width: `${pct}%` }} />
+                    </div>
+                    <p className="mt-1 text-xs text-[#75757A]">{left > 0 ? `${left} items left at this price` : 'Sold out'}</p>
+                  </div>
+                )
+              })()}
+
+              {/* Quick Specs */}
+              {specs.length > 0 && (
+                <div className="mb-4">
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                    {(specsExpanded ? specs : specs.slice(0, 6)).map((s) => (
+                      <div key={s.label} className="flex justify-between gap-2 border-b border-[#E0E0E0] pb-1">
+                        <dt className="text-[#75757A] font-medium">{s.label}</dt>
+                        <dd className="text-right font-medium text-[#313133]">{s.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {specs.length > 6 && (
+                    <button
+                      type="button"
+                      onClick={() => setSpecsExpanded((v) => !v)}
+                      className="mt-2 text-sm font-medium text-[#F68B1E] hover:underline"
+                    >
+                      {specsExpanded ? 'See less' : 'See more specifications'}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Description Preview */}
+              {product.description && (
+                <div className="mb-4 pt-4 border-t border-[#E0E0E0]">
+                  <h3 className="text-sm font-bold text-[#313133] mb-2">About this item</h3>
+                  <div className="prose prose-sm max-w-none text-[#313133] line-clamp-4">
+                    {parse(DOMPurify.sanitize(product.description))}
+                  </div>
+                </div>
+              )}
+
+              {/* Trust Indicators */}
+              <div className="flex items-center gap-2 rounded-lg border border-[#F68B1E] bg-[#FEF3E9] p-3 mb-4">
+                <ShieldCheck className="h-5 w-5 text-[#F68B1E] shrink-0" />
+                <span className="text-sm font-semibold text-[#313133]">Pay easily with M-Pesa. Confirm payment on your phone.</span>
+              </div>
+
+              {/* WhatsApp CTA */}
+              {waLink && (
+                <a href={waLink} target="_blank" rel="noreferrer" className="jumia-btn-secondary w-full gap-2">
+                  <Phone className="h-5 w-5 text-[#25D366]" />
+                  Inquire via WhatsApp
+                </a>
+              )}
+
+              {/* Main CTA Buttons */}
+              <div className="mt-4 space-y-3">
+                <div className="flex items-center gap-3">
+                  <label className="text-sm font-bold text-[#75757A]">Qty</label>
+                  <div className="flex items-center border border-[#E0E0E0] rounded-lg overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setQuantity((q) => clampQuantity(q - 1, maxStock))}
+                      disabled={quantity <= 1}
+                      className="h-12 w-12 flex items-center justify-center hover:bg-[#F1F1F2] disabled:opacity-40"
+                      aria-label="Decrease quantity"
+                    >
+                      <Minus className="h-5 w-5" />
+                    </button>
+                    <span className="w-12 text-center font-bold text-[#313133] border-x border-[#E0E0E0]">{quantity}</span>
+                    <button
+                      type="button"
+                      onClick={() => setQuantity((q) => clampQuantity(q + 1, maxStock))}
+                      disabled={quantity >= maxStock}
+                      className="h-12 w-12 flex items-center justify-center hover:bg-[#F1F1F2] disabled:opacity-40"
+                      aria-label="Increase quantity"
+                    >
+                      <Plus className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <span className="text-sm text-[#75757A]">Max {Math.min(10, maxStock)}</span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  disabled={!isAvailable}
+                  className="jumia-btn-primary w-full gap-2"
+                >
+                  <ShoppingCart className="h-5 w-5" />
+                  Add to Cart
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleBuyNow}
+                  disabled={!isAvailable}
+                  className="jumia-btn-secondary w-full gap-2"
+                >
+                  Buy Now
+                </button>
+
+                {feedback && (
+                  <div className="rounded-lg border border-[#F68B1E] bg-[#FEF3E9] p-2 text-center text-sm font-bold text-[#F68B1E]">
+                    {feedback}
+                  </div>
+                )}
+              </div>
+
+              {/* Seller Info */}
+              <div className="mt-6 pt-4 border-t border-[#E0E0E0] space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span className="text-[#75757A]">Sold by</span>
+                  <span className="font-semibold text-[#313133]">OREMITECH SOLUTIONS</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-[#75757A]">Returns</span>
+                  <Link to="/policies/returns" className="font-semibold text-[#F68B1E] hover:underline">Easy returns</Link>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-[#75757A]">Warranty</span>
+                  <span className="font-semibold text-[#313133]">{product.warranty || 'See specifications'}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-[#75757A]">Payment</span>
+                  <Link to="/policies/payment" className="font-semibold text-[#F68B1E] hover:underline">M-Pesa, Pay on Delivery</Link>
+                </div>
+              </div>
+
+              {/* Wishlist Button */}
+              <button
+                type="button"
+                onClick={() => toggleWishlist(product.id)}
+                className="jumia-btn-secondary w-full mt-4 gap-2"
+              >
+                <Heart className={`h-5 w-5 ${inWishlist ? 'fill-current' : ''}`} />
+                {inWishlist ? 'Saved to Wishlist' : 'Add to Wishlist'}
+              </button>
+            </div>
+          </div>
+
+          {/* RIGHT SIDEBAR: Delivery & Seller */}
+          <div className="lg:col-span-1" ref={sidebarRef}>
+            <div className="sticky top-24 space-y-4">
+              {/* Delivery Card */}
+              <div className="jumia-card p-4">
+                <h3 className="jumia-card-title flex items-center gap-2">
+                  <Truck className="h-5 w-5 text-[#F68B1E]" />
+                  Delivery & Returns
+                </h3>
+                
+                <div className="space-y-3 mb-4">
+                  <label className="text-sm font-bold text-[#75757A] block mb-1">City / Region</label>
+                  <select
+                    value={deliveryCounty}
+                    onChange={(e) => setDeliveryCounty(e.target.value)}
+                    className="jumia-select"
+                  >
                     {KENYA_COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
-                  <input value={deliveryArea} onChange={(e) => setDeliveryArea(e.target.value)} placeholder="Area / town" className="input w-full text-xs" aria-label="Town or area" />
+                </div>
+                
+                <div className="space-y-3 mb-4">
+                  <label className="text-sm font-bold text-[#75757A] block mb-1">Area / Pickup Zone</label>
+                  <input
+                    type="text"
+                    value={deliveryArea}
+                    onChange={(e) => setDeliveryArea(e.target.value)}
+                    placeholder="e.g. Westlands, CBD, Ruiru"
+                    className="jumia-input"
+                  />
                 </div>
 
-                <div className="mt-2 space-y-2 text-[11px]">
-                  {deliveryLoading && <p className="text-muted">Checking delivery…</p>}
-                  {!deliveryLoading && deliveryInfo && (
-                    deliveryInfo.supported ? (
-                      <>
-                        <div className="flex items-start gap-2">
-                          <Store className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                          <p className="text-muted"><span className="font-bold text-ink">Delivery</span> · {formatKES(deliveryInfo.fee)}{deliveryInfo.zone ? ` to ${deliveryInfo.zone}` : ''}</p>
-                        </div>
-                        {deliveryInfo.cod && <p className="font-semibold text-success">Cash on delivery available</p>}
-                      </>
-                    ) : (
-                      <p className="text-muted">{deliveryInfo.message || 'Delivery for this area will be confirmed before order completion.'}</p>
-                    )
-                  )}
-                  {!deliveryLoading && !deliveryInfo && (
-                    <p className="text-muted">Select your county and area. Any fee is confirmed before order completion.</p>
-                  )}
-                </div>
-              </div>
-
-              <div className="mt-4 grid gap-2">
-                <label className="text-[11px] font-bold text-muted">Quantity</label>
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center rounded-lg border border-line bg-white">
-                    <button type="button" onClick={() => setQuantity((q) => clampQuantity(q - 1, maxStock))} disabled={quantity <= 1} className="grid h-9 w-9 place-items-center hover:bg-slate-100 disabled:opacity-40" aria-label="Decrease quantity"><Minus className="h-4 w-4" /></button>
-                    <span className="w-10 text-center text-sm font-bold text-ink">{quantity}</span>
-                    <button type="button" onClick={() => setQuantity((q) => clampQuantity(q + 1, maxStock))} disabled={quantity >= maxStock} className="grid h-9 w-9 place-items-center hover:bg-slate-100 disabled:opacity-40" aria-label="Increase quantity"><Plus className="h-4 w-4" /></button>
+                {deliveryLoading && (
+                  <div className="text-center text-sm text-[#75757A] py-4">
+                    <div className="inline-flex items-center gap-2">
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#F68B1E] border-t-transparent" />
+                      Checking delivery options...
+                    </div>
                   </div>
-                  <span className="text-[11px] text-muted">Max {Math.min(10, maxStock)}</span>
+                )}
+
+                {!deliveryLoading && deliveryInfo && (
+                  <>
+                    {deliveryInfo.supported ? (
+                      deliveryOptions.map((opt) => (
+                        <label
+                          key={opt.id}
+                          className={`relative flex items-start gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all ${
+                            opt.highlight ? 'border-[#F68B1E] bg-[#FEF3E9]' : 'border-[#E0E0E0] hover:border-[#F68B1E]'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="delivery"
+                            className="mt-1 h-4 w-4 text-[#F68B1E] focus:ring-[#F68B1E]"
+                          />
+                          <opt.icon className="h-6 w-6 text-[#F68B1E] shrink-0" />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-[#313133]">{opt.title}</span>
+                              {opt.badge && (
+                                <span className="jumia-badge-orange text-[10px]">{opt.badge}</span>
+                              )}
+                            </div>
+                            <p className="text-sm text-[#75757A] mt-0.5">{opt.subtitle}</p>
+                            <div className="flex items-center justify-between mt-2">
+                              <span className="font-bold text-[#313133]">
+                                KES {opt.fee.toLocaleString()}
+                                {opt.fee === 0 && <span className="text-[#27AE60] ml-1">Free</span>}
+                              </span>
+                              <span className="text-sm text-[#75757A]">{opt.date}</span>
+                            </div>
+                          </div>
+                        </label>
+                      ))
+                    ) : (
+                      <p className="text-sm text-[#75757A]">{deliveryInfo.message || 'Enter your area to see delivery options.'}</p>
+                    )}
+                  </>
+                )}
+
+                {!deliveryLoading && !deliveryInfo && (
+                  <p className="text-sm text-[#75757A]">Select your city and area to see delivery options.</p>
+                )}
+
+                <div className="mt-4 pt-4 border-t border-[#E0E0E0]">
+                  <div className="flex items-start gap-2 text-sm">
+                    <RotateCcw className="h-5 w-5 text-[#27AE60] shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-semibold text-[#313133]">7-Day Return Policy</p>
+                      <p className="text-[#75757A]">Free returns within 7 days. <Link to="/policies/returns" className="text-[#F68B1E] hover:underline">Details</Link></p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Seller Card */}
+              <div className="jumia-card p-4">
+                <h3 className="jumia-card-title flex items-center gap-2">
+                  <Store className="h-5 w-5 text-[#F68B1E]" />
+                  Seller Information
+                </h3>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="h-10 w-10 rounded-full bg-[#F1F1F2] flex items-center justify-center">
+                        <Store className="h-5 w-5 text-[#75757A]" />
+                      </div>
+                      <div>
+                        <p className="font-bold text-[#313133]">OREMITECH SOLUTIONS</p>
+                        <p className="text-sm text-[#75757A]">Official Store</p>
+                      </div>
+                    </div>
+                    <button className="jumia-btn-secondary text-sm px-3 h-8">Follow</button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="p-2 bg-[#F1F1F2] rounded">
+                      <p className="text-xl font-bold text-[#F68B1E]">98%</p>
+                      <p className="text-[10px] text-[#75757A]">Seller Score</p>
+                    </div>
+                    <div className="p-2 bg-[#F1F1F2] rounded">
+                      <p className="text-xl font-bold text-[#F68B1E]">12.5k</p>
+                      <p className="text-[10px] text-[#75757A]">Followers</p>
+                    </div>
+                    <div className="p-2 bg-[#F1F1F2] rounded">
+                      <p className="text-xl font-bold text-[#F68B1E]">4.8</p>
+                      <p className="text-[10px] text-[#75757A]">Rating</p>
+                    </div>
+                  </div>
+                  <div className="space-y-2 pt-2 border-t border-[#E0E0E0]">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-[#75757A]">Shipping Speed</span>
+                      <span className="flex items-center gap-1 text-[#27AE60]">
+                        <ThumbsUp className="h-4 w-4" /> Excellent
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-[#75757A]">Quality Score</span>
+                      <span className="flex items-center gap-1 text-[#27AE60]">
+                        <ThumbsUp className="h-4 w-4" /> Excellent
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-[#75757A]">Customer Rating</span>
+                      <span className="flex items-center gap-1 text-[#27AE60]">
+                        <ThumbsUp className="h-4 w-4" /> Excellent
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Promotions Card */}
+              <div className="jumia-card p-4">
+                <h3 className="jumia-card-title flex items-center gap-2">
+                  <Tag className="h-5 w-5 text-[#F68B1E]" />
+                  Promotions
+                </h3>
+                <div className="space-y-3 text-sm">
+                  <div className="flex items-start gap-2">
+                    <CreditCard className="h-5 w-5 text-[#F68B1E] shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-semibold text-[#313133]">Bank Offers</p>
+                      <p className="text-[#75757A]">Up to 10% off with selected bank cards</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <Send className="h-5 w-5 text-[#F68B1E] shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-semibold text-[#313133]">Free Delivery</p>
+                      <p className="text-[#75757A]">On orders over KES 5,000</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <Zap className="h-5 w-5 text-[#F68B1E] shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-semibold text-[#313133]">Flash Sales</p>
+                      <p className="text-[#75757A]">Limited time deals daily</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* BELOW THE FOLD: Tabs & Sticky Mini Sidebar */}
+        <div className="mt-8" ref={mainContentRef}>
+          <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+            {/* Main Content Tabs */}
+            <div className="lg:col-span-1">
+              {/* Tab Navigation */}
+              <div className="jumia-card overflow-hidden">
+                <div className="border-b border-[#E0E0E0]">
+                  <nav className="flex gap-1" role="tablist" aria-label="Product information tabs">
+                    <button
+                      role="tab"
+                      aria-selected={activeTab === 'description'}
+                      onClick={() => setActiveTab('description')}
+                      className={`px-6 py-4 text-sm font-semibold border-b-2 transition-colors ${
+                        activeTab === 'description'
+                          ? 'border-[#F68B1E] text-[#F68B1E]'
+                          : 'border-transparent text-[#75757A] hover:text-[#313133]'
+                      }`}
+                    >
+                      Product Details
+                    </button>
+                    <button
+                      role="tab"
+                      aria-selected={activeTab === 'specifications'}
+                      onClick={() => setActiveTab('specifications')}
+                      className={`px-6 py-4 text-sm font-semibold border-b-2 transition-colors ${
+                        activeTab === 'specifications'
+                          ? 'border-[#F68B1E] text-[#F68B1E]'
+                          : 'border-transparent text-[#75757A] hover:text-[#313133]'
+                      }`}
+                    >
+                      Specifications
+                    </button>
+                    <button
+                      role="tab"
+                      aria-selected={activeTab === 'reviews'}
+                      onClick={() => setActiveTab('reviews')}
+                      className={`px-6 py-4 text-sm font-semibold border-b-2 transition-colors ${
+                        activeTab === 'reviews'
+                          ? 'border-[#F68B1E] text-[#F68B1E]'
+                          : 'border-transparent text-[#75757A] hover:text-[#313133]'
+                      }`}
+                    >
+                      Customer Feedback ({reviewCount})
+                    </button>
+                  </nav>
                 </div>
 
-                <button type="button" onClick={handleAddToCart} disabled={!isAvailable} className="btn btn-primary !h-11 w-full font-bold shadow-sm disabled:opacity-50">
-                  <ShoppingCart className="h-4 w-4" /> Add to cart
-                </button>
-                <button type="button" onClick={handleBuyNow} disabled={!isAvailable} className="btn btn-dark !h-11 w-full font-bold shadow-sm disabled:opacity-50">Buy Now</button>
-                {feedback && <div className="rounded-lg border border-primary/20 bg-blue-50 p-2 text-center text-[11px] font-bold text-primary">{feedback}</div>}
+                {/* Tab Panels */}
+                <div className="p-6">
+                  {activeTab === 'description' && (
+                    <div className="prose prose-lg max-w-none text-[#313133]">
+                      {product.description ? parse(DOMPurify.sanitize(product.description)) : (
+                        <p className="text-[#75757A]">No description available for this product.</p>
+                      )}
+                    </div>
+                  )}
+
+                  {activeTab === 'specifications' && (
+                    <div className="space-y-6">
+                      {specs.length > 0 ? (
+                        <div className="grid gap-4 md:grid-cols-2">
+                          <div className="jumia-card p-4">
+                            <h4 className="font-bold text-[#313133] mb-3">Key Features</h4>
+                            <ul className="space-y-2">
+                              {specs.slice(0, Math.ceil(specs.length / 2)).map((s) => (
+                                <li key={s.label} className="flex justify-between gap-4 text-sm">
+                                  <span className="text-[#75757A]">{s.label}</span>
+                                  <span className="font-medium text-[#313133] text-right">{s.value}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                          <div className="jumia-card p-4">
+                            <h4 className="font-bold text-[#313133] mb-3">What's in the Box</h4>
+                            <ul className="space-y-2">
+                              {specs.slice(Math.ceil(specs.length / 2)).map((s) => (
+                                <li key={s.label} className="flex justify-between gap-4 text-sm">
+                                  <span className="text-[#75757A]">{s.label}</span>
+                                  <span className="font-medium text-[#313133] text-right">{s.value}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-[#75757A]">No specifications available.</p>
+                      )}
+                    </div>
+                  )}
+
+                  {activeTab === 'reviews' && (
+                    <div className="space-y-4">
+                      {reviews.length === 0 ? (
+                        <div className="text-center py-12">
+                          <Star className="h-12 w-12 text-[#E0E0E0] mx-auto mb-4" />
+                          <h3 className="text-lg font-bold text-[#313133] mb-2">No reviews yet</h3>
+                          <p className="text-[#75757A]">Be the first to review this product!</p>
+                        </div>
+                      ) : (
+                        reviews.map((r) => (
+                          <div key={r.id} className="jumia-card p-4">
+                            <div className="flex items-center justify-between mb-2">
+                              <span className="font-bold text-[#313133]">{r.profiles?.full_name || 'Verified Buyer'}</span>
+                              <span className="text-sm text-[#75757A]">{r.created_at.slice(0, 10)}</span>
+                            </div>
+                            <div className="flex gap-0.5 mb-2">
+                              {[1, 2, 3, 4, 5].map((s) => (
+                                <Star
+                                  key={s}
+                                  className={`h-5 w-5 ${s <= r.rating ? 'fill-[#F68B1E] text-[#F68B1E]' : 'text-[#E0E0E0]'}`}
+                                />
+                              ))}
+                            </div>
+                            <p className="text-[#313133]">{r.body}</p>
+                          </div>
+                        ))
+                      )}
+
+                      {/* Write Review Form */}
+                      {user && !userReview && canReview !== false && (
+                        <div className="jumia-card p-4 mt-4">
+                          <h3 className="font-bold text-[#313133] mb-4">Write a Review</h3>
+                          <form onSubmit={handleSubmitReview} className="space-y-4">
+                            <div>
+                              <label className="block text-sm font-medium text-[#75757A] mb-2">Your Rating</label>
+                              <div className="flex gap-1" onMouseLeave={() => setHoverRating(0)}>
+                                {[1, 2, 3, 4, 5].map((s) => (
+                                  <button
+                                    key={s}
+                                    type="button"
+                                    onMouseEnter={() => setHoverRating(s)}
+                                    onFocus={() => setHoverRating(s)}
+                                    onBlur={() => setHoverRating(0)}
+                                    onClick={() => setReviewRating(s)}
+                                    aria-label={`Rate ${s} stars`}
+                                    aria-pressed={reviewRating === s}
+                                    className={`p-1 rounded transition-colors ${
+                                      s <= (hoverRating || reviewRating)
+                                        ? 'text-[#F68B1E]'
+                                        : 'text-[#E0E0E0]'
+                                    }`}
+                                  >
+                                    <Star className={`h-7 w-7 ${s <= (hoverRating || reviewRating) ? 'fill-[#F68B1E]' : ''}`} />
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                            <textarea
+                              value={reviewBody}
+                              onChange={(e) => setReviewBody(e.target.value)}
+                              rows={4}
+                              placeholder="Share your experience with this product..."
+                              className="jumia-input resize-none"
+                            />
+                            {reviewFeedback && <p className="text-sm font-semibold text-[#EB5757]">{reviewFeedback}</p>}
+                            <button
+                              type="submit"
+                              disabled={submittingReview || !reviewRating || !reviewBody.trim()}
+                              className="jumia-btn-primary w-full"
+                            >
+                              {submittingReview ? 'Submitting...' : 'Submit Review'}
+                            </button>
+                          </form>
+                        </div>
+                      )}
+                      {user && userReview && (
+                        <p className="text-sm font-semibold text-[#27AE60]">Your review is pending approval.</p>
+                      )}
+                      {!user && (
+                        <p className="text-sm text-[#75757A] text-center py-4">
+                          <Link to="/login" className="text-[#F68B1E] hover:underline">Sign in</Link> to leave a review.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
 
-              <div className="mt-4 space-y-1.5 border-t border-line pt-3 text-[11px]">
-                <div className="flex justify-between"><span className="text-muted">Sold by</span><span className="font-semibold text-ink">OREMITECH SOLUTIONS</span></div>
-                <div className="flex justify-between"><span className="text-muted">Returns</span><Link to="/policies/returns" className="font-semibold text-primary hover:underline">Easy return</Link></div>
-                <div className="flex justify-between"><span className="text-muted">Warranty</span><span className="font-semibold text-ink">{product.warranty || 'See specifications'}</span></div>
-                <div className="flex justify-between"><span className="text-muted">Payment</span><Link to="/policies/payment" className="font-semibold text-primary hover:underline">M-Pesa, Pay on Delivery</Link></div>
-              </div>
+              {/* Similar Products */}
+              {related.length > 0 && (
+                <div className="mt-6">
+                  <ProductRow
+                    config={{
+                      title: 'Similar Products',
+                      subtitle: 'More from this category.',
+                      color: 'green',
+                      see_all_link: `/shop?category=${product.category_slug}`,
+                      products: related.map(toRowItem),
+                    }}
+                  />
+                </div>
+              )}
 
-              <button type="button" onClick={() => toggleWishlist(product.id)} className="btn btn-outline mt-3 !h-10 w-full text-xs font-bold">
-                <Heart className={`mr-1.5 h-4 w-4 ${inWishlist ? 'fill-current text-error' : ''}`} /> {inWishlist ? 'Saved to Wishlist' : 'Add to Wishlist'}
-              </button>
-            </section>
+              {/* Recently Viewed */}
+              <RecentlyViewed currentProductId={product.id} />
+            </div>
 
-            <section className="rounded-xl border border-line bg-white p-5 shadow-sm">
-              <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-muted">Seller Information</h2>
-              <p className="mt-2 text-sm font-bold text-ink">OREMITECH SOLUTIONS</p>
-              <p className="mt-1 text-xs text-muted">Genuine products, clear specifications and transparent KSh pricing.</p>
-              <div className="mt-3 flex flex-wrap gap-3 text-[11px] font-bold">
-                <Link to="/about" className="text-primary hover:underline">About us</Link>
-                <Link to="/contact" className="text-primary hover:underline">Contact</Link>
-                <Link to="/help" className="text-primary hover:underline">Support</Link>
+            {/* Sticky Mini Sidebar on Scroll */}
+            <div className="lg:col-span-1 hidden lg:block">
+              <div
+                className={`sticky top-24 transition-all duration-300 ${
+                  isSidebarSticky ? 'shadow-lg' : ''
+                }`}
+              >
+                {/* Quick Nav */}
+                <div className="jumia-card p-3 mb-3">
+                  <nav className="space-y-1" role="navigation" aria-label="Quick jump">
+                    <button
+                      onClick={() => document.getElementById('tab-description')?.scrollIntoView({ behavior: 'smooth' })}
+                      className={`w-full text-left px-3 py-2 rounded text-sm font-medium transition-colors ${
+                        activeTab === 'description' ? 'bg-[#FEF3E9] text-[#F68B1E]' : 'text-[#75757A] hover:bg-[#F1F1F2] hover:text-[#313133]'
+                      }`}
+                    >
+                      Product Details
+                    </button>
+                    <button
+                      onClick={() => document.getElementById('tab-specifications')?.scrollIntoView({ behavior: 'smooth' })}
+                      className={`w-full text-left px-3 py-2 rounded text-sm font-medium transition-colors ${
+                        activeTab === 'specifications' ? 'bg-[#FEF3E9] text-[#F68B1E]' : 'text-[#75757A] hover:bg-[#F1F1F2] hover:text-[#313133]'
+                      }`}
+                    >
+                      Specifications
+                    </button>
+                    <button
+                      onClick={() => document.getElementById('tab-reviews')?.scrollIntoView({ behavior: 'smooth' })}
+                      className={`w-full text-left px-3 py-2 rounded text-sm font-medium transition-colors ${
+                        activeTab === 'reviews' ? 'bg-[#FEF3E9] text-[#F68B1E]' : 'text-[#75757A] hover:bg-[#F1F1F2] hover:text-[#313133]'
+                      }`}
+                    >
+                      Customer Feedback
+                    </button>
+                  </nav>
+                </div>
+
+                {/* Mini Product Card */}
+                <div className="jumia-card p-4">
+                  <div className="flex gap-3">
+                    <img
+                      src={activeImg.url}
+                      alt={product.name}
+                      className="h-20 w-20 object-contain rounded bg-white"
+                      onError={(e) => { e.currentTarget.src = PLACEHOLDER }}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-[#313133] line-clamp-1">{product.name}</p>
+                      <p className="jumia-price-small mt-1">
+                        KES {product.selling_price.toLocaleString()}
+                        {product.comparison_price && product.comparison_price > product.selling_price && (
+                          <span className="jumia-old-price-small">KES {product.comparison_price.toLocaleString()}</span>
+                        )}
+                        {discountPercent > 0 && (
+                          <span className="jumia-discount-badge ml-2">-{discountPercent}%</span>
+                        )}
+                      </p>
+                      <p className={`text-xs mt-1 ${stockColor}`}>
+                        {stockLabel}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAddToCart}
+                    disabled={!isAvailable}
+                    className="jumia-btn-primary w-full mt-3 gap-2"
+                  >
+                    <ShoppingCart className="h-5 w-5" />
+                    Add to Cart
+                  </button>
+                </div>
               </div>
-            </section>
+            </div>
           </div>
         </div>
-
-        {/* DESCRIPTION / REVIEWS */}
-        <section className="mt-4 rounded-xl border border-line bg-white shadow-sm">
-          <div className="flex border-b border-line">
-            <button type="button" onClick={() => setActiveTab('description')} className={`-mb-px border-b-2 px-5 py-3 text-xs font-bold ${activeTab === 'description' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>Description</button>
-            <button type="button" onClick={() => setActiveTab('reviews')} className={`-mb-px border-b-2 px-5 py-3 text-xs font-bold ${activeTab === 'reviews' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>Reviews ({reviewCount})</button>
-          </div>
-          <div className="p-5">
-            {activeTab === 'description' && (
-              product.description
-                ? <div className="prose prose-sm max-w-none text-ink/80">{parse(DOMPurify.sanitize(product.description))}</div>
-                : <p className="text-sm text-muted">No description available.</p>
-            )}
-            {activeTab === 'reviews' && (
-              <div className="space-y-4">
-                {reviews.length === 0 ? (
-                  <p className="text-sm text-muted">No reviews yet.</p>
-                ) : (
-                  reviews.map((r) => (
-                    <div key={r.id} className="border-b border-line/60 pb-3 last:border-0">
-                      <div className="flex items-center gap-2 text-xs">
-                        <span className="font-bold text-ink">{r.profiles?.full_name || 'A customer'}</span>
-                        <span className="text-muted">{r.created_at.slice(0, 10)}</span>
-                      </div>
-                      <div className="mt-0.5 flex gap-0.5">
-                        {[1, 2, 3, 4, 5].map((s) => <Star key={s} className={`h-3.5 w-3.5 ${s <= r.rating ? 'fill-amber text-amber' : 'text-slate-300'}`} />)}
-                      </div>
-                      <p className="mt-1 text-sm text-ink/90">{r.body}</p>
-                    </div>
-                  ))
-                )}
-                {user && !userReview && canReview !== false && (
-                  <form onSubmit={handleSubmitReview} className="space-y-2 rounded-lg border border-line p-3">
-                    <p className="text-sm font-bold text-ink">Leave a review</p>
-                    <div className="flex gap-1" onMouseLeave={() => setHoverRating(0)}>
-                      {[1, 2, 3, 4, 5].map((s) => (
-                        <button
-                          key={s}
-                          type="button"
-                          onMouseEnter={() => setHoverRating(s)}
-                          onFocus={() => setHoverRating(s)}
-                          onBlur={() => setHoverRating(0)}
-                          onClick={() => setReviewRating(s)}
-                          aria-label={`Rate ${s} stars`}
-                          aria-pressed={reviewRating === s}
-                          className={`rounded p-1 transition ${s <= (hoverRating || reviewRating) ? 'text-amber' : 'text-muted'}`}
-                        >
-                          <Star className={`h-5 w-5 ${s <= (hoverRating || reviewRating) ? 'fill-amber' : ''}`} />
-                        </button>
-                      ))}
-                    </div>
-                    <textarea value={reviewBody} onChange={(e) => setReviewBody(e.target.value)} rows={3} placeholder="Share your experience…" className="input w-full text-xs" />
-                    {reviewFeedback && <p className="text-[11px] font-bold text-error">{reviewFeedback}</p>}
-                    <button type="submit" disabled={submittingReview || !reviewRating || !reviewBody.trim()} className="btn btn-primary !h-9 text-xs font-bold disabled:opacity-50">{submittingReview ? 'Submitting…' : 'Submit Review'}</button>
-                  </form>
-                )}
-                {user && userReview && <p className="text-xs font-semibold text-success">Your review is pending approval.</p>}
-                {!user && <p className="text-xs text-muted"><Link to="/login" className="text-primary hover:underline">Sign in</Link> to leave a review.</p>}
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* SIMILAR PRODUCTS */}
-        {related.length > 0 && (
-          <div className="mt-4">
-            <ProductRow
-              config={{
-                title: 'Similar products',
-                subtitle: 'More from this category.',
-                color: 'blue',
-                see_all_link: `/shop?category=${product.category_slug}`,
-                products: related.map(toRowItem),
-              }}
-            />
-          </div>
-        )}
-
-        <RecentlyViewed currentProductId={product.id} />
       </div>
 
-      {/* Sticky mobile add to cart */}
-      <div className="fixed inset-x-0 bottom-14 z-30 border-t border-line bg-white p-3 shadow-lg lg:hidden">
-        <div className="flex items-center gap-3">
-          <div className="min-w-0">
-            <p className="truncate text-[11px] text-muted">{product.name}</p>
-            <p className="text-sm font-extrabold text-ink">{formatKES(product.selling_price)}</p>
-          </div>
-          <button type="button" onClick={handleAddToCart} disabled={!isAvailable} className="btn btn-primary !h-11 flex-1 font-bold disabled:opacity-50">Add to cart</button>
+      {/* Mobile Sticky Bottom Bar */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-[#E0E0E0] shadow-lg p-3 z-50">
+        <div className="wrap grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            disabled={!isAvailable}
+            className="jumia-btn-secondary h-12 gap-2"
+          >
+            <ShoppingCart className="h-5 w-5" />
+            Add to Cart
+          </button>
+          <button
+            type="button"
+            onClick={handleBuyNow}
+            disabled={!isAvailable}
+            className="jumia-btn-primary h-12 gap-2"
+          >
+            Buy Now
+          </button>
         </div>
       </div>
 
-      {/* Zoom viewer */}
+      {/* Mobile Bottom Padding for Sticky Bar */}
+      <div className="lg:hidden h-20" />
+
+      {/* Zoom Modal */}
       {zoomOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4" onClick={() => setZoomOpen(false)} role="dialog" aria-modal="true">
-          <button type="button" onClick={() => setZoomOpen(false)} aria-label="Close" className="absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white"><X className="h-5 w-5" /></button>
+          <button type="button" onClick={() => setZoomOpen(false)} aria-label="Close" className="absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white">
+            <X className="h-5 w-5" />
+          </button>
           <img src={activeImg.url} alt={activeImg.alt} className="max-h-[90vh] max-w-full rounded-lg object-contain" onError={(e) => { e.currentTarget.src = PLACEHOLDER }} />
+        </div>
+      )}
+
+      {/* Report Modal */}
+      {reportOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setReportOpen(false)} role="dialog" aria-modal="true">
+          <div className="bg-white rounded-lg max-w-md w-full p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold text-[#313133]">Report Incorrect Information</h2>
+              <button onClick={() => setReportOpen(false)} className="p-1 text-[#75757A] hover:text-[#313133]"><X className="h-5 w-5" /></button>
+            </div>
+            <form onSubmit={submitReport} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-[#75757A] mb-1">Reason</label>
+                <select value={reportReason} onChange={(e) => setReportReason(e.target.value)} className="jumia-select">
+                  <option value="spec">Wrong specifications</option>
+                  <option value="price">Wrong price</option>
+                  <option value="image">Wrong image</option>
+                  <option value="desc">Wrong description</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-[#75757A] mb-1">Details</label>
+                <textarea value={reportDetails} onChange={(e) => setReportDetails(e.target.value)} rows={3} placeholder="Describe the issue..." className="jumia-input" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-[#75757A] mb-1">Your Name (optional)</label>
+                <input type="text" value={reportName} onChange={(e) => setReportName(e.target.value)} placeholder="Your name" className="jumia-input" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-[#75757A] mb-1">Contact (optional)</label>
+                <input type="tel" value={reportContact} onChange={(e) => setReportContact(e.target.value)} placeholder="Phone or email" className="jumia-input" />
+              </div>
+              {reportError && <p className="text-sm text-[#EB5757]">{reportError}</p>}
+              {reportState === 'done' && <p className="text-sm text-[#27AE60]">Report submitted. Thank you!</p>}
+              <div className="flex gap-2 pt-2">
+                <button type="button" onClick={() => setReportOpen(false)} className="jumia-btn-secondary flex-1">Cancel</button>
+                <button type="submit" disabled={reportState === 'sending'} className="jumia-btn-primary flex-1">{reportState === 'sending' ? 'Sending...' : 'Submit Report'}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Enquiry Modal */}
+      {(enqName || enqPhone || enqMessage) && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+          <div className="bg-white rounded-lg max-w-md w-full p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold text-[#313133]">Product Enquiry</h2>
+            </div>
+            <form onSubmit={handleSubmitEnquiry} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-[#75757A] mb-1">Name</label>
+                <input type="text" value={enqName} onChange={(e) => setEnqName(e.target.value)} placeholder="Your name" className="jumia-input" required />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-[#75757A] mb-1">Phone</label>
+                <input type="tel" value={enqPhone} onChange={(e) => setEnqPhone(e.target.value)} placeholder="Your phone" className="jumia-input" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-[#75757A] mb-1">Message</label>
+                <textarea value={enqMessage} onChange={(e) => setEnqMessage(e.target.value)} rows={3} placeholder="Your question about this product..." className="jumia-input" required />
+              </div>
+              {enqFeedback && <p className="text-sm text-[#EB5757]">{enqFeedback}</p>}
+              <div className="flex gap-2 pt-2">
+                <button type="button" onClick={() => { setEnqName(''); setEnqPhone(''); setEnqMessage(''); }} className="jumia-btn-secondary flex-1">Cancel</button>
+                <button type="submit" disabled={submittingEnq} className="jumia-btn-primary flex-1">{submittingEnq ? 'Sending...' : 'Send Enquiry'}</button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>
@@ -853,11 +1490,11 @@ function FlashCountdown({ endsAt }: { endsAt: string }) {
     const t = setInterval(() => setRemaining(Math.max(0, end - Date.now())), 1000)
     return () => clearInterval(t)
   }, [end])
-  if (remaining <= 0) return <span className="text-[11px] font-bold">Sale ended</span>
+  if (remaining <= 0) return <span className="text-sm font-bold text-[#EB5757]">Sale ended</span>
   const d = Math.floor(remaining / 86400000)
   const h = Math.floor((remaining % 86400000) / 3600000)
   const m = Math.floor((remaining % 3600000) / 60000)
   const s = Math.floor((remaining % 60000) / 1000)
   const pad = (n: number) => String(n).padStart(2, '0')
-  return <span className="text-[11px] font-bold">Time Left: {pad(d)}d : {pad(h)}h : {pad(m)}m : {pad(s)}s</span>
+  return <span className="text-sm font-bold text-[#F68B1E]">Ends in: {d ? `${d}d ` : ''}{pad(h)}:{pad(m)}:{pad(s)}</span>
 }

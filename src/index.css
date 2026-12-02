@@ -42,6 +42,18 @@
   --color-amber: #F59E0B;           /* Deals */
   --color-error: #DC2626;           /* Discounts & errors */
 
+  /* ===== JUMIA STYLE PALETTE ===== */
+  --color-jumia-bg: #F1F1F2;        /* Light gray page canvas */
+  --color-jumia-card: #FFFFFF;      /* Crisp white content cards */
+  --color-jumia-orange: #F68B1E;    /* Primary brand accent */
+  --color-jumia-orange-hover: #E67700;
+  --color-jumia-orange-light: #FEF3E9; /* Discount badge background */
+  --color-jumia-text: #313133;      /* Dark charcoal headings & prices */
+  --color-jumia-text-muted: #75757A; /* Metadata, strikethrough */
+  --color-jumia-border: #E0E0E0;    /* Subtle borders */
+  --color-jumia-green: #27AE60;     /* Success, in stock */
+  --color-jumia-red: #EB5757;       /* Errors */
+
   /* Back-compat aliases (legacy token names still referenced across the app). */
   --color-tealdeep: #0958D9;        /* Legacy "teal deep" -> blue hover */
   --color-mint: #EFF6FF;            /* Legacy "mint" -> light blue tint */
@@ -92,6 +104,186 @@
 
 @utility animate-drawer {
   animation: drawer-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ===== JUMIA STYLE UTILITIES ===== */
+.jumia-page {
+  background-color: var(--color-jumia-bg);
+  min-height: 100vh;
+}
+
+.jumia-card {
+  background: var(--color-jumia-card);
+  border-radius: 4px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--color-jumia-border);
+}
+
+.jumia-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 24px;
+  background: var(--color-jumia-orange);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  border-radius: 4px;
+  border: none;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.jumia-btn-primary:hover {
+  background: var(--color-jumia-orange-hover);
+}
+.jumia-btn-primary:disabled {
+  background: #E0E0E0;
+  color: #9E9E9E;
+  cursor: not-allowed;
+}
+
+.jumia-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 24px;
+  background: #fff;
+  color: var(--color-jumia-orange);
+  font-weight: 700;
+  font-size: 14px;
+  border-radius: 4px;
+  border: 1px solid var(--color-jumia-orange);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.jumia-btn-secondary:hover {
+  background: var(--color-jumia-orange-light);
+}
+
+.jumia-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-jumia-border);
+  border-radius: 4px;
+  font-size: 14px;
+  color: var(--color-jumia-text);
+  background: #fff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.jumia-input:focus {
+  outline: none;
+  border-color: var(--color-jumia-orange);
+  box-shadow: 0 0 0 3px var(--color-jumia-orange-light);
+}
+
+.jumia-select {
+  width: 100%;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-jumia-border);
+  border-radius: 4px;
+  font-size: 14px;
+  color: var(--color-jumia-text);
+  background: #fff;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2375757A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 40px;
+}
+
+.jumia-badge-orange {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  background: var(--color-jumia-orange-light);
+  color: var(--color-jumia-orange);
+  font-weight: 700;
+  font-size: 12px;
+  border-radius: 4px;
+}
+
+.jumia-badge-green {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  background: #E8F5E9;
+  color: var(--color-jumia-green);
+  font-weight: 700;
+  font-size: 12px;
+  border-radius: 4px;
+}
+
+.jumia-price {
+  font-weight: 700;
+  color: var(--color-jumia-text);
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.jumia-price-small {
+  font-weight: 700;
+  color: var(--color-jumia-text);
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.jumia-old-price {
+  font-weight: 400;
+  color: var(--color-jumia-text-muted);
+  text-decoration: line-through;
+  font-size: 16px;
+  margin-left: 8px;
+}
+
+.jumia-old-price-small {
+  font-weight: 400;
+  color: var(--color-jumia-text-muted);
+  text-decoration: line-through;
+  font-size: 14px;
+  margin-left: 8px;
+}
+
+.jumia-discount-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  background: var(--color-jumia-orange-light);
+  color: var(--color-jumia-orange);
+  font-weight: 700;
+  font-size: 12px;
+  border-radius: 4px;
+  margin-left: 8px;
+}
+
+.jumia-section-title {
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--color-jumia-text);
+  margin-bottom: 16px;
+}
+
+.jumia-card-title {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--color-jumia-text);
+  margin-bottom: 12px;
+}
+
+.jumia-text-muted {
+  color: var(--color-jumia-text-muted);
+  font-size: 13px;
+}
+
+.jumia-divider {
+  border-top: 1px solid var(--color-jumia-border);
+  margin: 16px 0;
 }
 
 @layer base {
