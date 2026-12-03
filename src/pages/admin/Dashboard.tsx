@@ -129,7 +129,7 @@ function MetricCard({ title, value, growthValue, spark, color, icon: Icon, to, c
         <Trend value={growthValue} />
       </div>
       <p className="mt-2 text-[10px] font-extrabold uppercase tracking-wider text-muted">{title}</p>
-      <p className="mt-0.5 font-display text-xl font-black text-[#101828]">{value}</p>
+      <p className="mt-0.5 truncate font-display text-lg font-black text-[#101828] sm:text-xl">{value}</p>
       <div className="mt-auto flex items-end justify-between gap-2 pt-1">
         <span className="min-w-0 truncate text-[9px] text-slate-400">{caption}</span>
         <span className="shrink-0"><Sparkline data={spark} color={color} /></span>
@@ -212,7 +212,7 @@ function Donut({ slices, centerValue, centerLabel }: { slices: DonutSlice[]; cen
   const r = 62, circ = 2 * Math.PI * r
   let offset = 0
   return (
-    <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex min-w-0 flex-col items-center gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="relative shrink-0">
         <svg viewBox="0 0 160 160" className="h-32 w-32" role="img" aria-label={centerLabel}>
           <circle cx="80" cy="80" r={r} fill="none" stroke="#F0F3F8" strokeWidth="18" />
@@ -229,7 +229,7 @@ function Donut({ slices, centerValue, centerLabel }: { slices: DonutSlice[]; cen
           <span className="font-display text-sm font-black text-[#101828]">{centerValue}</span>
         </div>
       </div>
-      <div className="w-full space-y-1.5">
+      <div className="w-full min-w-0 space-y-1.5">
         {total === 0 ? (
           <p className="text-xs text-slate-400">No data in this period.</p>
         ) : (
