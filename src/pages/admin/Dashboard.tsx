@@ -21,16 +21,18 @@ import {
   CreditCard,
   Truck,
   MessageSquare,
-  AlertTriangle,
   Target,
   TrendingUp,
   Receipt,
-  Eye,
+  Users,
+  RotateCcw,
+  Star,
+  Zap,
+  type LucideIcon,
 } from 'lucide-react'
 
 type Period = '7D' | '30D' | '3M' | '6M' | '1Y'
 const PERIOD_DAYS: Record<Period, number> = { '7D': 7, '30D': 30, '3M': 90, '6M': 180, '1Y': 365 }
-const PERIOD_LABEL: Record<Period, string> = { '7D': 'Last 7 days', '30D': 'Last 30 days', '3M': 'Last 3 months', '6M': 'Last 6 months', '1Y': 'Last year' }
 
 const DONUT_COLORS = ['#1674E8', '#398CFF', '#8B5CF6', '#16A34A', '#F59E0B', '#DC2626', '#0EA5E9', '#A855F7', '#22C55E', '#EAB308']
 
@@ -44,10 +46,11 @@ type OrderRow = {
   status: string
   payment_method: string | null
   created_at: string
-  payment_records: { status: string }[] | null
+  payment_records: { status: string; amount: number | null; provider: string | null }[] | null
 }
 
 type DonutSlice = { label: string; value: number; color: string }
+type TopProduct = { id: string; name: string; image: string | null; qty: number; revenue: number }
 
 function greeting(): string {
   const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Nairobi', hour: '2-digit', hour12: false }).format(new Date()))
@@ -62,7 +65,7 @@ function growth(current: number, previous: number): number | null {
 }
 
 function Trend({ value }: { value: number | null }) {
-  if (value === null) return <span className="text-[10px] font-bold text-slate-400">No previous data</span>
+  if (value === null) return <span className="text-[10px] font-bold text-slate-400">Not enough data</span>
   const up = value >= 0
   const Icon = value === 0 ? Minus : up ? ArrowUpRight : ArrowDownRight
   return (
@@ -72,6 +75,28 @@ function Trend({ value }: { value: number | null }) {
   )
 }
 
+// Monotone cubic interpolation (Steffen) — smooth but never overshoots, preserves endpoints.
+function monotonePath(pts: Array<{ x: number; y: number }>): string {
+  const n = pts.length
+  if (n === 0) return ''
+  if (n === 1) return `M ${pts[0].x} ${pts[0].y}`
+  if (n === 2) return `M ${pts[0].x} ${pts[0].y} L ${pts[1].x} ${pts[1].y}`
+  const dx: number[] = [], dy: number[] = [], m: number[] = []
+  for (let i = 0; i < n - 1; i++) { dx[i] = pts[i + 1].x - pts[i].x; dy[i] = pts[i + 1].y - pts[i].y; m[i] = dy[i] / dx[i] }
+  const t: number[] = [m[0]]
+  for (let i = 1; i < n - 1; i++) {
+    if (m[i - 1] * m[i] <= 0) t[i] = 0
+    else { const w1 = 2 * dx[i] + dx[i - 1], w2 = dx[i] + 2 * dx[i - 1]; t[i] = (w1 + w2) / (w1 / m[i - 1] + w2 / m[i]) }
+  }
+  t[n - 1] = m[n - 2]
+  let d = `M ${pts[0].x} ${pts[0].y}`
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i] / 3
+    d += ` C ${(pts[i].x + h).toFixed(1)} ${(pts[i].y + t[i] * h).toFixed(1)}, ${(pts[i + 1].x - h).toFixed(1)} ${(pts[i + 1].y - t[i + 1] * h).toFixed(1)}, ${pts[i + 1].x.toFixed(1)} ${pts[i + 1].y.toFixed(1)}`
+  }
+  return d
+}
+
 function Sparkline({ data, color }: { data: number[]; color: string }) {
   const w = 120, h = 34
   if (!data.length) return <div style={{ width: w, height: h }} />
@@ -79,30 +104,30 @@ function Sparkline({ data, color }: { data: number[]; color: string }) {
   const min = Math.min(...data)
   const span = Math.max(1, max - min)
   const step = data.length > 1 ? w / (data.length - 1) : 0
-  const pts = data.map((v, i) => `${(i * step).toFixed(1)},${(h - ((v - min) / span) * (h - 6) - 3).toFixed(1)}`).join(' ')
+  const pts = data.map((v, i) => ({ x: i * step, y: h - ((v - min) / span) * (h - 6) - 3 }))
   return (
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
-      <polyline points={pts} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={monotonePath(pts)} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }
 
 function MetricCard({ title, value, growthValue, spark, color, icon: Icon, to, caption }: {
   title: string; value: string; growthValue: number | null; spark: number[]; color: string;
-  icon: any; to: string; caption?: string;
+  icon: LucideIcon; to: string; caption?: string;
 }) {
   return (
-    <Link to={to} className="group rounded-2xl border border-line bg-white p-4 shadow-sm transition hover:shadow-md">
+    <Link to={to} className="group flex flex-col rounded-2xl border border-line bg-white p-4 shadow-sm transition hover:shadow-md">
       <div className="flex items-center justify-between">
-        <span className="grid h-10 w-10 place-items-center rounded-xl" style={{ backgroundColor: `${color}1A` }}>
+        <span className="grid h-10 w-10 place-items-center rounded-full" style={{ backgroundColor: `${color}1A` }}>
           <Icon className="h-5 w-5" style={{ color }} />
         </span>
         <Trend value={growthValue} />
       </div>
       <p className="mt-3 text-[11px] font-extrabold uppercase tracking-wider text-muted">{title}</p>
       <p className="mt-0.5 font-display text-2xl font-black text-[#101828]">{value}</p>
-      <div className="mt-1 flex items-end justify-between gap-2">
-        <span className="text-[10px] text-slate-400">{caption || PERIOD_LABEL['30D']}</span>
+      <div className="mt-auto flex items-end justify-between gap-2 pt-1">
+        <span className="text-[10px] text-slate-400">{caption}</span>
         <Sparkline data={spark} color={color} />
       </div>
     </Link>
@@ -118,8 +143,11 @@ function LineChart({ labels, current, previous }: { labels: string[]; current: n
   const step = n > 1 ? innerW / (n - 1) : 0
   const x = (i: number) => pad + i * step
   const y = (v: number) => pad + innerH - (v / max) * innerH
-  const line = (vals: number[]) => vals.map((v, i) => `${i === 0 ? 'M' : 'L'} ${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ')
-  const area = n ? `${line(current)} L ${x(n - 1).toFixed(1)} ${pad + innerH} L ${pad} ${pad + innerH} Z` : ''
+  const curPts = current.map((v, i) => ({ x: x(i), y: y(v) }))
+  const prevPts = previous.map((v, i) => ({ x: x(i), y: y(v) }))
+  const curLine = monotonePath(curPts)
+  const prevLine = monotonePath(prevPts)
+  const area = n ? `${curLine} L ${x(n - 1).toFixed(1)} ${pad + innerH} L ${pad} ${pad + innerH} Z` : ''
   const [hover, setHover] = useState<number | null>(null)
 
   if (!n) return <div className="flex h-[260px] items-center justify-center text-xs text-slate-400">No sales in this period yet.</div>
@@ -129,21 +157,16 @@ function LineChart({ labels, current, previous }: { labels: string[]; current: n
       <svg viewBox={`0 0 ${w} ${h}`} className="h-[260px] w-full" preserveAspectRatio="none" role="img" aria-label="Sales performance">
         <defs>
           <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#1674E8" stopOpacity="0.28" />
+            <stop offset="0%" stopColor="#1674E8" stopOpacity="0.30" />
             <stop offset="100%" stopColor="#1674E8" stopOpacity="0" />
           </linearGradient>
         </defs>
-        {[0.25, 0.5, 0.75].map((g) => (
+        {[0, 0.25, 0.5, 0.75, 1].map((g) => (
           <line key={g} x1={pad} x2={w - pad} y1={pad + innerH * g} y2={pad + innerH * g} stroke="#E5EAF2" strokeWidth="1" />
         ))}
-        {n > 1 && step > 0 && Array.from({ length: n }).map((_, i) => (
-          i % Math.ceil(n / 6) === 0 || i === n - 1 ? (
-            <line key={`v${i}`} x1={x(i)} x2={x(i)} y1={pad} y2={pad + innerH} stroke="#F0F3F8" strokeWidth="1" />
-          ) : null
-        ))}
         <path d={area} fill="url(#salesFill)" />
-        <path d={line(previous)} fill="none" stroke="#398CFF" strokeWidth="2" strokeDasharray="5 5" strokeLinecap="round" strokeLinejoin="round" opacity="0.7" />
-        <path d={line(current)} fill="none" stroke="#1674E8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        {n > 1 && <path d={prevLine} fill="none" stroke="#398CFF" strokeWidth="2" strokeDasharray="5 5" strokeLinecap="round" strokeLinejoin="round" opacity="0.7" />}
+        <path d={curLine} fill="none" stroke="#1674E8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
         {hover !== null && (
           <g>
             <line x1={x(hover)} x2={x(hover)} y1={pad} y2={pad + innerH} stroke="#1674E8" strokeWidth="1" strokeDasharray="3 3" />
@@ -183,7 +206,7 @@ function Donut({ slices, centerValue, centerLabel }: { slices: DonutSlice[]; cen
           {total > 0 && slices.map((s, i) => {
             const len = (s.value / total) * circ
             const dash = `${len} ${circ - len}`
-            const el = <circle key={i} cx="80" cy="80" r={r} fill="none" stroke={s.color} strokeWidth="18" strokeDasharray={dash} strokeDashoffset={-offset} transform="rotate(-90 80 80)" />;
+            const el = <circle key={i} cx="80" cy="80" r={r} fill="none" stroke={s.color} strokeWidth="18" strokeDasharray={dash} strokeDashoffset={-offset} transform="rotate(-90 80 80)" />
             offset += len
             return el
           })}
@@ -238,15 +261,13 @@ export default function AdminDashboard() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
 
   const [metrics, setMetrics] = useState({
-    todaySales: 0, todayOrders: 0, monthOrderValue: 0, monthOrders: 0, monthConfirmedSales: 0,
-    monthNetSales: 0, paymentsReceived: 0, outstanding: 0, completedOrders: 0,
-    todaySalesPrev: 0, todayOrdersPrev: 0, monthOrderValuePrev: 0, monthConfirmedPrev: 0,
-    hasCosts: false,
+    todaySales: 0, todayOrders: 0, monthSales: 0, monthNetSales: 0, completedOrders: 0,
+    todaySalesPrev: 0, todayOrdersPrev: 0, monthSalesPrev: 0, monthNetPrev: 0,
   })
   const [series, setSeries] = useState<{ labels: string[]; current: number[]; previous: number[] }>({ labels: [], current: [], previous: [] })
   const [sparks, setSparks] = useState<{ a: number[]; b: number[]; c: number[]; d: number[] }>({ a: [], b: [], c: [], d: [] })
-  const [activity, setActivity] = useState({ newOrders: 0, unverified: 0, dispatch: 0, enquiries: 0, lowStock: 0 })
-  const [topProducts, setTopProducts] = useState<Array<{ name: string; qty: number; revenue: number }>>([])
+  const [activity, setActivity] = useState({ newOrders: 0, newCustomers: 0, inquiries: 0, bulk: 0, returns: 0, verifiedPayments: 0, reviews: 0, lowStock: 0 })
+  const [topProducts, setTopProducts] = useState<TopProduct[]>([])
   const [categorySlices, setCategorySlices] = useState<DonutSlice[]>([])
   const [paymentSlices, setPaymentSlices] = useState<DonutSlice[]>([])
   const [recentOrders, setRecentOrders] = useState<OrderRow[]>([])
@@ -271,17 +292,20 @@ export default function AdminDashboard() {
       const periodStart = new Date(todayStart); periodStart.setDate(periodStart.getDate() - (days - 1))
       const prevPeriodStart = new Date(periodStart); prevPeriodStart.setDate(prevPeriodStart.getDate() - days)
 
-      const [ordersRes, invRes, catRes, prodRes, inqRes, bulkRes, retRes, payRes, refundRes, settingsRes] = await Promise.all([
-        supabase.from('orders').select('id, order_number, guest_name, guest_phone, total, discount, status, payment_method, created_at, payment_records(status)').order('created_at', { ascending: false }),
-        supabase.from('inventory_balances').select('product_id, owned_qty, reserved_qty, supplier_qty, supplier_reserved_qty, reorder_level'),
+      const [ordersRes, invRes, catRes, prodRes, inqRes, bulkRes, retRes, payRes, refundRes, settingsRes, custRes, reviewRes, imgRes] = await Promise.all([
+        supabase.from('orders').select('id, order_number, guest_name, guest_phone, total, discount, status, payment_method, created_at, payment_records(status, amount, provider)').order('created_at', { ascending: false }),
+        supabase.from('inventory_balances').select('product_id, owned_qty, reserved_qty, reorder_level, products!inner(deleted_at, publication_status)'),
         supabase.from('categories').select('id, name, slug, parent_id'),
         supabase.from('products').select('id, name, category_id, deleted_at'),
         supabase.from('customer_inquiries').select('id', { count: 'exact', head: true }).in('status', ['new', 'open', 'in_progress']),
         supabase.from('bulk_enquiries').select('id', { count: 'exact', head: true }).eq('status', 'new'),
         supabase.from('returns').select('id', { count: 'exact', head: true }).eq('status', 'requested'),
-        supabase.from('payment_records').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+        supabase.from('payment_records').select('id', { count: 'exact', head: true }).eq('status', 'confirmed'),
         supabase.from('refunds').select('id', { count: 'exact', head: true }).in('status', ['pending_review', 'approved', 'awaiting_payment', 'processing']),
         supabase.from('business_settings').select('key, value'),
+        supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'customer').gte('created_at', new Date(now.getFullYear(), now.getMonth(), 1).toISOString()),
+        supabase.from('product_reviews').select('id', { count: 'exact', head: true }).eq('status', 'published'),
+        supabase.from('product_images').select('product_id, url, is_primary, sort_order'),
       ])
       if (ordersRes.error) throw ordersRes.error
 
@@ -305,24 +329,13 @@ export default function AdminDashboard() {
         return d >= pmStart && d < monthStart && isCounted(o)
       })
 
-      const todaySales = sum(todayOrders, totalOf)
-      const monthOrderValue = sum(monthOrders, totalOf)
-      const monthConfirmedSales = sum(monthOrders.filter(isPaid), totalOf)
+      // Verified sales only (confirmed payments); Pay-on-Delivery stays unpaid until verified.
+      const todaySales = sum(todayOrders.filter(isPaid), totalOf)
+      const monthSales = sum(monthOrders.filter(isPaid), totalOf)
       const monthNetSales = sum(monthOrders.filter(isPaid), netOf)
-      // Payments received = Σ verified (confirmed) payment amounts.
-      const paymentsReceived = sum(
-        orders.filter((o) => (o.payment_records ?? []).some((p) => p.status === 'confirmed')),
-        totalOf,
-      )
-      // Outstanding = actual unpaid balances of non-cancelled orders, accounting for
-      // verified payments already collected (partial-aware). Pay-on-Delivery stays unpaid
-      // until a collection is verified. NOT derived as confirmed sales minus received.
-      const paidAmountOf = (o: OrderRow) =>
-        (o.payment_records ?? []).some((p) => p.status === 'confirmed') ? totalOf(o) : 0
-      const outstanding = sum(orders.filter(isCounted), (o) => Math.max(0, totalOf(o) - paidAmountOf(o)))
       const completedOrders = monthOrders.filter((o) => o.status === 'delivered').length
 
-      // Daily series (current period vs previous period)
+      // Verified-sales daily series (current vs previous period).
       const labels: string[] = []
       const current: number[] = []
       const previous: number[] = []
@@ -336,7 +349,7 @@ export default function AdminDashboard() {
       const idxOf = (t: number) => Math.round((t - periodStart.getTime()) / dayMs)
       const prevIdxOf = (t: number) => Math.round((t - prevPeriodStart.getTime()) / dayMs)
       orders.forEach((o) => {
-        if (!isCounted(o)) return
+        if (!isPaid(o)) return
         const t = new Date(o.created_at).getTime()
         const ci = idxOf(t)
         if (ci >= 0 && ci < days) current[ci] += totalOf(o)
@@ -344,55 +357,76 @@ export default function AdminDashboard() {
         if (pi >= 0 && pi < days) previous[pi] += totalOf(o)
       })
 
-      // Order items for the current period (top products + category donut)
+      // Order items for the current period (top products + category donut).
       const periodOrders = orders.filter((o) => isCounted(o) && new Date(o.created_at) >= periodStart)
       const periodIds = periodOrders.map((o) => o.id)
-      let items: Array<{ product_id: string; product_name: string; quantity: number; line_total: number }> = []
+      let items: Array<{ product_id: string | null; product_name: string; quantity: number; line_total: number }> = []
       if (periodIds.length) {
         const { data } = await supabase.from('order_items').select('product_id, product_name, quantity, line_total').in('order_id', periodIds)
         items = (data ?? []) as any
       }
       const prodMap = new Map(products.map((p) => [p.id, p]))
       const catMap = new Map(categories.map((c) => [c.id, c]))
-      const topMap = new Map<string, { name: string; qty: number; revenue: number }>()
+      // Primary image per product.
+      const imgMap = new Map<string, string>()
+      ;(imgRes.data ?? []).forEach((r: any) => {
+        const cur = imgMap.get(r.product_id)
+        if (!cur || r.is_primary) imgMap.set(r.product_id, r.url)
+      })
+      const topMap = new Map<string, TopProduct>()
       const catTotals = new Map<string, number>()
       items.forEach((it) => {
-        const key = it.product_id
-        if (!topMap.has(key)) topMap.set(key, { name: it.product_name, qty: 0, revenue: 0 })
+        const key = it.product_id || it.product_name
+        if (!topMap.has(key)) topMap.set(key, { id: it.product_id || key, name: it.product_name, image: it.product_id ? imgMap.get(it.product_id) || null : null, qty: 0, revenue: 0 })
         const t = topMap.get(key)!
         t.qty += Number(it.quantity || 0)
         t.revenue += Number(it.line_total || 0)
-        const prod = prodMap.get(it.product_id)
+        const prod = it.product_id ? prodMap.get(it.product_id) : undefined
         let cat = prod?.category_id ? catMap.get(prod.category_id) : undefined
         if (cat?.parent_id) cat = catMap.get(cat.parent_id) ?? cat
         const catName = cat?.name || 'Uncategorised'
         catTotals.set(catName, (catTotals.get(catName) || 0) + Number(it.line_total || 0))
       })
-      setTopProducts([...topMap.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 3))
+      setTopProducts([...topMap.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 5))
       setCategorySlices([...catTotals.entries()].map(([label, value], i) => ({ label, value, color: DONUT_COLORS[i % DONUT_COLORS.length] })).sort((a, b) => b.value - a.value))
 
-      // Payment methods donut (order value by method, current period)
+      // Payment methods donut — verified payments only (confirmed).
       const payTotals = new Map<string, number>()
-      periodOrders.forEach((o) => {
+      orders.filter(isPaid).forEach((o) => {
         const m = o.payment_method || 'other'
         payTotals.set(m, (payTotals.get(m) || 0) + totalOf(o))
       })
       const PAY_LABEL: Record<string, string> = { mpesa_paybill: 'M-PESA', cash_on_delivery: 'Cash on Delivery', manual: 'Bank / Manual', other: 'Other' }
       setPaymentSlices([...payTotals.entries()].map(([m, value], i) => ({ label: PAY_LABEL[m] || m, value, color: DONUT_COLORS[i % DONUT_COLORS.length] })).sort((a, b) => b.value - a.value))
 
-      // Inventory low stock
-      const lowStock = (invRes.data ?? []).filter((r: any) => Math.max(0, (r.owned_qty || 0) - (r.reserved_qty || 0)) <= 2).length
+      // Low stock: owned_available <= reorder_level, counting only live published products
+      // (excludes draft/archived/deleted rows that previously inflated the count to ~777).
+      const lowStock = (invRes.data ?? []).filter((r: any) => {
+        const p = r.products
+        const live = p && p.deleted_at === null && p.publication_status === 'published'
+        return live && Math.max(0, (r.owned_qty || 0) - (r.reserved_qty || 0)) <= (r.reorder_level ?? 1)
+      }).length
 
       setMetrics({
-        todaySales, todayOrders: todayOrders.length, monthOrderValue, monthOrders: monthOrders.length, monthConfirmedSales,
-        monthNetSales, paymentsReceived, outstanding, completedOrders,
-        todaySalesPrev: sum(todayOrdersPrev, totalOf), todayOrdersPrev: todayOrdersPrev.length,
-        monthOrderValuePrev: sum(monthOrdersPrev, totalOf), monthConfirmedPrev: sum(monthOrdersPrev.filter(isPaid), totalOf),
-        hasCosts: false,
+        todaySales, todayOrders: todayOrders.length, monthSales, monthNetSales, completedOrders,
+        todaySalesPrev: sum(todayOrdersPrev.filter(isPaid), totalOf), todayOrdersPrev: todayOrdersPrev.length,
+        monthSalesPrev: sum(monthOrdersPrev.filter(isPaid), totalOf),
+        monthNetPrev: sum(monthOrdersPrev.filter(isPaid), netOf),
       })
       setSeries({ labels, current, previous })
-      setSparks({ a: current.slice(-8), b: current.slice(-8).map((v) => v), c: current.slice(-8), d: current.slice(-8) })
-      setActivity({ newOrders: orders.filter((o) => ['pending', 'awaiting_supplier_confirmation'].includes(o.status)).length, unverified: payRes.count ?? 0, dispatch: orders.filter((o) => ['processing', 'ready_for_delivery'].includes(o.status)).length, enquiries: inqRes.count ?? 0, lowStock })
+      // Real sparkline data from the verified-sales daily series.
+      const tail = (arr: number[]) => arr.slice(-8)
+      setSparks({ a: tail(current), b: tail(current), c: tail(current), d: tail(current) })
+      setActivity({
+        newOrders: orders.filter((o) => ['pending', 'awaiting_supplier_confirmation'].includes(o.status)).length,
+        newCustomers: custRes.count ?? 0,
+        inquiries: inqRes.count ?? 0,
+        bulk: bulkRes.count ?? 0,
+        returns: (retRes.count ?? 0) + (refundRes.count ?? 0),
+        verifiedPayments: payRes.count ?? 0,
+        reviews: reviewRes.count ?? 0,
+        lowStock,
+      })
       setRecentOrders(orders.slice(0, 5))
 
       const revTarget = Number(settingsMap.get('monthly_revenue_target') || '')
@@ -413,7 +447,7 @@ export default function AdminDashboard() {
     setMessage('Sales report exported as CSV.')
   }
 
-  const monthProgress = goals.revenueTarget && goals.revenueTarget > 0 ? Math.min(100, Math.round((metrics.monthConfirmedSales / goals.revenueTarget) * 100)) : null
+  const monthProgress = goals.revenueTarget && goals.revenueTarget > 0 ? Math.min(100, Math.round((metrics.monthSales / goals.revenueTarget) * 100)) : null
   const ordersProgress = goals.ordersTarget && goals.ordersTarget > 0 ? Math.min(100, Math.round((metrics.completedOrders / goals.ordersTarget) * 100)) : null
   const onTrack = monthProgress !== null && monthProgress >= 100
 
@@ -444,15 +478,14 @@ export default function AdminDashboard() {
     }
   }
 
+  const dateStr = new Date().toLocaleDateString('en-KE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+
   return (
     <AdminLayout
-      title={`${greeting()}, ${user?.full_name?.split(' ')[0] || 'Admin'}!`}
-      subtitle="Here's what's happening with your store today."
+      title="Dashboard Overview"
+      subtitle={`${greeting()}, ${user?.full_name?.split(' ')[0] || 'Admin'} · ${dateStr}`}
       actions={
         <>
-          <select value={period} onChange={(e) => setPeriod(e.target.value as Period)} className="input !h-9 text-xs font-bold">
-            {(Object.keys(PERIOD_DAYS) as Period[]).map((p) => <option key={p} value={p}>{PERIOD_LABEL[p]}</option>)}
-          </select>
           {canViewSales && <button type="button" onClick={exportCsv} className="btn btn-outline !h-9 gap-1.5 text-xs font-bold"><Download className="h-3.5 w-3.5" /> Export</button>}
           <button type="button" onClick={() => void load()} disabled={loading} className="btn btn-outline !h-9 gap-1.5 text-xs font-bold disabled:opacity-50"><RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh</button>
           <Link to="/admin/products/new" className="btn btn-primary !h-9 text-xs font-bold"><Plus className="h-4 w-4" /> Add Product</Link>
@@ -466,22 +499,26 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {/* Metric cards */}
+      {/* Four KPI cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <MetricCard title="Order Value (placed)" value={canViewSales ? formatKES(metrics.monthOrderValue) : '—'} growthValue={canViewSales ? growth(metrics.monthOrderValue, metrics.monthOrderValuePrev) : null} spark={sparks.c} color="#1674E8" icon={CalendarDays} to="/admin/orders" caption="this month · all placed" />
-        <MetricCard title="Confirmed Sales" value={canViewSales ? formatKES(metrics.monthConfirmedSales) : '—'} growthValue={canViewSales ? growth(metrics.monthConfirmedSales, metrics.monthConfirmedPrev) : null} spark={sparks.a} color="#16A34A" icon={DollarSign} to="/admin/sales-insights" caption="verified payments" />
-        <MetricCard title="Payments Received" value={canViewSales ? formatKES(metrics.paymentsReceived) : '—'} growthValue={null} spark={sparks.b} color="#8B5CF6" icon={Wallet} to="/admin/orders" caption="collected & verified" />
-        <MetricCard title="Outstanding Payments" value={canViewSales ? formatKES(metrics.outstanding) : '—'} growthValue={null} spark={sparks.d} color="#F59E0B" icon={Receipt} to="/admin/orders?status=awaiting_payment" caption="unpaid balances" />
+        <MetricCard title="Today's Sales" value={canViewSales ? formatKES(metrics.todaySales) : '—'} growthValue={canViewSales ? growth(metrics.todaySales, metrics.todaySalesPrev) : null} spark={sparks.a} color="#1674E8" icon={DollarSign} to="/admin/sales-insights" caption="vs yesterday" />
+        <MetricCard title="Today's Orders" value={canViewSales ? String(metrics.todayOrders) : '—'} growthValue={canViewSales ? growth(metrics.todayOrders, metrics.todayOrdersPrev) : null} spark={sparks.b} color="#16A34A" icon={ShoppingCart} to="/admin/orders" caption="vs yesterday" />
+        <MetricCard title="This Month's Sales" value={canViewSales ? formatKES(metrics.monthSales) : '—'} growthValue={canViewSales ? growth(metrics.monthSales, metrics.monthSalesPrev) : null} spark={sparks.c} color="#F59E0B" icon={CalendarDays} to="/admin/sales-insights" caption="vs last month" />
+        <MetricCard title="Net Sales" value={canViewSales ? formatKES(metrics.monthNetSales) : '—'} growthValue={canViewSales ? growth(metrics.monthNetSales, metrics.monthNetPrev) : null} spark={sparks.d} color="#8B5CF6" icon={Wallet} to="/admin/finance" caption="after discounts" />
       </div>
 
       {/* Sales performance + Business activity */}
       <div className="mt-4 grid gap-4 xl:grid-cols-[1.7fr_1fr]">
         <section className="rounded-2xl border border-line bg-white p-4 shadow-sm">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-sm font-bold text-[#101828]">Sales Performance</h2>
             <div className="flex items-center gap-3 text-[10px] font-bold text-muted">
               <span className="flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-full bg-[#1674E8]" />Current</span>
               <span className="flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-full bg-[#398CFF] opacity-70" style={{ borderTop: '2px dashed #398CFF', backgroundColor: 'transparent' }} />Previous</span>
+            </div>
+            <div className="flex items-center gap-1 rounded-lg bg-[#F5F7FB] p-0.5">
+              {(Object.keys(PERIOD_DAYS) as Period[]).map((p) => (
+                <button key={p} type="button" onClick={() => setPeriod(p)} className={`rounded-md px-2.5 py-1 text-[10px] font-extrabold transition ${period === p ? 'bg-[#1674E8] text-white' : 'text-muted hover:text-ink'}`}>{p}</button>
+              ))}
             </div>
           </div>
           <LineChart labels={series.labels} current={series.current} previous={series.previous} />
@@ -489,20 +526,19 @@ export default function AdminDashboard() {
 
         <section className="rounded-2xl border border-line bg-white p-4 shadow-sm">
           <h2 className="mb-2 font-display text-sm font-bold text-[#101828]">Business Activity</h2>
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             {[
-              { label: 'New Orders', sub: 'Awaiting processing', count: activity.newOrders, color: '#DC2626', to: '/admin/orders?status=pending' },
-              { label: 'Payments Awaiting Verification', sub: 'M-PESA & bank', count: activity.unverified, color: '#1674E8', to: '/admin/orders' },
-              { label: 'Orders Awaiting Dispatch', sub: 'Ready to ship', count: activity.dispatch, color: '#F59E0B', to: '/admin/orders?status=ready_for_delivery' },
-              { label: 'Customer Enquiries', sub: 'Awaiting reply', count: activity.enquiries, color: '#1674E8', to: '/admin/support?status=new' },
-              { label: 'Low Stock Products', sub: '2 or fewer units', count: activity.lowStock, color: '#F59E0B', to: '/admin/inventory' },
+              { label: 'New Orders', count: activity.newOrders, color: '#1674E8', icon: ShoppingCart, to: '/admin/orders?status=pending' },
+              { label: 'New Customers', count: activity.newCustomers, color: '#16A34A', icon: Users, to: '/admin/customers' },
+              { label: 'Customer Inquiries', count: activity.inquiries, color: '#8B5CF6', icon: MessageSquare, to: '/admin/support?status=new' },
+              { label: 'Bulk Enquiries', count: activity.bulk, color: '#F59E0B', icon: Package, to: '/admin/business-enquiries' },
+              { label: 'Returns & Refunds', count: activity.returns, color: '#DC2626', icon: RotateCcw, to: '/admin/returns' },
+              { label: 'Verified Payments', count: activity.verifiedPayments, color: '#16A34A', icon: CreditCard, to: '/admin/orders' },
+              { label: 'Product Reviews', count: activity.reviews, color: '#EAB308', icon: Star, to: '/admin/reviews' },
             ].map((row) => (
-              <Link key={row.label} to={row.to} className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-mist">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg" style={{ backgroundColor: `${row.color}1A` }}><AlertTriangle className="h-4 w-4" style={{ color: row.color }} /></span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-bold text-[#101828]">{row.label}</p>
-                  <p className="truncate text-[10px] text-slate-400">{row.sub}</p>
-                </div>
+              <Link key={row.label} to={row.to} className="flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-mist">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ backgroundColor: `${row.color}1A` }}><row.icon className="h-4 w-4" style={{ color: row.color }} /></span>
+                <span className="min-w-0 flex-1 truncate text-xs font-bold text-[#101828]">{row.label}</span>
                 <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold text-white" style={{ backgroundColor: row.color }}>{row.count}</span>
               </Link>
             ))}
@@ -510,8 +546,33 @@ export default function AdminDashboard() {
         </section>
       </div>
 
-      {/* Donuts + Top products */}
+      {/* Third row: Top Products | Sales by Category | Payment Methods */}
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        <section className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="font-display text-sm font-bold text-[#101828]">Top Products</h2>
+            <Link to="/admin/product-reports" className="text-[10px] font-bold text-[#1674E8] hover:underline">View all</Link>
+          </div>
+          <div className="space-y-2">
+            {topProducts.length === 0 ? (
+              <p className="text-xs text-slate-400">No product sales in this period.</p>
+            ) : topProducts.map((p, i) => (
+              <div key={i} className="flex items-center gap-2.5">
+                {p.image ? (
+                  <img src={p.image} alt={p.name} className="h-9 w-9 shrink-0 rounded-lg object-cover" loading="lazy" />
+                ) : (
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#F5F7FB] text-[#1674E8]"><Package className="h-4 w-4" /></span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-bold text-[#101828]">{p.name}</p>
+                  <p className="text-[10px] text-slate-400">{p.qty} sold</p>
+                </div>
+                <span className="shrink-0 text-[11px] font-extrabold text-[#16A34A]">{formatKES(p.revenue)}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
         <section className="rounded-2xl border border-line bg-white p-4 shadow-sm">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="font-display text-sm font-bold text-[#101828]">Sales by Category</h2>
@@ -525,38 +586,17 @@ export default function AdminDashboard() {
             <h2 className="font-display text-sm font-bold text-[#101828]">Payment Methods</h2>
             <Link to="/admin/orders" className="text-[10px] font-bold text-[#1674E8] hover:underline">View all</Link>
           </div>
-          <Donut slices={paymentSlices} centerLabel="Orders" centerValue={String(recentOrders.length)} />
-        </section>
-
-        <section className="rounded-2xl border border-line bg-white p-4 shadow-sm">
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-display text-sm font-bold text-[#101828]">Top Products</h2>
-            <Link to="/admin/product-reports" className="text-[10px] font-bold text-[#1674E8] hover:underline">View all</Link>
-          </div>
-          <div className="space-y-2">
-            {topProducts.length === 0 ? (
-              <p className="text-xs text-slate-400">No product sales in this period.</p>
-            ) : topProducts.map((p, i) => (
-              <div key={i} className="flex items-center gap-2.5">
-                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#1674E8]/10 text-[11px] font-extrabold text-[#1674E8]">{i + 1}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-bold text-[#101828]">{p.name}</p>
-                  <p className="text-[10px] text-slate-400">{p.qty} sold</p>
-                </div>
-                <span className="shrink-0 text-[11px] font-extrabold text-[#16A34A]">{formatKES(p.revenue)}</span>
-              </div>
-            ))}
-          </div>
+          <Donut slices={paymentSlices} centerLabel="Verified" centerValue={formatKES(paymentSlices.reduce((s, d) => s + d.value, 0))} />
         </section>
       </div>
 
-      {/* Goals + Motivation */}
+      {/* Goals + Growth */}
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <section className="rounded-2xl border border-line bg-white p-4 shadow-sm lg:col-span-2">
           <div className="mb-3 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Target className="h-4 w-4 text-[#1674E8]" />
-              <h2 className="font-display text-sm font-bold text-[#101828]">Your Goals – Monthly Progress</h2>
+              <h2 className="font-display text-sm font-bold text-[#101828]">Your Goals — Monthly Progress</h2>
             </div>
             {isOwner && !editingGoals && (
               <button type="button" onClick={() => { setEditRev(goals.revenueTarget?.toString() || ''); setEditOrd(goals.ordersTarget?.toString() || ''); setEditingGoals(true) }} className="btn btn-outline !h-8 text-[10px] font-bold">Edit targets</button>
@@ -587,39 +627,40 @@ export default function AdminDashboard() {
             <div className="space-y-3">
               {goals.revenueTarget !== null && (
                 <div>
-                  <div className="mb-1 flex justify-between text-[11px] font-bold"><span className="text-[#101828]">Monthly confirmed-sales target</span><span className="text-muted">{formatKES(metrics.monthConfirmedSales)} / {formatKES(goals.revenueTarget)}</span></div>
+                  <div className="mb-1 flex justify-between text-[11px] font-bold"><span className="text-[#101828]">Monthly revenue target</span><span className="text-muted">{formatKES(metrics.monthSales)} / {formatKES(goals.revenueTarget)}</span></div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F0F3F8]"><div className="h-full rounded-full bg-[#1674E8]" style={{ width: `${monthProgress ?? 0}%` }} /></div>
                   <p className="mt-0.5 text-[10px] text-slate-400">{monthProgress}% completed · confirmed sales only</p>
                 </div>
               )}
               {goals.ordersTarget !== null && (
                 <div>
-                  <div className="mb-1 flex justify-between text-[11px] font-bold"><span className="text-[#101828]">Completed-orders target</span><span className="text-muted">{metrics.completedOrders} / {goals.ordersTarget}</span></div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F0F3F8]"><div className="h-full rounded-full bg-[#8B5CF6]" style={{ width: `${ordersProgress ?? 0}%` }} /></div>
+                  <div className="mb-1 flex justify-between text-[11px] font-bold"><span className="text-[#101828]">Monthly orders target</span><span className="text-muted">{metrics.completedOrders} / {goals.ordersTarget}</span></div>
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F0F3F8]"><div className="h-full rounded-full bg-[#16A34A]" style={{ width: `${ordersProgress ?? 0}%` }} /></div>
                   <p className="mt-0.5 text-[10px] text-slate-400">{ordersProgress}% completed · delivered orders only</p>
                 </div>
               )}
             </div>
           )}
-          {!metrics.hasCosts && isOwner && (
-            <p className="mt-3 rounded-lg bg-[#F5F7FB] p-2 text-[10px] text-slate-500">Gross profit is not shown because verified product/acquisition costs are not recorded yet.</p>
-          )}
         </section>
 
-        <section className="flex flex-col justify-between rounded-2xl bg-[#1674E8] p-5 text-white shadow-sm">
-          <div>
-            <TrendingUp className="h-8 w-8 opacity-90" />
+        <section className="relative flex flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-[#1674E8] to-[#0958D9] p-5 text-white shadow-sm">
+          <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-white/10" />
+          <div className="pointer-events-none absolute -bottom-8 -left-4 h-24 w-24 rounded-full bg-white/10" />
+          <div className="relative">
+            <svg viewBox="0 0 64 64" className="h-12 w-12" aria-hidden="true">
+              <g transform="rotate(45 32 32)">
+                <rect x="26" y="6" width="12" height="34" rx="6" fill="#fff" opacity="0.95" />
+                <circle cx="32" cy="18" r="4" fill="#1674E8" />
+                <path d="M26 40 L20 52 L26 48 Z" fill="#fff" opacity="0.9" />
+                <path d="M38 40 L44 52 L38 48 Z" fill="#fff" opacity="0.9" />
+                <path d="M32 44 L32 58" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity="0.8" />
+              </g>
+            </svg>
             <h2 className="mt-2 font-display text-lg font-black">Keep Growing Your Business!</h2>
-            <p className="mt-1 text-xs text-white/90">
-              {goals.revenueTarget === null
-                ? 'Set your monthly targets to start tracking your progress.'
-                : onTrack
-                  ? "You're on track to exceed your monthly goals!"
-                  : 'You’re making progress — keep pushing to reach your monthly goals.'}
-            </p>
+            <p className="mt-1 text-xs text-white/90">Track your performance, serve customers faster and turn every opportunity into growth.</p>
           </div>
-          <Link to="/admin/sales-insights" className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-lg bg-white px-3 py-2 text-xs font-extrabold text-[#1674E8] hover:bg-white/90">
-            View Detailed Reports <ChevronRight className="h-4 w-4" />
+          <Link to="/admin/sales-insights" className="relative mt-4 inline-flex items-center justify-center gap-1.5 rounded-lg bg-white px-3 py-2 text-xs font-extrabold text-[#1674E8] hover:bg-white/90">
+            Explore Business Insights <ChevronRight className="h-4 w-4" />
           </Link>
         </section>
       </div>
