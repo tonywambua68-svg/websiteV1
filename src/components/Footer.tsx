@@ -7,7 +7,6 @@ import { triggerEmailOutbox } from '@/lib/emailTrigger'
 import { useSettingsStore } from '@/store/settingsStore'
 import { MapPin, Mail, ShieldCheck, Truck, CreditCard, RotateCcw } from 'lucide-react'
 import { WhatsAppIcon } from '@/components/WhatsAppIcon'
-import WhereToFindUs from '@/components/WhereToFindUs'
 
 export default function Footer() {
   const settings = useSettingsStore((state) => state.settings)
@@ -71,9 +70,17 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* Where to Find Us */}
+      {/* Contact Link Strip */}
       <div className="wrap pt-10">
-        <WhereToFindUs theme="dark" />
+        <div className="flex flex-col gap-3 rounded-xl border border-white/10 bg-white/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-slate-300">Questions about an order or a product?</p>
+          <Link
+            to="/contact"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-xs font-extrabold text-ink transition-colors hover:bg-slate-200 focus:outline-none focus:ring-2 focus:ring-cyan focus:ring-offset-2 focus:ring-offset-[#101828]"
+          >
+            Contact Us →
+          </Link>
+        </div>
       </div>
 
       {/* 5-column marketplace footer */}

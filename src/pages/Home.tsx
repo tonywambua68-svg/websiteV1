@@ -4,7 +4,6 @@ import { useProductStore } from '@/store/productStore'
 import ProductCard from '@/components/ProductCard'
 import type { CatalogueProduct } from '@/lib/domain'
 import RecentlyViewed from '@/components/RecentlyViewed'
-import WhereToFindUs from '@/components/WhereToFindUs'
 import ShopByCategory from '@/components/ShopByCategory'
 import HeroSlider from '@/components/HeroSlider'
 import CollectionSection, { CountdownPill } from '@/components/CollectionSection'
@@ -418,7 +417,15 @@ export default function Home() {
       <RecentlyViewed />
 
       <div className="wrap mt-12">
-        <WhereToFindUs />
+        <div className="flex flex-col gap-3 rounded-xl border border-line bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted">Questions about an order or a product?</p>
+          <Link
+            to="/contact"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-extrabold text-white transition-colors hover:bg-primary-hover focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+          >
+            Contact Us →
+          </Link>
+        </div>
       </div>
 
       {/* EDUCATIONAL / BUYING GUIDES */}
