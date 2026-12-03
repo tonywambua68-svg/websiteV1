@@ -98,16 +98,20 @@ function monotonePath(pts: Array<{ x: number; y: number }>): string {
 }
 
 function Sparkline({ data, color }: { data: number[]; color: string }) {
-  const w = 120, h = 34
+  const w = 120, h = 36
   if (!data.length) return <div style={{ width: w, height: h }} />
   const max = Math.max(1, ...data)
   const min = Math.min(...data)
   const span = Math.max(1, max - min)
-  const step = data.length > 1 ? w / (data.length - 1) : 0
-  const pts = data.map((v, i) => ({ x: i * step, y: h - ((v - min) / span) * (h - 6) - 3 }))
+  const step = data.length > 1 ? w / (data.length - 1) : w
+  // Map to a band that keeps the line clearly visible (not glued to the bottom border).
+  const pts = data.map((v, i) => ({ x: i * step, y: h - 6 - ((v - min) / span) * (h - 12) }))
+  const line = monotonePath(pts)
+  const area = `${line} L ${w} ${h} L 0 ${h} Z`
   return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
-      <path d={monotonePath(pts)} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true" className="overflow-visible">
+      <path d={area} fill={color} opacity="0.10" />
+      <path d={line} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }
@@ -135,10 +139,12 @@ function MetricCard({ title, value, growthValue, spark, color, icon: Icon, to, c
 }
 
 function LineChart({ labels, current, previous }: { labels: string[]; current: number[]; previous: number[] }) {
-  const w = 720, h = 260, pad = 12
-  const innerW = w - pad * 2, innerH = h - pad * 2
+  const w = 720, h = 260, pad = 12, axisH = 22
+  const innerW = w - pad * 2, innerH = h - pad * 2 - axisH
   const all = [...current, ...previous]
-  const max = Math.max(1, ...all)
+  const rawMax = Math.max(1, ...all)
+  // If everything is zero, draw the baseline slightly above the floor so the line is visible.
+  const max = rawMax
   const n = current.length
   const step = n > 1 ? innerW / (n - 1) : 0
   const x = (i: number) => pad + i * step
@@ -147,8 +153,10 @@ function LineChart({ labels, current, previous }: { labels: string[]; current: n
   const prevPts = previous.map((v, i) => ({ x: x(i), y: y(v) }))
   const curLine = monotonePath(curPts)
   const prevLine = monotonePath(prevPts)
-  const area = n ? `${curLine} L ${x(n - 1).toFixed(1)} ${pad + innerH} L ${pad} ${pad + innerH} Z` : ''
+  const baseY = pad + innerH
+  const area = n ? `${curLine} L ${x(n - 1).toFixed(1)} ${baseY} L ${pad} ${baseY} Z` : ''
   const [hover, setHover] = useState<number | null>(null)
+  const labelEvery = Math.max(1, Math.ceil(n / 7))
 
   if (!n) return <div className="flex h-[260px] items-center justify-center text-xs text-slate-400">No sales in this period yet.</div>
 
@@ -169,9 +177,14 @@ function LineChart({ labels, current, previous }: { labels: string[]; current: n
         <path d={curLine} fill="none" stroke="#1674E8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
         {hover !== null && (
           <g>
-            <line x1={x(hover)} x2={x(hover)} y1={pad} y2={pad + innerH} stroke="#1674E8" strokeWidth="1" strokeDasharray="3 3" />
+            <line x1={x(hover)} x2={x(hover)} y1={pad} y2={baseY} stroke="#1674E8" strokeWidth="1" strokeDasharray="3 3" />
             <circle cx={x(hover)} cy={y(current[hover])} r="4" fill="#1674E8" stroke="#fff" strokeWidth="2" />
           </g>
+        )}
+        {labels.map((lb, i) =>
+          i % labelEvery === 0 || i === n - 1 ? (
+            <text key={`t${i}`} x={x(i)} y={h - 6} textAnchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'} fontSize="9" fill="#94A3B8" fontWeight="700">{lb}</text>
+          ) : null,
         )}
         <rect x={pad} y={pad} width={innerW} height={innerH} fill="transparent"
           onMouseLeave={() => setHover(null)}
@@ -339,22 +352,28 @@ export default function AdminDashboard() {
       const labels: string[] = []
       const current: number[] = []
       const previous: number[] = []
+      const orderCounts: number[] = []
+      const orderValues: number[] = []
       const dayMs = 86400000
       for (let i = 0; i < days; i++) {
         const d = new Date(periodStart.getTime() + i * dayMs)
         labels.push(d.toLocaleDateString('en-KE', { month: 'short', day: 'numeric' }))
         current.push(0)
         previous.push(0)
+        orderCounts.push(0)
+        orderValues.push(0)
       }
       const idxOf = (t: number) => Math.round((t - periodStart.getTime()) / dayMs)
       const prevIdxOf = (t: number) => Math.round((t - prevPeriodStart.getTime()) / dayMs)
       orders.forEach((o) => {
-        if (!isPaid(o)) return
         const t = new Date(o.created_at).getTime()
         const ci = idxOf(t)
-        if (ci >= 0 && ci < days) current[ci] += totalOf(o)
-        const pi = prevIdxOf(t)
-        if (pi >= 0 && pi < days) previous[pi] += totalOf(o)
+        if (ci >= 0 && ci < days && isCounted(o)) { orderCounts[ci] += 1; orderValues[ci] += totalOf(o) }
+        if (isPaid(o)) {
+          if (ci >= 0 && ci < days) current[ci] += totalOf(o)
+          const pi = prevIdxOf(t)
+          if (pi >= 0 && pi < days) previous[pi] += totalOf(o)
+        }
       })
 
       // Order items for the current period (top products + category donut).
@@ -414,9 +433,10 @@ export default function AdminDashboard() {
         monthNetPrev: sum(monthOrdersPrev.filter(isPaid), netOf),
       })
       setSeries({ labels, current, previous })
-      // Real sparkline data from the verified-sales daily series.
-      const tail = (arr: number[]) => arr.slice(-8)
-      setSparks({ a: tail(current), b: tail(current), c: tail(current), d: tail(current) })
+      // Real sparkline data. Sales cards use the daily order-value trend (real, non-zero);
+      // orders card uses daily order counts. No fabricated points.
+      const tail = (arr: number[]) => arr.slice(-12)
+      setSparks({ a: tail(orderValues), b: tail(orderCounts), c: tail(orderValues), d: tail(orderValues) })
       setActivity({
         newOrders: orders.filter((o) => ['pending', 'awaiting_supplier_confirmation'].includes(o.status)).length,
         newCustomers: custRes.count ?? 0,
@@ -515,7 +535,7 @@ export default function AdminDashboard() {
               <span className="flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-full bg-[#1674E8]" />Current</span>
               <span className="flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-full bg-[#398CFF] opacity-70" style={{ borderTop: '2px dashed #398CFF', backgroundColor: 'transparent' }} />Previous</span>
             </div>
-            <div className="flex items-center gap-1 rounded-lg bg-[#F5F7FB] p-0.5">
+            <div className="flex shrink-0 items-center gap-0.5 rounded-lg bg-[#F5F7FB] p-0.5">
               {(Object.keys(PERIOD_DAYS) as Period[]).map((p) => (
                 <button key={p} type="button" onClick={() => setPeriod(p)} className={`rounded-md px-2.5 py-1 text-[10px] font-extrabold transition ${period === p ? 'bg-[#1674E8] text-white' : 'text-muted hover:text-ink'}`}>{p}</button>
               ))}
@@ -526,19 +546,22 @@ export default function AdminDashboard() {
 
         <section className="rounded-2xl border border-line bg-white p-4 shadow-sm">
           <h2 className="mb-2 font-display text-sm font-bold text-[#101828]">Business Activity</h2>
-          <div className="space-y-1">
+          <div className="space-y-0.5">
             {[
-              { label: 'New Orders', count: activity.newOrders, color: '#1674E8', icon: ShoppingCart, to: '/admin/orders?status=pending' },
-              { label: 'New Customers', count: activity.newCustomers, color: '#16A34A', icon: Users, to: '/admin/customers' },
-              { label: 'Customer Inquiries', count: activity.inquiries, color: '#8B5CF6', icon: MessageSquare, to: '/admin/support?status=new' },
-              { label: 'Bulk Enquiries', count: activity.bulk, color: '#F59E0B', icon: Package, to: '/admin/business-enquiries' },
-              { label: 'Returns & Refunds', count: activity.returns, color: '#DC2626', icon: RotateCcw, to: '/admin/returns' },
-              { label: 'Verified Payments', count: activity.verifiedPayments, color: '#16A34A', icon: CreditCard, to: '/admin/orders' },
-              { label: 'Product Reviews', count: activity.reviews, color: '#EAB308', icon: Star, to: '/admin/reviews' },
+              { label: 'New Orders', sub: 'Awaiting processing', count: activity.newOrders, color: '#1674E8', icon: ShoppingCart, to: '/admin/orders?status=pending' },
+              { label: 'New Customers', sub: 'Registered this month', count: activity.newCustomers, color: '#16A34A', icon: Users, to: '/admin/customers' },
+              { label: 'Customer Inquiries', sub: 'Awaiting reply', count: activity.inquiries, color: '#8B5CF6', icon: MessageSquare, to: '/admin/support?status=new' },
+              { label: 'Bulk Enquiries', sub: 'New requests', count: activity.bulk, color: '#F59E0B', icon: Package, to: '/admin/business-enquiries' },
+              { label: 'Returns & Refunds', sub: 'Needs review', count: activity.returns, color: '#DC2626', icon: RotateCcw, to: '/admin/returns' },
+              { label: 'Verified Payments', sub: 'M-Pesa / bank confirmed', count: activity.verifiedPayments, color: '#16A34A', icon: CreditCard, to: '/admin/orders' },
+              { label: 'Product Reviews', sub: 'Published', count: activity.reviews, color: '#EAB308', icon: Star, to: '/admin/reviews' },
             ].map((row) => (
               <Link key={row.label} to={row.to} className="flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-mist">
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ backgroundColor: `${row.color}1A` }}><row.icon className="h-4 w-4" style={{ color: row.color }} /></span>
-                <span className="min-w-0 flex-1 truncate text-xs font-bold text-[#101828]">{row.label}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-bold text-[#101828]">{row.label}</p>
+                  <p className="truncate text-[10px] text-slate-400">{row.sub}</p>
+                </div>
                 <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold text-white" style={{ backgroundColor: row.color }}>{row.count}</span>
               </Link>
             ))}

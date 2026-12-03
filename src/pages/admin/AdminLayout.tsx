@@ -167,7 +167,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
         <Logo compact />
         <div className="min-w-0">
           <p className="truncate text-[11px] font-extrabold uppercase tracking-wider text-white">OREMITECH</p>
-          <p className="truncate text-[9px] font-bold uppercase tracking-wider text-[#398CFF]">Solutions</p>
+          <p className="truncate text-[9px] font-bold uppercase tracking-[0.18em] text-[#94A3B8]">Kenya · Solutions</p>
         </div>
         <button type="button" onClick={() => setMobileOpen(false)} className="ml-auto rounded p-1 text-slate-400 hover:text-white lg:hidden" aria-label="Close menu">
           <X className="h-5 w-5" />
