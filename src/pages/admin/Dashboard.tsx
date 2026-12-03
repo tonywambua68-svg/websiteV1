@@ -170,9 +170,15 @@ function LineChart({ labels, current, previous, basis }: { labels: string[]; cur
             <stop offset="100%" stopColor="#1674E8" stopOpacity="0" />
           </linearGradient>
         </defs>
-        {[0, 0.25, 0.5, 0.75, 1].map((g) => (
-          <line key={g} x1={padL} x2={w - padR} y1={padT + innerH * g} y2={padT + innerH * g} stroke="#E5EAF2" strokeWidth="1" />
-        ))}
+        {[0, 0.25, 0.5, 0.75, 1].map((g) => {
+          const val = max * g
+          return (
+            <>
+              <line key={`g${g}`} x1={padL} x2={w - padR} y1={padT + innerH * g} y2={padT + innerH * g} stroke="#E5EAF2" strokeWidth="1" />
+              <text key={`y${g}`} x={padL - 10} y={padT + innerH * g + 3} textAnchor="end" fontSize="9" fill="#94A3B8" fontWeight="600">{fmtTick(val)}</text>
+            </>
+          )
+        })}
         <path d={area} fill="url(#salesFill)" />
         {n > 1 && <path d={prevLine} fill="none" stroke="#398CFF" strokeWidth="2" strokeDasharray="5 5" strokeLinecap="round" strokeLinejoin="round" opacity="0.7" />}
         <path d={curLine} fill="none" stroke="#1674E8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -198,9 +204,9 @@ function LineChart({ labels, current, previous, basis }: { labels: string[]; cur
         />
       </svg>
       {hover !== null && (
-        <div className="pointer-events-none absolute rounded-lg border border-line bg-white px-2.5 py-1.5 text-[11px] shadow-lg" style={{ left: `${(x(hover) / w) * 100}%`, top: 8 }}>
-          <p className="font-bold text-[#101828]">{labels[hover]}</p>
-          <p className="text-[#1674E8]">Sales: {formatKES(current[hover])}</p>
+        <div className="pointer-events-none absolute rounded-lg border border-[#374151] bg-[#1F2937] px-2.5 py-1.5 text-[11px] shadow-xl" style={{ left: `${(x(hover) / w) * 100}%`, top: 8 }}>
+          <p className="font-bold text-white">{labels[hover]}</p>
+          <p className="text-[#398CFF]">Sales: {formatKES(current[hover])}</p>
           <p className="text-slate-400">Prev: {formatKES(previous[hover] ?? 0)}</p>
         </div>
       )}
