@@ -223,7 +223,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
     <Guard roles={['owner', 'manager']}>
       <div className="flex min-h-screen bg-[#F5F7FB] text-[#101828]">
         {/* Desktop sidebar */}
-        <aside className="hidden w-64 shrink-0 lg:sticky lg:top-0 lg:flex lg:h-screen">{sidebar}</aside>
+        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 self-start lg:flex">{sidebar}</aside>
 
         {/* Mobile drawer */}
         {mobileOpen && (
