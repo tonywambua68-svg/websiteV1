@@ -284,7 +284,7 @@ function StatusBadge({ status }: { status: string }) {
     paid: 'bg-[#16A34A]/10 text-[#16A34A]',
     processing: 'bg-[#1674E8]/10 text-[#1674E8]',
     ready_for_delivery: 'bg-[#1674E8]/10 text-[#1674E8]',
-    dispatched: 'bg-[#1674E8]/10 text-[#1674E8]',
+    dispatched: 'bg-[#8B5CF6]/10 text-[#8B5CF6]',
     pending: 'bg-[#F59E0B]/10 text-[#F59E0B]',
     awaiting_payment: 'bg-[#F59E0B]/10 text-[#F59E0B]',
     awaiting_supplier_confirmation: 'bg-[#F59E0B]/10 text-[#F59E0B]',
@@ -676,7 +676,7 @@ export default function AdminDashboard() {
               <h2 className="font-display text-sm font-bold text-[#101828]">Your Goals — Monthly Progress</h2>
             </div>
             {isOwner && !editingGoals && (
-              <button type="button" onClick={() => { setEditRev(goals.revenueTarget?.toString() || ''); setEditOrd(goals.ordersTarget?.toString() || ''); setEditingGoals(true) }} className="btn btn-outline !h-8 text-[10px] font-bold">Edit targets</button>
+              <button type="button" onClick={() => { setEditRev(goals.revenueTarget?.toString() || ''); setEditOrd(goals.ordersTarget?.toString() || ''); setEditingGoals(true) }} className="btn btn-outline !h-8 text-[10px] font-bold">Set New Goal</button>
             )}
           </div>
 
@@ -699,7 +699,7 @@ export default function AdminDashboard() {
               </div>
             </form>
           ) : goals.revenueTarget === null && goals.ordersTarget === null ? (
-            <p className="text-xs text-slate-400">No monthly targets set yet.{isOwner ? ' Click “Edit targets” to configure your goals.' : ' The owner can configure targets.'}</p>
+            <p className="text-xs text-slate-400">No goals set yet.{isOwner ? ' Click “Set New Goal” to configure your targets.' : ''}</p>
           ) : (
             <div className="space-y-3">
               {goals.revenueTarget !== null && (
@@ -734,10 +734,14 @@ export default function AdminDashboard() {
               </g>
             </svg>
             <h2 className="mt-2 font-display text-lg font-black">Keep Growing Your Business!</h2>
-            <p className="mt-1 text-xs text-white/90">Track your performance, serve customers faster and turn every opportunity into growth.</p>
+            {goals.revenueTarget !== null ? (
+              <p className="mt-1 text-xs text-white/90">You&rsquo;re at {monthProgress ?? 0}% of your monthly revenue goal.</p>
+            ) : (
+              <p className="mt-1 text-xs text-white/90">Set a monthly revenue goal to track your progress.</p>
+            )}
           </div>
           <Link to="/admin/sales-insights" className="relative mt-4 inline-flex items-center justify-center gap-1.5 rounded-lg bg-white px-3 py-2 text-xs font-extrabold text-[#1674E8] hover:bg-white/90">
-            Explore Business Insights <ChevronRight className="h-4 w-4" />
+            View Detailed Reports <ChevronRight className="h-4 w-4" />
           </Link>
         </section>
       </div>
