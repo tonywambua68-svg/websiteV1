@@ -2,13 +2,29 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
-  ChevronDown,
+  ChevronRight,
   Laptop,
   Monitor,
-  HardDrive,
+  Mouse,
+  Keyboard,
+  Printer,
+  Headphones,
+  Gamepad2,
+  Battery,
+  Projector,
+  Smartphone,
+  Camera,
+  Server,
   Cpu,
-  Phone,
-  ShieldCheck,
+  HardDrive,
+  Tablet,
+  Watch,
+  Speaker,
+  Router,
+  Wifi,
+  Usb,
+  Power,
+  Package,
   X,
 } from 'lucide-react'
 import { useCategoryNav } from '@/hooks/useCategoryNav'
@@ -18,31 +34,41 @@ interface MegaMenuProps {
   onClose?: () => void
 }
 
-const MENU_TRANSITION_MS = 180
-
 function deptIcon(name: string): React.ComponentType<{ className?: string }> {
   const n = name.toLowerCase()
-  if (n.includes('laptop') || n.includes('computer')) return Laptop
+  if (n.includes('laptop')) return Laptop
+  if (n.includes('desktop') || n.includes('computer')) return Monitor
   if (n.includes('monitor') || n.includes('display') || n.includes('screen')) return Monitor
-  if (n.includes('storage') || n.includes('ssd') || n.includes('drive')) return HardDrive
-  if (n.includes('workstation') || n.includes('processor') || n.includes('cpu') || n.includes('component')) return Cpu
-  if (n.includes('accessor') || n.includes('charger') || n.includes('cable') || n.includes('bag')) return Phone
-  return ShieldCheck
+  if (n.includes('mouse')) return Mouse
+  if (n.includes('keyboard')) return Keyboard
+  if (n.includes('printer') || n.includes('print')) return Printer
+  if (n.includes('headphone') || n.includes('audio') || n.includes('speaker')) return Headphones
+  if (n.includes('gaming') || n.includes('game')) return Gamepad2
+  if (n.includes('battery') || n.includes('power') || n.includes('charger')) return Battery
+  if (n.includes('projector')) return Projector
+  if (n.includes('phone') || n.includes('smartphone') || n.includes('mobile')) return Smartphone
+  if (n.includes('tablet') || n.includes('ipad')) return Tablet
+  if (n.includes('camera') || n.includes('webcam') || n.includes('security')) return Camera
+  if (n.includes('server')) return Server
+  if (n.includes('processor') || n.includes('cpu') || n.includes('component')) return Cpu
+  if (n.includes('storage') || n.includes('ssd') || n.includes('drive') || n.includes('hard')) return HardDrive
+  if (n.includes('watch') || n.includes('wearable')) return Watch
+  if (n.includes('router') || n.includes('network') || n.includes('wifi')) return Router
+  if (n.includes('accessor') || n.includes('cable') || n.includes('bag')) return Usb
+  if (n.includes('software') || n.includes('program') || n.includes('app')) return Package
+  return Package
 }
 
 export default function MegaMenu({ isOpen: propIsOpen, onClose: propOnClose }: MegaMenuProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [activeSlug, setActiveSlug] = useState<string | null>(null)
-  const [panelHovered, setPanelHovered] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
   const menuRef = useRef<HTMLDivElement>(null)
   const { departments, loading } = useCategoryNav()
 
-  const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-
   const isOpen = propIsOpen ?? isMenuOpen
+
   const onClose = useCallback(() => {
     setIsMenuOpen(false)
     setActiveSlug(null)
@@ -72,119 +98,125 @@ export default function MegaMenu({ isOpen: propIsOpen, onClose: propOnClose }: M
     }
   }, [isOpen, onClose])
 
-  const handleKeyDown = useCallback((event: React.KeyboardEvent) => {
-    if (event.key === 'Escape') onClose()
-  }, [onClose])
+  const handleNavClick = useCallback((to: string) => {
+    navigate(to)
+    onClose()
+  }, [navigate, onClose])
 
-  const openWithDelay = useCallback(() => {
-    if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null }
-    openTimer.current = setTimeout(() => setIsMenuOpen(true), MENU_TRANSITION_MS)
-  }, [])
-
-  const closeWithDelay = useCallback(() => {
-    if (panelHovered) return
-    if (openTimer.current) { clearTimeout(openTimer.current); openTimer.current = null }
-    closeTimer.current = setTimeout(() => { setIsMenuOpen(false); setActiveSlug(null) }, MENU_TRANSITION_MS)
-  }, [panelHovered])
-
-  const handleMouseEnter = useCallback(() => { setPanelHovered(false); openWithDelay() }, [openWithDelay])
-  const handleMouseLeave = useCallback(() => { if (!panelHovered) closeWithDelay() }, [closeWithDelay, panelHovered])
-  const handlePanelMouseEnter = useCallback(() => {
-    setPanelHovered(true)
-    if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null }
-  }, [])
-  const handlePanelMouseLeave = useCallback(() => { setPanelHovered(false); closeWithDelay() }, [closeWithDelay])
-
-  const handleNavClick = useCallback((to: string) => { navigate(to); onClose() }, [navigate, onClose])
+  const activeDept = departments.find((d) => d.slug === activeSlug)
 
   return (
-    <div
-      ref={menuRef}
-      className="relative lg:block"
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      onKeyDown={handleKeyDown}
-      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onClose() }}
-    >
+    <div ref={menuRef} className="relative">
       {isOpen && (
-        <div onMouseEnter={handlePanelMouseEnter} onMouseLeave={handlePanelMouseLeave} className="absolute top-full left-0 right-0 z-40 mt-0">
+        <div className="absolute left-0 right-0 top-full z-50 mt-1">
           <div className="wrap mx-auto">
-            <div className="rounded-xl border border-line bg-white shadow-xl">
-              <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-                <h2 className="font-display text-sm font-extrabold text-ink sm:text-base">All Categories</h2>
-                <div className="flex items-center gap-2">
-                  <Link
-                    to="/categories"
-                    onClick={() => { handleNavClick('/categories'); onClose() }}
-                    className="link-pill"
-                  >
-                    Explore all categories <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                  <Link
-                    to="/shop"
-                    onClick={() => { handleNavClick('/shop'); onClose() }}
-                    className="link-pill"
-                  >
-                    View all products <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="rounded p-1 text-muted transition-colors hover:bg-mist hover:text-ink"
-                    aria-label="Close menu"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
+            <div className="overflow-hidden rounded-xl border border-white/10 bg-[#1E293B] shadow-2xl">
+              {/* Header */}
+              <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
+                <h2 className="font-display text-sm font-extrabold text-white">All Categories</h2>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
+                  aria-label="Close menu"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
 
+              {/* Two-pane body */}
               {loading ? (
-                <p className="p-6 text-sm text-muted">Loading categories…</p>
+                <p className="p-6 text-sm text-slate-400">Loading categories…</p>
               ) : departments.length === 0 ? (
-                <p className="p-6 text-sm text-muted">No categories yet.</p>
+                <p className="p-6 text-sm text-slate-400">No categories yet.</p>
               ) : (
-                <div className="grid max-h-[70vh] grid-cols-2 gap-x-6 gap-y-5 overflow-y-auto p-4 sm:grid-cols-3 lg:grid-cols-4">
-                  {departments.map((dept) => {
-                    const Icon = deptIcon(dept.name)
-                    return (
-                      <div key={dept.slug} className="min-w-0">
-                        <div className="flex items-center justify-between gap-2">
+                <div className="flex max-h-[65vh] overflow-hidden">
+                  {/* Left pane: category list */}
+                  <div className="w-[280px] shrink-0 overflow-y-auto border-r border-white/10 py-1.5">
+                    {departments.map((dept) => {
+                      const Icon = deptIcon(dept.name)
+                      const hasChildren = dept.children.length > 0
+                      const isActive = activeSlug === dept.slug
+                      return (
+                        <div
+                          key={dept.slug}
+                          onMouseEnter={() => hasChildren && setActiveSlug(dept.slug)}
+                        >
                           <Link
                             to={`/category/${dept.slug}`}
-                            onClick={() => { handleNavClick(`/category/${dept.slug}`); onClose() }}
-                            className="flex min-w-0 items-center gap-2 text-sm font-bold text-ink transition-colors hover:text-primary"
+                            onClick={() => handleNavClick(`/category/${dept.slug}`)}
+                            className={`flex items-center gap-2.5 px-4 py-2.5 text-sm transition-colors ${
+                              isActive
+                                ? 'bg-[#1677FF] text-white'
+                                : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                            }`}
                           >
-                            <Icon className="h-4 w-4 shrink-0 text-primary" />
-                            <span className="truncate">{dept.name}</span>
-                          </Link>
-                          <Link
-                            to={`/category/${dept.slug}`}
-                            onClick={() => { handleNavClick(`/category/${dept.slug}`); onClose() }}
-                            className="shrink-0 text-[11px] font-bold text-primary hover:underline"
-                          >
-                            View all
+                            <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-white' : 'text-[#1677FF]'}`} />
+                            <span className="flex-1 truncate font-medium">{dept.name}</span>
+                            {hasChildren && (
+                              <ChevronRight className={`h-3.5 w-3.5 shrink-0 transition-transform ${isActive ? 'rotate-90 text-white' : 'text-slate-500'}`} />
+                            )}
                           </Link>
                         </div>
-                        {dept.children.length > 0 && (
-                          <ul className="mt-1.5 space-y-1 border-l border-line pl-3">
-                            {dept.children.map((c) => (
-                              <li key={c.slug}>
-                                <Link
-                                  to={`/category/${c.slug}`}
-                                  onClick={() => { handleNavClick(`/category/${c.slug}`); onClose() }}
-                                  className="block truncate text-xs text-muted transition-colors hover:text-primary"
-                                >
-                                  {c.name}
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
+                      )
+                    })}
+                  </div>
+
+                  {/* Right pane: subcategory flyout */}
+                  <div className="flex-1 overflow-y-auto p-4">
+                    {activeDept && activeDept.children.length > 0 ? (
+                      <div>
+                        <div className="mb-3 flex items-center justify-between">
+                          <h3 className="text-sm font-bold text-white">{activeDept.name}</h3>
+                          <Link
+                            to={`/category/${activeDept.slug}`}
+                            onClick={() => handleNavClick(`/category/${activeDept.slug}`)}
+                            className="text-xs font-bold text-[#1677FF] hover:text-blue-400 transition-colors"
+                          >
+                            View all {activeDept.name} →
+                          </Link>
+                        </div>
+                        <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+                          {activeDept.children.map((child) => (
+                            <Link
+                              key={child.slug}
+                              to={`/category/${child.slug}`}
+                              onClick={() => handleNavClick(`/category/${child.slug}`)}
+                              className="rounded-lg px-3 py-2 text-sm text-slate-300 transition-colors hover:bg-[#F1F5F9] hover:text-[#1677FF]"
+                            >
+                              {child.name}
+                            </Link>
+                          ))}
+                        </div>
                       </div>
-                    )
-                  })}
+                    ) : (
+                      <div className="flex h-full items-center justify-center">
+                        <p className="text-sm text-slate-500">
+                          {activeDept ? 'No subcategories — click to browse all products in this category.' : 'Hover over a category to see subcategories.'}
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
+
+              {/* Footer */}
+              <div className="flex items-center gap-3 border-t border-white/10 bg-[#0F172A] px-4 py-2.5">
+                <Link
+                  to="/categories"
+                  onClick={() => handleNavClick('/categories')}
+                  className="rounded-lg px-3 py-1.5 text-xs font-bold text-slate-300 transition-colors hover:bg-[#F1F5F9] hover:text-[#1677FF]"
+                >
+                  Explore all categories →
+                </Link>
+                <Link
+                  to="/shop"
+                  onClick={() => handleNavClick('/shop')}
+                  className="rounded-lg px-3 py-1.5 text-xs font-bold text-slate-300 transition-colors hover:bg-[#F1F5F9] hover:text-[#1677FF]"
+                >
+                  View all products →
+                </Link>
+              </div>
             </div>
           </div>
         </div>
