@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import AdminLayout from './AdminLayout'
 import { getSupabase } from '@/lib/supabase'
 import { triggerEmailOutbox } from '@/lib/emailTrigger'
@@ -92,6 +93,20 @@ export default function AdminOrders() {
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' }>({ key: 'created_at', direction: 'desc' })
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize] = useState(20)
+  const [openMenu, setOpenMenu] = useState<{ id: string; top: number; left: number } | null>(null)
+
+  useEffect(() => {
+    if (!openMenu) return
+    const close = () => setOpenMenu(null)
+    window.addEventListener('scroll', close, true)
+    window.addEventListener('resize', close)
+    return () => {
+      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('resize', close)
+    }
+  }, [openMenu])
+
+  const menuOrder = openMenu ? orders.find((o) => o.id === openMenu.id) ?? null : null
 
   // Summary stats
   const stats = useMemo(() => {
@@ -288,38 +303,16 @@ export default function AdminOrders() {
           <div className="relative inline-block">
             <button
               type="button"
+              onClick={(e) => {
+                const r = e.currentTarget.getBoundingClientRect()
+                const left = Math.max(8, Math.min(r.right - 190, window.innerWidth - 198))
+                setOpenMenu(openMenu?.id === ord.id ? null : { id: ord.id, top: r.bottom + 4, left })
+              }}
               className="inline-flex items-center justify-center rounded-lg p-1.5 text-muted hover:text-teal transition-colors"
               title="More actions"
             >
               <MoreHorizontal className="h-4 w-4" />
             </button>
-            <div className="absolute right-0 top-full z-20 mt-1 min-w-[180px] rounded-lg border border-line bg-card shadow-xl py-1">
-              {ord.guest_email && (
-                <button
-                  type="button"
-                  onClick={() => handleSendInvoice(ord.id)}
-                  className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] font-bold text-ink hover:bg-mist"
-                >
-                  <Mail className="h-3.5 w-3.5" /> Send Invoice Email
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => handleDownloadInvoice(ord)}
-                className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] font-bold text-ink hover:bg-mist"
-              >
-                <Download className="h-3.5 w-3.5" /> Download Invoice
-              </button>
-              {!['cancelled', 'refunded', 'delivered', 'paid'].includes(ord.status) && (
-                <button
-                  type="button"
-                  onClick={() => handleAdvanceStatus(ord.id, 'cancelled')}
-                  className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] font-bold text-error hover:bg-mist"
-                >
-                  <X className="h-3.5 w-3.5" /> Cancel Order
-                </button>
-              )}
-            </div>
           </div>
         </div>
       </td>
@@ -421,11 +414,13 @@ export default function AdminOrders() {
                   { key: 'status', label: 'Status' },
                   { key: 'created_at', label: 'Date' },
                 ].map((col) => (
-                  <th key={col.key} className="px-4 py-3 cursor-pointer hover:text-teal select-none flex items-center gap-1" onClick={() => handleSort(col.key)}>
-                    {col.label}
-                    {sortConfig.key === col.key && (
-                      <span className="inline-flex">{sortConfig.direction === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}</span>
-                    )}
+                  <th key={col.key} className="px-4 py-3 cursor-pointer hover:text-teal select-none" onClick={() => handleSort(col.key)}>
+                    <span className="inline-flex items-center gap-1">
+                      {col.label}
+                      {sortConfig.key === col.key && (
+                        <span className="inline-flex">{sortConfig.direction === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}</span>
+                      )}
+                    </span>
                   </th>
                 ))}
                 <th className="px-4 py-3 text-right">Actions</th>
@@ -703,6 +698,43 @@ export default function AdminOrders() {
             </form>
           </div>
         </div>
+      )}
+
+      {openMenu && menuOrder && createPortal(
+        <>
+          <div className="fixed inset-0 z-[59]" onClick={() => setOpenMenu(null)} />
+          <div
+            className="fixed z-[60] min-w-[190px] rounded-lg border border-line bg-card py-1 shadow-xl"
+            style={{ top: openMenu.top, left: openMenu.left }}
+          >
+            {menuOrder.guest_email && (
+              <button
+                type="button"
+                onClick={() => { setOpenMenu(null); handleSendInvoice(menuOrder.id) }}
+                className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] font-bold text-ink hover:bg-mist"
+              >
+                <Mail className="h-3.5 w-3.5" /> Send Invoice Email
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => { setOpenMenu(null); handleDownloadInvoice(menuOrder) }}
+              className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] font-bold text-ink hover:bg-mist"
+            >
+              <Download className="h-3.5 w-3.5" /> Download Invoice
+            </button>
+            {!['cancelled', 'refunded', 'delivered', 'paid'].includes(menuOrder.status) && (
+              <button
+                type="button"
+                onClick={() => { setOpenMenu(null); handleAdvanceStatus(menuOrder.id, 'cancelled') }}
+                className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] font-bold text-error hover:bg-mist"
+              >
+                <X className="h-3.5 w-3.5" /> Cancel Order
+              </button>
+            )}
+          </div>
+        </>,
+        document.body,
       )}
     </AdminLayout>
   )

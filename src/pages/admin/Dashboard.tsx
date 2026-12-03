@@ -200,6 +200,8 @@ export default function AdminDashboard() {
     cancelledOrders: 0,
     completedOrders: 0,
     totalRevenue: 0,
+    totalOrderValue: 0,
+    paidOrderCount: 0,
     averageOrderValue: 0,
     knownProductCost: 0,
     expensesTotal: 0,
@@ -367,10 +369,17 @@ export default function AdminDashboard() {
       const revenue = paidPeriodOrders.reduce((s, o) => s + Number(o.total || 0), 0)
       const previousRevenue = previousOrders.filter(isPaymentConfirmed)
         .reduce((sum, order) => sum + Number(order.total || 0), 0)
+      // Total order value for the period across all non-cancelled/non-refunded orders
+      // (paid + pending + awaiting payment). This is the "shop turnover" figure and is
+      // intentionally distinct from paid revenue so a 0 paid-revenue day is explainable.
+      const totalOrderValue = periodOrders
+        .filter((o) => !['cancelled', 'refunded'].includes(o.status))
+        .reduce((sum, o) => sum + Number(o.total || 0), 0)
+      const paidOrderCount = paidPeriodOrders.length
       const trendPercent = (current: number, previous: number) => previous > 0
         ? Math.round(((current - previous) / previous) * 100)
         : current > 0 ? null : 0
-      const aov = paidPeriodOrders.length > 0 ? revenue / paidPeriodOrders.length : 0
+      const aov = paidOrderCount > 0 ? revenue / paidOrderCount : 0
 
       const totalCustomers = profiles.filter((p) => p.role === 'customer').length
       const newCustomers = profiles.filter(
@@ -424,6 +433,8 @@ export default function AdminDashboard() {
         cancelledOrders,
         completedOrders,
         totalRevenue: revenue,
+        totalOrderValue,
+        paidOrderCount,
         averageOrderValue: aov,
         knownProductCost: financeData?.known_product_cost ?? 0,
         expensesTotal: financeData?.expenses_total ?? 0,
@@ -659,7 +670,7 @@ export default function AdminDashboard() {
         <section className="mb-4 rounded-[14px] border border-[#22304D] bg-[#111A2E] p-5 sm:p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#9AA7BD]">Revenue · {rangeLabel(dateRange)}</p>
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#9AA7BD]">Paid revenue · {rangeLabel(dateRange)}</p>
               <div className="mt-1 flex flex-wrap items-center gap-3">
                 <p className="font-display text-[44px] font-black leading-none text-[#E8EEFB]">{canViewSales ? formatKES(stats.totalRevenue) : '—'}</p>
                 {canViewSales && stats.revenueTrend !== null && stats.revenueTrend !== undefined && (
@@ -668,10 +679,15 @@ export default function AdminDashboard() {
                   </span>
                 )}
               </div>
+              {canViewSales && (
+                <p className="mt-1 text-[11px] text-[#9AA7BD]">
+                  {stats.paidOrderCount} paid order{stats.paidOrderCount === 1 ? '' : 's'} · Total order value (all statuses) <span className="font-bold text-[#E8EEFB]">{formatKES(stats.totalOrderValue)}</span>
+                </p>
+              )}
             </div>
             <div className="flex items-center gap-4 text-[11px] font-bold text-[#9AA7BD]">
-              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#60A5FA]" />Revenue</span>
-              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#34D399]" />Profit</span>
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#60A5FA]" />Paid revenue</span>
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#34D399]" />Est. profit</span>
             </div>
           </div>
           <div className="mt-4"><AreaChart series={series} /></div>
@@ -689,14 +705,14 @@ export default function AdminDashboard() {
                   <p className="text-[11px] text-[#9AA7BD]">per paid order</p>
                 </div>
                 <div>
-                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#9AA7BD]">Gross profit</p>
-                  <p className="mt-1 font-display text-[22px] font-bold text-[#34D399]">{formatKES(stats.grossProfit)}</p>
-                  <p className="text-[11px] text-[#9AA7BD]">{stats.totalRevenue > 0 ? `${Math.round((Math.max(0, stats.grossProfit) / stats.totalRevenue) * 100)}% margin` : '—'}</p>
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#9AA7BD]">Total order value</p>
+                  <p className="mt-1 font-display text-[22px] font-bold text-[#E8EEFB]">{formatKES(stats.totalOrderValue)}</p>
+                  <p className="text-[11px] text-[#9AA7BD]">all non-cancelled orders</p>
                 </div>
                 <div>
-                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#9AA7BD]">Net profit</p>
-                  <p className="mt-1 font-display text-[22px] font-bold text-[#E8EEFB]">{formatKES(stats.grossProfit - stats.expensesTotal)}</p>
-                  <p className="text-[11px] text-[#9AA7BD]">after recorded expenses</p>
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#9AA7BD]">Paid revenue</p>
+                  <p className="mt-1 font-display text-[22px] font-bold text-[#34D399]">{formatKES(stats.totalRevenue)}</p>
+                  <p className="text-[11px] text-[#9AA7BD]">confirmed payments only</p>
                 </div>
               </>
             ) : (
@@ -775,8 +791,8 @@ export default function AdminDashboard() {
         {/* QUICK STATS GRID */}
         <div className="mb-4 grid gap-4 sm:grid-cols-3">
           {statCard('Catalogue products', stats.totalProducts, `${stats.publishedProducts} published · ${stats.pendingApproval} awaiting approval`, Package, 'text-[#60A5FA]', '/admin/products')}
-          {statCard('Available stock', stats.ownedStock, `(+${stats.supplierStock} supplier) · ${stats.lowStockCount} low stock`, Boxes, 'text-[#60A5FA]', '/admin/inventory')}
-          {statCard('Low stock models', stats.lowStockCount, 'models at 2 units or fewer', AlertTriangle, 'text-amber-400', '/admin/inventory')}
+          {statCard('Available units (owned)', stats.ownedStock, `(+${stats.supplierStock} supplier units) · ${stats.lowStockCount} low-stock models`, Boxes, 'text-[#60A5FA]', '/admin/inventory')}
+          {statCard('Low-stock models', stats.lowStockCount, 'models with 2 or fewer units available', AlertTriangle, 'text-amber-400', '/admin/inventory')}
         </div>
 
         {/* OPERATIONS HUB */}
