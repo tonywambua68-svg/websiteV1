@@ -5,7 +5,8 @@ import SocialLinks from '@/components/SocialLinks'
 import { getSupabase } from '@/lib/supabase'
 import { triggerEmailOutbox } from '@/lib/emailTrigger'
 import { useSettingsStore } from '@/store/settingsStore'
-import { Phone, MapPin, Mail, ShieldCheck, Truck, CreditCard, RotateCcw } from 'lucide-react'
+import { MapPin, Mail, ShieldCheck, Truck, CreditCard, RotateCcw } from 'lucide-react'
+import { WhatsAppIcon } from '@/components/WhatsAppIcon'
 import WhereToFindUs from '@/components/WhereToFindUs'
 
 export default function Footer() {
@@ -150,8 +151,8 @@ export default function Footer() {
           </div>
           <div className="mt-4 space-y-2 text-xs">
             {settings.whatsapp_e164 && (
-              <a className="flex items-center gap-2 text-slate-300 hover:text-white transition-colors" href={`https://wa.me/${settings.whatsapp_e164.replace(/\D/g, '')}`} target="_blank" rel="noreferrer">
-                <Phone className="h-4 w-4 text-success shrink-0" /><span>WhatsApp</span>
+              <a className="flex items-center gap-2 text-slate-300 hover:text-white transition-colors" href={`https://wa.me/${settings.whatsapp_e164.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp">
+                <WhatsAppIcon className="h-4 w-4 text-[#25D366] shrink-0" /><span>WhatsApp</span>
               </a>
             )}
             <a href="#newsletter" className="hover:text-white transition-colors">Subscribe to Newsletter</a>

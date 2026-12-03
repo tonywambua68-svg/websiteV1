@@ -1,22 +1,24 @@
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import {
   Heart,
-  LayoutDashboard,
   LogOut,
   Menu,
   ShoppingCart,
   User,
-  X,
   MapPin,
   ChevronDown,
-  Phone,
-  Flame,
-  Truck,
-  ShieldCheck,
   Search,
   HelpCircle,
+  Headphones,
+  Zap,
+  Sparkles,
+  Tag,
+  TrendingUp,
+  Layers,
+  ClipboardList,
+  Building2,
 } from 'lucide-react'
-import { useState, useEffect } from 'react'
+import React, { useState, useEffect } from 'react'
 import Logo from '@/components/Logo'
 import SearchBox from '@/components/SearchBox'
 import MegaMenu from '@/components/MegaMenu'
@@ -38,7 +40,10 @@ export default function Header() {
   const supportPhone = useSettingsStore((state) => state.settings.whatsapp_e164)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [megaOpen, setMegaOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const [navScrollRef, setNavScrollRef] = useState<HTMLDivElement | null>(null)
   const navigate = useNavigate()
+  const location = useLocation()
   const { departments } = useCategoryNav()
 
   // Support opening category drawer from MobileBottomNav
@@ -48,46 +53,56 @@ export default function Header() {
     return () => window.removeEventListener('open-category-drawer', handler)
   }, [])
 
+  // Close mega menu and more dropdown on route change
+  useEffect(() => {
+    setMegaOpen(false)
+    setMoreOpen(false)
+  }, [location.pathname, location.search])
+
+  // Nav bar items configuration
+  interface NavItem {
+    key: string
+    label: string
+    icon: React.ComponentType<{ className?: string }>
+    href: string
+    isMegaTrigger?: boolean
+  }
+
+  const navItems: NavItem[] = [
+    { key: 'categories', label: 'All Categories', icon: Menu, href: '#', isMegaTrigger: true },
+    { key: 'contact', label: 'Contact Us', icon: Headphones, href: '/contact' },
+    { key: 'flash', label: 'Flash Sale', icon: Zap, href: '/shop?offers=1' },
+    { key: 'latest', label: 'Latest Arrivals', icon: Sparkles, href: '/shop?sort=newest' },
+    { key: 'clearance', label: 'Clearance Deals', icon: Tag, href: '/shop?clearance=1' },
+    { key: 'popular', label: 'Popular Products', icon: TrendingUp, href: '/shop?sort=popular' },
+    { key: 'bundles', label: 'Bundled Offers', icon: Layers, href: '/bundles' },
+    { key: 'howto', label: 'How to Order', icon: ClipboardList, href: '/how-to-order' },
+    { key: 'business', label: 'Business &amp; Bulk', icon: Building2, href: '/business-sales' },
+  ]
+
+  // More dropdown items (overflow + existing items)
+  const moreItems = [
+    { label: 'Offers', href: '/shop?offers=1' },
+    { label: 'Blog', href: '/blog' },
+    { label: 'By Use', href: '/categories' },
+    { label: 'Brands', href: '/shop' },
+    { label: 'All Products', href: '/shop' },
+    { label: 'Business &amp; Bulk Sales', href: '/business-sales' },
+  ] as const
+
+  const isActive = (href: string) => {
+    if (href === '#') return false
+    try {
+      const url = new URL(href, window.location.origin)
+      return location.pathname === url.pathname && location.search === url.search
+    } catch {
+      return location.pathname === href
+    }
+  }
+
   return (
     <header className="sticky top-0 z-40 w-full shadow-md">
-      {/* 1. TOP INFORMATION BAR (Marketplace Announcements & Trust) */}
-      <div className="hidden sm:block bg-[#0b1117] text-white/90 text-[11px] font-medium border-b border-white/10">
-        <div className="wrap flex h-8 items-center justify-between gap-4">
-          <div className="flex items-center gap-4 truncate">
-            <span className="flex items-center gap-1.5 text-cyan">
-              <Truck className="h-3.5 w-3.5 text-cyan" />
-              <span className="text-white/90 font-semibold">Secure Shopping Across Kenya</span>
-            </span>
-            <span className="hidden sm:inline-block text-white/40">|</span>
-            <span className="hidden sm:flex items-center gap-1.5 text-white/80">
-              <ShieldCheck className="h-3.5 w-3.5 text-success" />
-              <span>Verified Product Specifications</span>
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <Link to="/order-tracking" className="hover:text-cyan transition-colors">
-              Track Order
-            </Link>
-            {supportPhone && (
-              <>
-                <span className="text-white/30">|</span>
-                <a
-                  href={`https://wa.me/${supportPhone.replace(/\D/g, '')}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-1 hover:text-cyan transition-colors"
-                >
-                  <Phone className="h-3 w-3 text-success" />
-                  <span>WhatsApp Support</span>
-                </a>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* 2. MAIN MARKETPLACE NAVIGATION BAR (Amazon/Jumia Style) */}
+      {/* 1. MAIN MARKETPLACE NAVIGATION BAR (Amazon/Jumia Style) */}
       <div className="bg-ink text-white py-2.5">
         <div className="wrap flex items-center gap-3 sm:gap-6">
           {/* Mobile Menu Button */}
@@ -228,62 +243,85 @@ export default function Header() {
         </div>
       </div>
 
-      {/* 3. MARKETPLACE SUB-NAVIGATION BAR (single dark category menu) */}
-      <nav className="bg-[#1e293b] text-white/90 text-xs font-semibold border-b border-white/10">
-        <div className="wrap flex flex-nowrap items-center justify-between gap-2 py-1">
-          <div className="flex flex-nowrap items-center gap-1 shrink-0 min-w-0">
-            {/* All Categories Toggle */}
-            <button
-              type="button"
-              onClick={() => setMegaOpen(!megaOpen)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded hover:bg-white/10 transition-colors text-white font-bold whitespace-nowrap"
-            >
-              <Menu className="h-4 w-4 text-cyan" />
-              <span>All Categories</span>
-              <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${megaOpen ? 'rotate-180' : ''}`} />
-            </button>
+      {/* 2. CATEGORY / MENU BAR — Single rounded bar, OremiTech blue, white text */}
+      <nav
+        className="sticky top-[64px] z-30 w-full"
+        aria-label="Main navigation"
+      >
+        <div className="wrap">
+          <div
+            ref={setNavScrollRef}
+            className="relative flex items-center gap-0 overflow-x-auto scrollbar-hide pb-1 -mb-1"
+            role="navigation"
+            aria-label="Category menu"
+          >
+            {/* Left gradient fade indicator */}
+            <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-primary via-primary/60 to-transparent pointer-events-none" aria-hidden="true" />
+            {/* Right gradient fade indicator */}
+            <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-primary via-primary/60 to-transparent pointer-events-none" aria-hidden="true" />
 
-            {/* Category Quick Links (wide screens only; always in All Categories) */}
-            <div className="hidden 2xl:flex flex-nowrap items-center gap-1">
-              {departments.map((dept) => (
-                <Link
-                  key={dept.slug}
-                  to={`/category/${dept.slug}`}
-                  className="px-2.5 py-1.5 rounded hover:bg-white/10 transition-colors whitespace-nowrap"
-                >
-                  {dept.name}
-                </Link>
+            <div className="relative flex items-center gap-0 min-w-max px-2 py-1.5 bg-primary rounded-xl text-white text-sm font-medium" style={{ height: '44px' }}>
+              {navItems.map((item, index) => (
+                <React.Fragment key={item.key}>
+                  {item.isMegaTrigger ? (
+                    <button
+                      type="button"
+                      onClick={() => setMegaOpen(!megaOpen)}
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-l-xl hover:bg-primary-hover transition-colors font-semibold whitespace-nowrap relative z-10"
+                      aria-label={item.label}
+                      aria-expanded={megaOpen}
+                      aria-haspopup="true"
+                    >
+                      <item.icon className="h-4 w-4" aria-hidden="true" />
+                      <span>{item.label}</span>
+                      <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${megaOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                    </button>
+                  ) : (
+                    <Link
+                      to={item.href}
+                      className={`flex items-center gap-1.5 px-3 py-2 rounded hover:bg-primary-hover transition-colors font-medium whitespace-nowrap relative z-10 ${
+                        isActive(item.href) ? 'bg-primary-hover/50' : ''
+                      }`}
+                      aria-current={isActive(item.href) ? 'page' : undefined}
+                    >
+                      <item.icon className="h-4 w-4" aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </Link>
+                  )}
+                   {/* Thin divider between items (not after last, not after mega trigger before next) */}
+                  {index < navItems.length - 1 && !navItems[index + 1].isMegaTrigger && (
+                    <div className="h-6 w-px bg-white/20 mx-1" aria-hidden="true" />
+                  )}
+                </React.Fragment>
               ))}
-            </div>
-          </div>
 
-          <div className="flex flex-nowrap items-center gap-2 shrink-0">
-            {/* Deals Link */}
-            <Link
-              to="/shop?offers=1"
-              className="hidden md:flex items-center gap-1 px-3 py-1 rounded bg-amber/20 text-amber hover:bg-amber hover:text-ink font-bold transition-all whitespace-nowrap"
-            >
-              <Flame className="h-3.5 w-3.5 text-amber" />
-              <span>Today&rsquo;s Tech Deals</span>
-            </Link>
-
-            {/* More menu (overflow items, one line) */}
-            <div className="group relative">
-              <button
-                type="button"
-                className="flex items-center gap-1 px-3 py-1.5 rounded hover:bg-white/10 transition-colors text-white font-bold whitespace-nowrap"
-                aria-haspopup="true"
-              >
-                <span>More</span>
-                <ChevronDown className="h-3.5 w-3.5" />
-              </button>
-              <div className="invisible absolute right-0 z-50 mt-1 w-56 translate-y-1 rounded-lg border border-line bg-white p-2 text-ink opacity-0 shadow-xl transition-all group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
-                <Link to="/shop?offers=1" className="block rounded px-3 py-2 text-xs font-semibold hover:bg-blue-50 hover:text-primary">Offers</Link>
-                <Link to="/blog" className="block rounded px-3 py-2 text-xs font-semibold hover:bg-blue-50 hover:text-primary">Blog</Link>
-                <Link to="/categories" className="block rounded px-3 py-2 text-xs font-semibold hover:bg-blue-50 hover:text-primary">By Use</Link>
-                <Link to="/shop" className="block rounded px-3 py-2 text-xs font-semibold hover:bg-blue-50 hover:text-primary">Brands</Link>
-                <Link to="/shop" className="block rounded px-3 py-2 text-xs font-semibold hover:bg-blue-50 hover:text-primary">All Products</Link>
-                <Link to="/business-sales" className="block rounded px-3 py-2 text-xs font-semibold hover:bg-blue-50 hover:text-primary">Business &amp; Bulk Sales</Link>
+              {/* More dropdown */}
+              <div className="relative z-10">
+                <button
+                  type="button"
+                  onClick={() => setMoreOpen(!moreOpen)}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-r-xl hover:bg-primary-hover transition-colors font-semibold whitespace-nowrap"
+                  aria-label="More navigation items"
+                  aria-expanded={moreOpen}
+                  aria-haspopup="true"
+                >
+                  <span>More</span>
+                  <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${moreOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                </button>
+                {moreOpen && (
+                  <div className="absolute right-0 z-50 mt-1.5 w-56 rounded-xl border border-primary/20 bg-white p-2 text-ink shadow-xl animate-in fade-in-0 zoom-in-95">
+                    {moreItems.map((m, i) => (
+                      <Link
+                        key={i}
+                        to={m.href}
+                        onClick={() => setMoreOpen(false)}
+                        className="block rounded-lg px-3 py-2 text-xs font-semibold hover:bg-primary/10 hover:text-primary transition-colors"
+                      >
+                        {m.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>

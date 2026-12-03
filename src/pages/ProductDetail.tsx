@@ -22,7 +22,6 @@ import {
   Truck,
   ShieldCheck,
   CheckCircle2,
-  Phone,
   ArrowLeft,
   Minus,
   Plus,
@@ -51,6 +50,7 @@ import {
   Info,
   ExternalLink,
 } from 'lucide-react'
+import { WhatsAppIcon } from '@/components/WhatsAppIcon'
 
 const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
 
@@ -812,225 +812,179 @@ export default function ProductDetail() {
 
       {/* MAIN LAYOUT: Two-column - Left content, Right sidebar */}
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-        {/* LEFT COLUMN: Product Gallery, Info, Tabs, Related Products */}
+        {/* LEFT COLUMN: Gallery + Product Info side-by-side on desktop, stacked on mobile */}
         <div className="lg:col-span-1" ref={mainContentRef}>
-          {/* Product Gallery */}
-          <ImageGallery
-            images={images}
-            mainImg={mainImg}
-            setMainImg={setMainImg}
-            flashSale={!!flashSale}
-            discountPercent={discountPercent}
-          />
-
-          {/* Product Info Card */}
-          <div className="card p-5 mb-6">
-            {/* Badges */}
-            <div className="flex flex-wrap items-center gap-2 mb-3">
-              {flashSale && (
-                <span className="bg-error text-white text-[10px] font-bold px-2 py-1 rounded">
-                  Flash Sale
-                </span>
-              )}
-              <span className="bg-primary/10 text-primary text-[10px] font-bold px-2 py-1 rounded">
-                {product.brand_name || 'Verified Tech'}
-              </span>
-              <span className="bg-muted/10 text-muted text-[10px] font-semibold px-2 py-1 rounded">
-                {product.laptop_condition === 'new' ? 'Brand New' : product.laptop_condition === 'refurbished' ? 'Certified Refurbished' : 'Open Box'}
-              </span>
+          {/* Gallery + Product Info - Two columns on desktop */}
+          <div className="grid gap-6 mb-6 lg:grid-cols-[380px_1fr]">
+            {/* GALLERY COLUMN */}
+            <div className="lg:sticky lg:top-24">
+              <ImageGallery
+                images={images}
+                mainImg={mainImg}
+                setMainImg={setMainImg}
+                flashSale={!!flashSale}
+                discountPercent={discountPercent}
+              />
             </div>
 
-            {/* Title & Wishlist */}
-            <div className="flex items-start justify-between gap-3 mb-3">
-              <h1 className="text-xl font-bold text-ink leading-snug flex-1 pr-4">
-                {product.name}
-              </h1>
-              <button
-                type="button"
-                onClick={() => toggleWishlist(product.id)}
-                className={`p-2 rounded border transition-colors ${
-                  inWishlist ? 'border-primary text-primary bg-primary/10' : 'border-line text-muted hover:border-primary hover:text-primary'
-                }`}
-                aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
-              >
-                <Heart className={`h-5 w-5 ${inWishlist ? 'fill-current' : ''}`} />
-              </button>
-            </div>
-
-            {/* Subtitle */}
-            <p className="text-sm text-muted mb-3 truncate">
-              {product.brand_name} · {product.category_name}
-            </p>
-
-            {/* Rating */}
-            <div className="flex items-center gap-2 mb-4">
-              <div className="flex gap-0.5">
-                {[1, 2, 3, 4, 5].map((s) => (
-                  <Star
-                    key={s}
-                    className={`h-5 w-5 ${s <= Math.round(avgRating) ? 'fill-primary text-primary' : 'text-line'}`}
-                  />
-                ))}
-              </div>
-              <span className="font-bold text-ink">{avgRating > 0 ? avgRating.toFixed(1) : 'New'}</span>
-              <button
-                type="button"
-                onClick={() => setActiveTab('reviews')}
-                className="text-primary hover:underline text-sm font-medium"
-              >
-                ({reviewCount} reviews)
-              </button>
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-success/10 text-success ml-2">
-                <CheckCircle2 className="h-3 w-3 mr-1" /> Genuine Product
-              </span>
-            </div>
-
-            {/* Price Block */}
-            <div className="flex items-end gap-3 flex-wrap mb-4">
-              <span className="text-3xl font-extrabold text-ink">
-                KES {product.selling_price.toLocaleString()}
-              </span>
-              {product.comparison_price && product.comparison_price > product.selling_price && (
-                <span className="text-lg text-muted line-through self-end">
-                  KES {product.comparison_price.toLocaleString()}
-                </span>
-              )}
-              {discountPercent > 0 && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-error/10 text-error self-end">
-                  -{discountPercent}%
-                </span>
-              )}
-            </div>
-
-            {/* Flash Sale Countdown */}
-            {flashSale && (() => {
-              const left = flashSale.stock_limit ? Math.max(0, flashSale.stock_limit - flashSale.units_sold) : Math.max(0, maxStock)
-              const limit = flashSale.stock_limit ?? Math.max(left, 1)
-              const pct = Math.min(100, Math.round((left / limit) * 100))
-              return (
-                <div className="mb-4 p-3 bg-primary/10 border border-primary/20 rounded-lg">
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="text-sm font-bold text-primary">Flash Sale</span>
-                    <FlashCountdown endsAt={flashSale.ends_at} />
-                  </div>
-                  <div className="h-2 w-full bg-line rounded-full overflow-hidden">
-                    <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${pct}%` }} />
-                  </div>
-                  <p className="mt-1 text-xs text-muted">{left > 0 ? `${left} items left at this price` : 'Sold out'}</p>
+            {/* PRODUCT INFO COLUMN */}
+            <div className="space-y-6">
+              {/* Product Info Card */}
+              <div className="card p-5">
+                {/* Badges */}
+                <div className="flex flex-wrap items-center gap-2 mb-3">
+                  {flashSale && (
+                    <span className="bg-error text-white text-[10px] font-bold px-2 py-1 rounded">
+                      Flash Sale
+                    </span>
+                  )}
+                  <span className="bg-primary/10 text-primary text-[10px] font-bold px-2 py-1 rounded">
+                    {product.brand_name || 'Verified Tech'}
+                  </span>
+                  <span className="bg-muted/10 text-muted text-[10px] font-semibold px-2 py-1 rounded">
+                    {product.laptop_condition === 'new' ? 'Brand New' : product.laptop_condition === 'refurbished' ? 'Certified Refurbished' : 'Open Box'}
+                  </span>
                 </div>
-              )
-            })()}
 
-            {/* Quick Specs */}
-            {specs.length > 0 && (
-              <div className="mb-4">
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                  {(specsExpanded ? specs : specs.slice(0, 6)).map((s) => (
-                    <div key={s.label} className="flex justify-between gap-2 border-b border-line pb-1">
-                      <dt className="text-muted font-medium">{s.label}</dt>
-                      <dd className="text-right font-medium text-ink">{s.value}</dd>
+                {/* Title & Wishlist */}
+                <div className="flex items-start justify-between gap-3 mb-3">
+                  <h1 className="text-xl font-bold text-ink leading-snug flex-1 pr-4">
+                    {product.name}
+                  </h1>
+                  <button
+                    type="button"
+                    onClick={() => toggleWishlist(product.id)}
+                    className={`p-2 rounded border transition-colors ${
+                      inWishlist ? 'border-primary text-primary bg-primary/10' : 'border-line text-muted hover:border-primary hover:text-primary'
+                    }`}
+                    aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+                  >
+                    <Heart className={`h-5 w-5 ${inWishlist ? 'fill-current' : ''}`} />
+                  </button>
+                </div>
+
+                {/* Subtitle */}
+                <p className="text-sm text-muted mb-3 truncate">
+                  {product.brand_name} · {product.category_name}
+                </p>
+
+                {/* Rating */}
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="flex gap-0.5">
+                    {[1, 2, 3, 4, 5].map((s) => (
+                      <Star
+                        key={s}
+                        className={`h-5 w-5 ${s <= Math.round(avgRating) ? 'fill-primary text-primary' : 'text-line'}`}
+                      />
+                    ))}
+                  </div>
+                  <span className="font-bold text-ink">{avgRating > 0 ? avgRating.toFixed(1) : 'New'}</span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('reviews')}
+                    className="text-primary hover:underline text-sm font-medium"
+                  >
+                    ({reviewCount} reviews)
+                  </button>
+                  <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-success/10 text-success ml-2">
+                    <CheckCircle2 className="h-3 w-3 mr-1" /> Genuine Product
+                  </span>
+                </div>
+
+                {/* Price Block */}
+                <div className="flex items-end gap-3 flex-wrap mb-4">
+                  <span className="text-3xl font-extrabold text-ink">
+                    KES {product.selling_price.toLocaleString()}
+                  </span>
+                  {product.comparison_price && product.comparison_price > product.selling_price && (
+                    <span className="text-lg text-muted line-through self-end">
+                      KES {product.comparison_price.toLocaleString()}
+                    </span>
+                  )}
+                  {discountPercent > 0 && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-error/10 text-error self-end">
+                      -{discountPercent}%
+                    </span>
+                  )}
+                </div>
+
+                {/* Flash Sale Countdown */}
+                {flashSale && (() => {
+                  const left = flashSale.stock_limit ? Math.max(0, flashSale.stock_limit - flashSale.units_sold) : Math.max(0, maxStock)
+                  const limit = flashSale.stock_limit ?? Math.max(left, 1)
+                  const pct = Math.min(100, Math.round((left / limit) * 100))
+                  return (
+                    <div className="mb-4 p-3 bg-primary/10 border border-primary/20 rounded-lg">
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <span className="text-sm font-bold text-primary">Flash Sale</span>
+                        <FlashCountdown endsAt={flashSale.ends_at} />
+                      </div>
+                      <div className="h-2 w-full bg-line rounded-full overflow-hidden">
+                        <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${pct}%` }} />
+                      </div>
+                      <p className="mt-1 text-xs text-muted">{left > 0 ? `${left} items left at this price` : 'Sold out'}</p>
                     </div>
-                  ))}
-                </dl>
-                {specs.length > 6 && (
-                  <button
-                    type="button"
-                    onClick={() => setSpecsExpanded((v) => !v)}
-                    className="mt-2 text-sm font-medium text-primary hover:underline"
-                  >
-                    {specsExpanded ? 'See less' : 'See more specifications'}
-                  </button>
+                  )
+                })()}
+
+                {/* Quick Specs */}
+                {specs.length > 0 && (
+                  <div className="mb-4">
+                    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                      {(specsExpanded ? specs : specs.slice(0, 6)).map((s) => (
+                        <div key={s.label} className="flex justify-between gap-2 border-b border-line pb-1">
+                          <dt className="text-muted font-medium">{s.label}</dt>
+                          <dd className="text-right font-medium text-ink">{s.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    {specs.length > 6 && (
+                      <button
+                        type="button"
+                        onClick={() => setSpecsExpanded((v) => !v)}
+                        className="mt-2 text-sm font-medium text-primary hover:underline"
+                      >
+                        {specsExpanded ? 'See less' : 'See more specifications'}
+                      </button>
+                    )}
+                  </div>
                 )}
-              </div>
-            )}
 
-            {/* Description Preview */}
-            {product.description && (
-              <div className="mb-4 pt-4 border-t border-line">
-                <h3 className="text-sm font-bold text-ink mb-2">About this item</h3>
-                <div className="prose prose-sm max-w-none text-ink line-clamp-4">
-                  {parse(DOMPurify.sanitize(product.description))}
+                {/* Description Preview */}
+                {product.description && (
+                  <div className="mb-4 pt-4 border-t border-line">
+                    <h3 className="text-sm font-bold text-ink mb-2">About this item</h3>
+                    <div className="prose prose-sm max-w-none text-ink line-clamp-4">
+                      {parse(DOMPurify.sanitize(product.description))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Trust Indicators */}
+                <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/10 p-3 mb-4">
+                  <ShieldCheck className="h-5 w-5 text-primary shrink-0" />
+                  <span className="text-sm font-semibold text-ink">Pay easily with M-Pesa. Confirm payment on your phone.</span>
                 </div>
-              </div>
-            )}
 
-            {/* Trust Indicators */}
-            <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/10 p-3 mb-4">
-              <ShieldCheck className="h-5 w-5 text-primary shrink-0" />
-              <span className="text-sm font-semibold text-ink">Pay easily with M-Pesa. Confirm payment on your phone.</span>
+                {/* WhatsApp CTA */}
+                {waLink && (
+                  <a href={waLink} target="_blank" rel="noreferrer" className="btn btn-outline w-full gap-2 mb-2" aria-label="Chat on WhatsApp">
+                    <WhatsAppIcon className="h-5 w-5 text-[#25D366]" />
+                    Inquire via WhatsApp
+                  </a>
+                )}
+
+                {/* Wishlist Button */}
+                <button
+                  type="button"
+                  onClick={() => toggleWishlist(product.id)}
+                  className="btn btn-outline w-full mt-4 gap-2"
+                >
+                  <Heart className={`h-5 w-5 ${inWishlist ? 'fill-current' : ''}`} />
+                  {inWishlist ? 'Saved to Wishlist' : 'Add to Wishlist'}
+                </button>
+              </div>
             </div>
-
-            {/* WhatsApp CTA */}
-            {waLink && (
-              <a href={waLink} target="_blank" rel="noreferrer" className="btn btn-outline w-full gap-2 mb-2">
-                <Phone className="h-5 w-5 text-[#25D366]" />
-                Inquire via WhatsApp
-              </a>
-            )}
-
-            {/* Main CTA Buttons - Mobile only (desktop has them in sidebar) */}
-            <div className="lg:hidden space-y-3">
-              <div className="flex items-center gap-3">
-                <label className="text-sm font-bold text-muted">Qty</label>
-                <div className="flex items-center border border-line rounded-lg overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => setQuantity((q) => clampQuantity(q - 1, maxStock))}
-                    disabled={quantity <= 1}
-                    className="h-12 w-12 flex items-center justify-center hover:bg-muted/10 disabled:opacity-40"
-                    aria-label="Decrease quantity"
-                  >
-                    <Minus className="h-5 w-5" />
-                  </button>
-                  <span className="w-12 text-center font-bold text-ink border-x border-line">{quantity}</span>
-                  <button
-                    type="button"
-                    onClick={() => setQuantity((q) => clampQuantity(q + 1, maxStock))}
-                    disabled={quantity >= maxStock}
-                    className="h-12 w-12 flex items-center justify-center hover:bg-muted/10 disabled:opacity-40"
-                    aria-label="Increase quantity"
-                  >
-                    <Plus className="h-5 w-5" />
-                  </button>
-                </div>
-                <span className="text-sm text-muted">Max {Math.min(10, maxStock)}</span>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleAddToCart}
-                disabled={!isAvailable}
-                className="btn btn-primary w-full gap-2"
-              >
-                <ShoppingCart className="h-5 w-5" />
-                Add to Cart
-              </button>
-
-              <button
-                type="button"
-                onClick={handleBuyNow}
-                disabled={!isAvailable}
-                className="btn btn-outline w-full gap-2"
-              >
-                Buy Now
-              </button>
-
-              {feedback && (
-                <div className="rounded-lg border border-primary/20 bg-primary/10 p-2 text-center text-sm font-bold text-primary">
-                  {feedback}
-                </div>
-              )}
-            </div>
-
-            {/* Wishlist Button */}
-            <button
-              type="button"
-              onClick={() => toggleWishlist(product.id)}
-              className="btn btn-outline w-full mt-4 gap-2"
-            >
-              <Heart className={`h-5 w-5 ${inWishlist ? 'fill-current' : ''}`} />
-              {inWishlist ? 'Saved to Wishlist' : 'Add to Wishlist'}
-            </button>
           </div>
 
           {/* TABS SECTION */}
@@ -1363,8 +1317,8 @@ export default function ProductDetail() {
                   <span className="text-sm font-medium text-ink">Pay easily with M-Pesa. Confirm payment on your phone.</span>
                 </div>
                 {waLink && (
-                  <a href={waLink} target="_blank" rel="noreferrer" className="btn btn-outline w-full gap-2">
-                    <Phone className="h-5 w-5 text-[#25D366]" />
+                  <a href={waLink} target="_blank" rel="noreferrer" className="btn btn-outline w-full gap-2" aria-label="Chat on WhatsApp">
+                    <WhatsAppIcon className="h-5 w-5 text-[#25D366]" />
                     Inquire via WhatsApp
                   </a>
                 )}

@@ -229,9 +229,9 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
     top: 0,
     left: 'calc(100% + 12px)',
     width: '100%',
-    maxWidth: 480,
+    maxWidth: 380,
     height: '100%',
-    maxHeight: 420,
+    maxHeight: 380,
     borderRadius: '12px',
     overflow: 'hidden',
     boxShadow: '0 12px 40px -8px rgba(16, 24, 32, 0.2)',
@@ -251,7 +251,7 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
         <div
           ref={mainImageRef}
           className="relative overflow-hidden rounded-lg bg-white mb-4"
-          style={{ maxWidth: '580px', maxHeight: '340px', margin: '0 auto' }}
+          style={{ maxWidth: '380px', maxHeight: '380px', margin: '0 auto' }}
           onMouseMove={handleMouseMove}
           onMouseLeave={handleMouseLeave}
           onTouchStart={handleTouchStart}
@@ -268,7 +268,7 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
             ref={mainImgRef}
             src={activeImage.url}
             alt={activeImage.alt}
-            className="w-full h-auto max-h-[300px] object-contain"
+            className="w-full h-full object-contain"
             loading="eager"
             onError={(e) => { e.currentTarget.src = '/images/products/laptop-placeholder.svg' }}
             style={mainImageStyle}
@@ -277,17 +277,17 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
           {/* External Zoom Panel (desktop) - no lens overlay on main image */}
           <div ref={zoomPanelRef} style={zoomPanelStyle} aria-hidden="true" />
 
-          {/* Badges */}
+          {/* Badges - top-left corner of image box */}
           {flashSale && (
-            <div className="absolute top-3 left-3">
-              <span className="bg-error text-white text-xs font-bold px-2 py-1 rounded">
+            <div className="absolute top-2 left-2 z-10">
+              <span className="bg-error text-white text-xs font-bold px-2 py-1 rounded shadow-md">
                 FLASH SALE
               </span>
             </div>
           )}
           {discountPercent && discountPercent > 0 && !flashSale && (
-            <div className="absolute top-3 left-3">
-              <span className="bg-primary text-white text-xs font-bold px-2 py-1 rounded">
+            <div className="absolute top-2 left-2 z-10">
+              <span className="bg-primary text-white text-xs font-bold px-2 py-1 rounded shadow-md">
                 -{discountPercent}%
               </span>
             </div>
@@ -306,7 +306,7 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
                   onMouseEnter={() => setMainImg(i)}
                   aria-label={`View image ${i + 1}`}
                   role="listitem"
-                  className={`h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2 bg-white p-1 transition-all ${
+                  className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 bg-white p-1 transition-all ${
                     mainImg === i
                       ? 'border-primary shadow-lg'
                       : 'border-transparent hover:border-primary/50'

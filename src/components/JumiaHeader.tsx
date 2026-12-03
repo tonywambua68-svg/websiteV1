@@ -25,6 +25,7 @@ import { useWishlistStore } from '@/store/wishlistStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { homeForRole } from '@/lib/permissions'
 import { formatKES } from '@/lib/commerce'
+import { WhatsAppIcon } from '@/components/WhatsAppIcon'
 
 export default function JumiaHeader() {
   const location = useLocation()
@@ -112,8 +113,9 @@ export default function JumiaHeader() {
                   target="_blank"
                   rel="noreferrer"
                   className="flex items-center gap-1 hover:text-[#F68B1E] transition-colors"
+                  aria-label="Chat on WhatsApp"
                 >
-                  <Phone className="h-3 w-3 text-[#27AE60]" />
+                  <WhatsAppIcon className="h-3 w-3 text-[#25D366]" />
                   <span>WhatsApp Support</span>
                 </a>
               </>
