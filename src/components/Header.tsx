@@ -101,7 +101,7 @@ export default function Header() {
   }
 
   return (
-    <header className="sticky top-0 z-40 w-full shadow-md">
+    <header className="relative z-40 w-full shadow-md">
       {/* 1. MAIN MARKETPLACE NAVIGATION BAR (Amazon/Jumia Style) */}
       <div className="bg-ink text-white py-2.5">
         <div className="wrap flex items-center gap-3 sm:gap-6">
@@ -243,9 +243,9 @@ export default function Header() {
         </div>
       </div>
 
-      {/* 2. CATEGORY / MENU BAR — Single rounded bar, OremiTech blue, white text */}
+      {/* 2. CATEGORY / MENU BAR — Single rounded bar, dark navy, white text */}
       <nav
-        className="sticky top-[64px] z-30 w-full"
+        className="relative z-30 w-full"
         aria-label="Main navigation"
       >
         <div className="wrap">
@@ -256,18 +256,18 @@ export default function Header() {
             aria-label="Category menu"
           >
             {/* Left gradient fade indicator */}
-            <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-primary via-primary/60 to-transparent pointer-events-none" aria-hidden="true" />
+            <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-[#1E293B] via-[#1E293B]/60 to-transparent pointer-events-none" aria-hidden="true" />
             {/* Right gradient fade indicator */}
-            <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-primary via-primary/60 to-transparent pointer-events-none" aria-hidden="true" />
+            <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-[#1E293B] via-[#1E293B]/60 to-transparent pointer-events-none" aria-hidden="true" />
 
-            <div className="relative flex items-center gap-0 min-w-max px-2 py-1.5 bg-primary rounded-xl text-white text-sm font-medium" style={{ height: '44px' }}>
+            <div className="relative flex items-center gap-0 min-w-max px-2 py-1.5 bg-[#1E293B] rounded-xl text-white text-sm font-medium" style={{ height: '44px' }}>
               {navItems.map((item, index) => (
                 <React.Fragment key={item.key}>
                   {item.isMegaTrigger ? (
                     <button
                       type="button"
                       onClick={() => setMegaOpen(!megaOpen)}
-                      className="flex items-center gap-1.5 px-3 py-2 rounded-l-xl hover:bg-primary-hover transition-colors font-semibold whitespace-nowrap relative z-10"
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-l-xl hover:bg-white/10 transition-colors font-semibold whitespace-nowrap relative z-10"
                       aria-label={item.label}
                       aria-expanded={megaOpen}
                       aria-haspopup="true"
@@ -279,8 +279,8 @@ export default function Header() {
                   ) : (
                     <Link
                       to={item.href}
-                      className={`flex items-center gap-1.5 px-3 py-2 rounded hover:bg-primary-hover transition-colors font-medium whitespace-nowrap relative z-10 ${
-                        isActive(item.href) ? 'bg-primary-hover/50' : ''
+                      className={`flex items-center gap-1.5 px-3 py-2 rounded hover:bg-white/10 transition-colors font-medium whitespace-nowrap relative z-10 ${
+                        isActive(item.href) ? 'bg-white/10' : ''
                       }`}
                       aria-current={isActive(item.href) ? 'page' : undefined}
                     >
@@ -300,7 +300,7 @@ export default function Header() {
                 <button
                   type="button"
                   onClick={() => setMoreOpen(!moreOpen)}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-r-xl hover:bg-primary-hover transition-colors font-semibold whitespace-nowrap"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-r-xl hover:bg-white/10 transition-colors font-semibold whitespace-nowrap"
                   aria-label="More navigation items"
                   aria-expanded={moreOpen}
                   aria-haspopup="true"
