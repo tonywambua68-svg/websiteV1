@@ -112,14 +112,12 @@ grant execute on function public.queue_admin_email(text, text, text, uuid, text,
 -- ---------------------------------------------------------------------------
 -- 4. Set admin notification email to admin@oremitech.co.ke
 -- ---------------------------------------------------------------------------
-insert into public.business_settings (key, value, description, updated_at)
+insert into public.business_settings (key, value, updated_at)
 values (
   'admin_notification_email',
   'admin@oremitech.co.ke',
-  'Recipient address for all admin/internal email alerts (new orders, payments, failures, etc.)',
   now()
 )
 on conflict (key) do update set
   value = excluded.value,
-  description = excluded.description,
   updated_at = now();
