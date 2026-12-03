@@ -4,35 +4,40 @@ import { useAuthStore } from '@/store/authStore'
 import Logo from '@/components/Logo'
 import Guard from '@/components/Guard'
 import NotificationBell from '@/components/admin/NotificationBell'
+import AdminSearch from '@/components/admin/AdminSearch'
 import {
   LayoutDashboard,
-  Package,
-  Boxes,
-  Compass,
-  Building2,
   ShoppingCart,
+  CreditCard,
+  FileText,
+  RotateCcw,
+  Package,
+  UploadCloud,
+  Layers,
+  Boxes,
   Users,
+  MessageSquare,
+  Star,
+  Headphones,
+  Building2,
+  Truck,
+  Tags,
+  Percent,
+  Megaphone,
+  LayoutTemplate,
+  Mail,
+  BarChart3,
+  LineChart,
   DollarSign,
   Settings,
-  Tags,
-  Layers,
+  Store,
+  Wallet,
   LogOut,
   ExternalLink,
-  MapPin,
-  UploadCloud,
-  Rocket,
-  Percent,
-  BookOpen,
-  Megaphone,
-  Star,
-  LayoutTemplate,
-  Flag,
+  Menu,
+  X,
   ChevronDown,
-  RotateCcw,
-  Sliders,
-  MessageSquare,
-  Mail,
-  FileText,
+  Home,
   Bell,
 } from 'lucide-react'
 
@@ -43,91 +48,81 @@ interface AdminLayoutProps {
   children: ReactNode
 }
 
+interface NavItem {
+  label: string
+  to: string
+  icon: any
+  ownerOnly?: boolean
+}
+
 interface NavGroup {
   group: string
-  items: Array<{
-    label: string
-    to: string
-    icon: any
-    badge?: string
-    ownerOnly?: boolean
-  }>
+  items: NavItem[]
 }
 
 const NAV_GROUPS: NavGroup[] = [
+  { group: 'Overview', items: [{ label: 'Dashboard', to: '/admin', icon: LayoutDashboard }] },
   {
-    group: 'Core Business',
+    group: 'Sales',
     items: [
-      { label: 'Overview', to: '/admin', icon: LayoutDashboard },
-      { label: 'Activity Centre', to: '/admin/activity-centre', icon: Bell },
-      { label: 'Sales Analytics', to: '/admin/sales-insights', icon: DollarSign },
       { label: 'Orders', to: '/admin/orders', icon: ShoppingCart },
+      { label: 'Payments', to: '/admin/orders', icon: CreditCard },
       { label: 'Invoices', to: '/admin/invoices', icon: FileText },
-      { label: 'Business & Bulk Enquiries', to: '/admin/business-enquiries', icon: Building2 },
-      { label: 'Customers', to: '/admin/customers', icon: Users },
-      { label: 'Inventory', to: '/admin/inventory', icon: Boxes },
+      { label: 'Returns & Refunds', to: '/admin/returns', icon: RotateCcw },
     ],
   },
   {
     group: 'Catalogue',
     items: [
       { label: 'Products', to: '/admin/products', icon: Package },
+      { label: 'Product Import', to: '/admin/product-import', icon: UploadCloud },
       { label: 'Categories', to: '/admin/categories', icon: Layers },
-      { label: 'Brands', to: '/admin/brands', icon: Tags },
-      { label: 'Product Reports', to: '/admin/product-reports', icon: Flag },
-      { label: 'Specification Templates', to: '/admin/spec-templates', icon: Sliders },
+      { label: 'Inventory', to: '/admin/inventory', icon: Boxes },
+    ],
+  },
+  {
+    group: 'Customers',
+    items: [
+      { label: 'Customers', to: '/admin/customers', icon: Users },
+      { label: 'Enquiries', to: '/admin/business-enquiries', icon: MessageSquare },
+      { label: 'Reviews', to: '/admin/reviews', icon: Star },
+      { label: 'Customer Support', to: '/admin/support', icon: Headphones },
+    ],
+  },
+  {
+    group: 'Business Operations',
+    items: [
       { label: 'Suppliers', to: '/admin/suppliers', icon: Building2 },
-      { label: 'Product Import', to: '/admin/product-import', icon: UploadCloud, badge: 'Scraper' },
-      { label: 'Batch Publishing', to: '/admin/product-publishing', icon: Rocket },
-      { label: 'Pricing Rules', to: '/admin/pricing-rules', icon: Percent },
+      { label: 'Procurement', to: '/admin/suppliers', icon: Truck },
+      { label: 'Product Costs', to: '/admin/finance', icon: DollarSign, ownerOnly: true },
+      { label: 'Pricing', to: '/admin/pricing-rules', icon: Tags },
     ],
   },
   {
-    group: 'Store Management',
+    group: 'Growth',
     items: [
-      { label: 'Homepage Sections', to: '/admin/homepage-sections', icon: LayoutTemplate },
-  { label: 'Banners', to: '/admin/banners', icon: LayoutTemplate },
-      { label: 'Marketing & Promotions', to: '/admin/marketing', icon: Megaphone, badge: 'Offers' },
+      { label: 'Marketing', to: '/admin/marketing', icon: Megaphone },
+      { label: 'Coupons', to: '/admin/marketing', icon: Percent },
+      { label: 'Banners', to: '/admin/banners', icon: LayoutTemplate },
       { label: 'Newsletter', to: '/admin/newsletter', icon: Mail },
     ],
   },
   {
-    group: 'Customer Experience',
+    group: 'Analytics',
     items: [
-      { label: 'Review Moderation', to: '/admin/reviews', icon: Star },
-      { label: 'Customer Support', to: '/admin/support', icon: MessageSquare },
-      { label: 'Returns & Refunds', to: '/admin/returns', icon: RotateCcw },
-      { label: 'Help Centre & FAQs', to: '/admin/help', icon: BookOpen },
-      { label: 'Knowledge Centre', to: '/admin/blog', icon: BookOpen, badge: 'Blog' },
-      { label: 'Product Research', to: '/admin/research', icon: Compass },
-    ],
-  },
-  {
-    group: 'Email',
-    items: [
-      { label: 'Newsletter', to: '/admin/newsletter', icon: Mail },
-      { label: 'Email Delivery', to: '/admin/email-log', icon: Mail },
-    ],
-  },
-  {
-    group: 'Finance',
-    items: [
-      { label: 'Finance & P&L', to: '/admin/finance', icon: DollarSign, ownerOnly: true },
-    ],
-  },
-  {
-    group: 'Operations',
-    items: [
-      { label: 'Delivery Zones', to: '/admin/delivery-zones', icon: MapPin },
-      { label: 'Staff Management', to: '/admin/employees', icon: Users },
+      { label: 'Sales Analytics', to: '/admin/sales-insights', icon: BarChart3 },
+      { label: 'Product Performance', to: '/admin/product-reports', icon: LineChart },
+      { label: 'Customer Analytics', to: '/admin/customers', icon: Users },
+      { label: 'Financial Reports', to: '/admin/finance', icon: DollarSign, ownerOnly: true },
     ],
   },
   {
     group: 'Settings',
     items: [
-      { label: 'Business Settings', to: '/admin/settings', icon: Settings, ownerOnly: true },
-      { label: 'Payment Settings', to: '/admin/payment-settings', icon: Settings },
-      { label: 'Notification Preferences', to: '/admin/notification-preferences', icon: Bell },
+      { label: 'Store Settings', to: '/admin/settings', icon: Store, ownerOnly: true },
+      { label: 'Payment Settings', to: '/admin/payment-settings', icon: Wallet },
+      { label: 'Delivery Settings', to: '/admin/delivery-zones', icon: Truck },
+      { label: 'Email Settings', to: '/admin/email-log', icon: Mail },
     ],
   },
 ]
@@ -138,141 +133,171 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
   const { user, logout } = useAuthStore()
   const isOwner = user?.role === 'owner'
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
+
+  const initials = (user?.full_name || 'Admin')
+    .split(' ')
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase()
+
+  const isActive = (to: string) =>
+    to === '/admin' ? location.pathname === '/admin' : location.pathname === to || location.pathname.startsWith(to + '/')
+
+  const groups = NAV_GROUPS.map((g) => ({
+    ...g,
+    items: g.items.filter((i) => !i.ownerOnly || isOwner),
+  })).filter((g) => g.items.length > 0)
+
+  const sidebar = (
+    <div className="flex h-full flex-col bg-[#101D38]">
+      <div className="flex h-16 items-center gap-2 border-b border-white/10 px-4">
+        <Logo compact />
+        <div className="min-w-0">
+          <p className="truncate text-[11px] font-extrabold uppercase tracking-wider text-white">OREMITECH</p>
+          <p className="truncate text-[9px] font-bold uppercase tracking-wider text-[#398CFF]">Solutions</p>
+        </div>
+        <button type="button" onClick={() => setMobileOpen(false)} className="ml-auto rounded p-1 text-slate-400 hover:text-white lg:hidden" aria-label="Close menu">
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+
+      <nav className="flex-1 space-y-3 overflow-y-auto px-2.5 py-3">
+        {groups.map((group) => (
+          <div key={group.group}>
+            <button
+              type="button"
+              onClick={() => setCollapsed((p) => ({ ...p, [group.group]: !p[group.group] }))}
+              className="flex w-full items-center justify-between px-2.5 pb-1 text-[9px] font-extrabold uppercase tracking-wider text-slate-500 hover:text-slate-300"
+              aria-expanded={!collapsed[group.group]}
+            >
+              {group.group}
+              <ChevronDown className={`h-3 w-3 transition-transform ${collapsed[group.group] ? '-rotate-90' : ''}`} />
+            </button>
+            {!collapsed[group.group] && (
+              <div className="space-y-0.5">
+                {group.items.map((item) => {
+                  const Icon = item.icon
+                  const active = isActive(item.to)
+                  return (
+                    <Link
+                      key={item.label}
+                      to={item.to}
+                      onClick={() => setMobileOpen(false)}
+                      className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-bold transition ${
+                        active ? 'bg-[#1674E8] text-white shadow-sm' : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                      }`}
+                    >
+                      <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        ))}
+      </nav>
+
+      <div className="border-t border-white/10 p-3">
+        <Link to="/" target="_blank" className="flex items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 py-2 text-[11px] font-bold text-slate-200 hover:border-[#1674E8] hover:text-white transition">
+          <ExternalLink className="h-3.5 w-3.5" /> View Storefront
+        </Link>
+      </div>
+    </div>
+  )
 
   return (
     <Guard roles={['owner', 'manager']}>
-      <div className="flex min-h-screen bg-mist text-ink">
-        {/* Fixed Desktop Sidebar (stays in place while content scrolls) */}
-        <aside className="hidden w-64 shrink-0 flex-col border-r border-[#1e293b] bg-[#0f172a] lg:sticky lg:top-0 lg:flex lg:h-screen">
-          <div className="flex h-16 items-center justify-between border-b border-[#1e293b] px-5">
-            <Logo compact />
-            <span className="rounded bg-emerald/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald">
-              Admin
-            </span>
+      <div className="flex min-h-screen bg-[#F5F7FB] text-[#101828]">
+        {/* Desktop sidebar */}
+        <aside className="hidden w-64 shrink-0 lg:sticky lg:top-0 lg:flex lg:h-screen">{sidebar}</aside>
+
+        {/* Mobile drawer */}
+        {mobileOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden">
+            <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
+            <div className="absolute left-0 top-0 h-full w-72 max-w-[85%] shadow-2xl">{sidebar}</div>
           </div>
+        )}
 
-          <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-4">
-            {NAV_GROUPS.map((group) => {
-              const visibleItems = group.items.filter((item) => !item.ownerOnly || isOwner)
-              if (visibleItems.length === 0) return null
-              return (
-                <div key={group.group}>
-                  <button
-                    type="button"
-                    onClick={() => setCollapsed((prev) => ({ ...prev, [group.group]: !prev[group.group] }))}
-                    className="flex w-full items-center justify-between px-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 hover:text-white"
-                    aria-expanded={!collapsed[group.group]}
-                  >
-                    {group.group}
-                    <ChevronDown className={`h-3 w-3 transition-transform ${collapsed[group.group] ? '-rotate-90' : ''}`} />
-                  </button>
-                  {!collapsed[group.group] && (
-                  <div className="space-y-0.5">
-                    {visibleItems.map((item) => {
-                      const Icon = item.icon
-                      const active = location.pathname === item.to || (item.to !== '/admin' && location.pathname.startsWith(item.to))
-                      return (
-                        <Link
-                          key={item.to}
-                          to={item.to}
-                          className={`flex items-center justify-between rounded-lg px-3 py-2 text-xs font-bold transition ${
-                            active
-                              ? 'bg-emerald text-white shadow-xs'
-                              : 'text-slate-400 hover:bg-[#1e293b] hover:text-white'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5 truncate">
-                            <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
-                            <span className="truncate">{item.label}</span>
-                          </div>
-                          {item.badge && (
-                            <span className={`rounded px-1.5 py-0.2 text-[9px] font-extrabold uppercase ${
-                              active ? 'bg-white/20 text-white' : 'bg-emerald/10 text-emerald'
-                            }`}>
-                              {item.badge}
-                            </span>
-                          )}
-                        </Link>
-                      )
-                    })}
-                  </div>
-                  )}
-                </div>
-              )
-            })}
-          </nav>
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Top header */}
+          <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-white px-3 sm:px-5">
+            <button type="button" onClick={() => setMobileOpen(true)} className="rounded-lg p-2 text-slate-500 hover:bg-mist lg:hidden" aria-label="Open menu">
+              <Menu className="h-5 w-5" />
+            </button>
 
-          {/* User info & Store quick link */}
-          <div className="border-t border-[#1e293b] p-4 text-xs bg-[#0b1220]">
-            <div className="flex items-center justify-between pb-3">
-              <div className="truncate">
-                <p className="font-bold text-white truncate">{user?.full_name || 'Administrator'}</p>
-                <p className="text-[10px] font-extrabold uppercase text-emerald">{user?.role}</p>
+            <div className="hidden flex-1 sm:block">
+              <AdminSearch />
+            </div>
+            <div className="flex-1 sm:hidden" />
+
+            <div className="flex items-center gap-2 sm:gap-3">
+              <NotificationBell />
+              <span className="hidden items-center gap-1.5 rounded-full bg-[#16A34A]/10 px-2 py-1 text-[10px] font-extrabold text-[#16A34A] sm:flex">
+                <span className="h-2 w-2 rounded-full bg-[#16A34A]" /> Online
+              </span>
+              <div className="relative">
+                <button type="button" onClick={() => setProfileOpen((p) => !p)} className="flex items-center gap-2 rounded-lg p-1 hover:bg-mist">
+                  <span className="grid h-8 w-8 place-items-center rounded-full bg-[#1674E8] text-[11px] font-extrabold text-white">{initials}</span>
+                  <span className="hidden text-left sm:block">
+                    <span className="block text-[11px] font-bold leading-tight text-ink">{user?.full_name || 'Admin'}</span>
+                    <span className="block text-[9px] font-bold uppercase leading-tight text-muted">{user?.role}</span>
+                  </span>
+                  <ChevronDown className="hidden h-3.5 w-3.5 text-slate-400 sm:block" />
+                </button>
+                {profileOpen && (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setProfileOpen(false)} />
+                    <div className="absolute right-0 top-full z-50 mt-1 w-48 rounded-lg border border-line bg-white py-1 shadow-xl">
+                      <Link to="/account" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-ink hover:bg-mist"><Users className="h-3.5 w-3.5" /> My Account</Link>
+                      <button type="button" onClick={() => logout().then(() => navigate('/login'))} className="flex w-full items-center gap-2 px-3 py-2 text-xs font-bold text-[#DC2626] hover:bg-mist"><LogOut className="h-3.5 w-3.5" /> Log out</button>
+                    </div>
+                  </>
+                )}
               </div>
-              <button
-                type="button"
-                onClick={() => logout().then(() => navigate('/login'))}
-                className="text-slate-400 hover:text-error p-1 rounded hover:bg-[#1e293b] transition"
-                aria-label="Logout"
-                title="Log out"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
             </div>
-            <Link
-              to="/"
-              target="_blank"
-              className="flex items-center justify-center gap-1.5 rounded-lg border border-[#334155] bg-[#1e293b] py-2 text-center font-bold text-slate-200 hover:border-emerald hover:text-emerald transition shadow-xs text-xs"
-            >
-              <ExternalLink className="h-3.5 w-3.5" /> View Storefront
-            </Link>
-          </div>
-        </aside>
-
-        {/* Main Content Area */}
-        <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
-          {/* Top Bar */}
-          <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#1e293b] bg-[#0f172a]/90 px-4 sm:px-6 backdrop-blur">
-            <div>
-              <h1 className="font-display text-base sm:text-xl font-bold text-white truncate">{title}</h1>
-              {subtitle && <p className="text-[10px] sm:text-xs text-slate-400 truncate">{subtitle}</p>}
-            </div>
-
-          <div className="flex items-center gap-2 sm:gap-3">
-            <NotificationBell />
-            {actions}
-            <Link to="/employee" className="btn btn-outline !h-8 sm:!h-9 text-[10px] sm:text-xs font-bold px-2 sm:px-3 lg:hidden">
-              Staff
-            </Link>
-          </div>
           </header>
 
-          {/* Mobile Navigation Horizontal Bar */}
-          <nav className="no-scrollbar flex gap-1.5 overflow-x-auto border-b border-[#1e293b] bg-[#0f172a] px-3 py-2 lg:hidden" aria-label="Admin navigation">
-            {NAV_GROUPS.flatMap((g) => g.items)
-              .filter((item) => !item.ownerOnly || isOwner)
-              .map((item) => {
-                const Icon = item.icon
-                const active = location.pathname === item.to || (item.to !== '/admin' && location.pathname.startsWith(item.to))
-                return (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-bold transition ${
-                      active ? 'bg-emerald text-white shadow-xs' : 'bg-[#1e293b] text-slate-300 hover:text-white'
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    <span>{item.label}</span>
-                  </Link>
-                )
-              })}
-          </nav>
-
-          {/* Page Body */}
-          <main className="min-w-0 flex-1 overflow-x-hidden p-3 sm:p-5">{children}</main>
+          {/* Page body */}
+          <main className="min-w-0 flex-1 p-3 pb-24 sm:p-5 lg:pb-6">
+            <div className="mb-3 flex items-end justify-between gap-3">
+              <div className="min-w-0">
+                <h1 className="truncate font-display text-lg font-bold text-[#101828] sm:text-xl">{title}</h1>
+                {subtitle && <p className="truncate text-[11px] text-muted sm:text-xs">{subtitle}</p>}
+              </div>
+              {actions && <div className="hidden shrink-0 items-center gap-2 sm:flex">{actions}</div>}
+            </div>
+            {actions && <div className="mb-3 flex flex-wrap items-center gap-2 sm:hidden">{actions}</div>}
+            {children}
+          </main>
         </div>
       </div>
+
+      {/* Mobile bottom navigation */}
+      <nav className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-4 border-t border-line bg-white lg:hidden" aria-label="Mobile navigation">
+        {[
+          { label: 'Home', to: '/admin', icon: Home },
+          { label: 'Orders', to: '/admin/orders', icon: ShoppingCart },
+          { label: 'Alerts', to: '/admin/activity-centre', icon: Bell },
+          { label: 'More', to: '#more', icon: Menu },
+        ].map((item) => {
+          const Icon = item.icon
+          const active = item.to !== '#more' && isActive(item.to)
+          return item.to === '#more' ? (
+            <button key={item.label} type="button" onClick={() => setMobileOpen(true)} className="flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-bold text-slate-500">
+              <Icon className="h-5 w-5" /> {item.label}
+            </button>
+          ) : (
+            <Link key={item.label} to={item.to} className={`flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-bold ${active ? 'text-[#1674E8]' : 'text-slate-500'}`}>
+              <Icon className="h-5 w-5" /> {item.label}
+            </Link>
+          )
+        })}
+      </nav>
     </Guard>
   )
 }
