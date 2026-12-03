@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
-import Logo from '@/components/Logo'
+import Logo, { LogoMark } from '@/components/Logo'
 import Guard from '@/components/Guard'
 import NotificationBell from '@/components/admin/NotificationBell'
 import { registerServiceWorker, subscribeUserToPush } from '@/lib/push'
@@ -164,10 +164,10 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
   const sidebar = (
     <div className="flex h-full flex-col bg-[#101D38]">
       <div className="flex h-16 items-center gap-2 border-b border-white/10 px-4">
-        <Logo compact />
-        <div className="min-w-0 flex-1">
+        <LogoMark className="h-8 w-8" />
+        <div className="min-w-0">
           <p className="whitespace-nowrap text-[11px] font-extrabold uppercase tracking-wider text-white">OREMITECH</p>
-          <p className="whitespace-nowrap text-[8px] font-bold uppercase tracking-[0.14em] text-[#CBD5E1]">Kenya · Solutions</p>
+          <p className="whitespace-nowrap text-[8px] font-bold uppercase tracking-[0.14em] text-[#CBD5E1]">Admin</p>
         </div>
         <button type="button" onClick={() => setMobileOpen(false)} className="ml-auto rounded p-1 text-slate-400 hover:text-white lg:hidden" aria-label="Close menu">
           <X className="h-5 w-5" />
@@ -221,7 +221,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
 
   return (
     <Guard roles={['owner', 'manager']}>
-      <div className="min-h-screen w-full overflow-x-hidden bg-[#F5F7FB] text-[#101828]">
+      <div className="min-h-screen w-full bg-[#F5F7FB] text-[#101828]">
         {/* Desktop sidebar — fixed, never scrolls or overlaps */}
         <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 lg:block">{sidebar}</aside>
 
@@ -240,7 +240,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
               <Menu className="h-5 w-5" />
             </button>
 
-            <div className="hidden flex-1 sm:block">
+            <div className="hidden min-w-0 flex-1 sm:block">
               <AdminSearch />
             </div>
             <div className="flex-1 sm:hidden" />
@@ -253,9 +253,9 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
               <div className="relative">
                 <button type="button" onClick={() => setProfileOpen((p) => !p)} className="flex items-center gap-2 rounded-lg p-1 hover:bg-mist">
                   <span className="grid h-8 w-8 place-items-center rounded-full bg-[#1674E8] text-[11px] font-extrabold text-white">{initials}</span>
-                  <span className="hidden text-left sm:block">
-                    <span className="block text-[11px] font-bold leading-tight text-ink">{user?.full_name || 'Admin'}</span>
-                    <span className="block text-[9px] font-bold uppercase leading-tight text-muted">{user?.role}</span>
+                  <span className="hidden text-left sm:block min-w-0">
+                    <span className="block truncate text-[11px] font-bold leading-tight text-ink">{user?.full_name || 'Admin'}</span>
+                    <span className="block truncate text-[9px] font-bold uppercase leading-tight text-muted">{user?.role}</span>
                   </span>
                   <ChevronDown className="hidden h-3.5 w-3.5 text-slate-400 sm:block" />
                 </button>
@@ -279,7 +279,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                 <h1 className="truncate font-display text-lg font-bold text-[#101828] sm:text-xl">{title}</h1>
                 {subtitle && <p className="truncate text-[11px] text-muted sm:text-xs">{subtitle}</p>}
               </div>
-              {actions && <div className="hidden shrink-0 items-center gap-2 sm:flex">{actions}</div>}
+              {actions && <div className="hidden min-w-0 shrink items-center gap-2 sm:flex">{actions}</div>}
             </div>
             {actions && <div className="mb-3 flex flex-wrap items-center gap-2 sm:hidden">{actions}</div>}
             {children}
