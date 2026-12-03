@@ -59,13 +59,16 @@ function greeting(): string {
   return 'Good Evening'
 }
 
-function growth(current: number, previous: number): number | null {
+function growth(current: number, previous: number): number | 'new' | null {
+  if (current === 0 && previous === 0) return null
+  if (previous <= 0 && current > 0) return 'new'
   if (previous <= 0) return null
   return Math.round(((current - previous) / previous) * 100)
 }
 
-function Trend({ value }: { value: number | null }) {
-  if (value === null) return <span className="shrink-0 text-[9px] font-bold text-slate-400">No prev.</span>
+function Trend({ value }: { value: number | 'new' | null }) {
+  if (value === null) return <span className="shrink-0 text-[9px] font-bold text-slate-400">—</span>
+  if (value === 'new') return <span className="inline-flex shrink-0 items-center gap-0.5 text-[9px] font-extrabold text-[#16A34A]"><ArrowUpRight className="h-3 w-3" /> New</span>
   const up = value >= 0
   const Icon = value === 0 ? Minus : up ? ArrowUpRight : ArrowDownRight
   return (
@@ -97,6 +100,20 @@ function monotonePath(pts: Array<{ x: number; y: number }>): string {
   return d
 }
 
+// Nice round scale max for chart y-axis (0, 250K, 500K, 1M...).
+function niceMax(max: number): number {
+  if (max <= 0) return 1000
+  const magnitude = Math.pow(10, Math.floor(Math.log10(max)))
+  const scaled = max / magnitude
+  let nice: number
+  if (scaled <= 1.5) nice = 1
+  else if (scaled <= 2.5) nice = 2
+  else if (scaled <= 4) nice = 4
+  else if (scaled <= 7) nice = 5
+  else nice = 10
+  return nice * magnitude
+}
+
 function Sparkline({ data, color }: { data: number[]; color: string }) {
   const w = 96, h = 28
   if (!data.length) return <div style={{ width: w, height: h }} />
@@ -117,7 +134,7 @@ function Sparkline({ data, color }: { data: number[]; color: string }) {
 }
 
 function MetricCard({ title, value, growthValue, spark, color, icon: Icon, to, caption }: {
-  title: string; value: string; growthValue: number | null; spark: number[]; color: string;
+  title: string; value: string; growthValue: number | 'new' | null; spark: number[]; color: string;
   icon: LucideIcon; to: string; caption?: string;
 }) {
   return (
@@ -138,12 +155,12 @@ function MetricCard({ title, value, growthValue, spark, color, icon: Icon, to, c
   )
 }
 
-function LineChart({ labels, current, previous, basis }: { labels: string[]; current: number[]; previous: number[]; basis?: 'verified' | 'order_value' }) {
+function LineChart({ labels, current, previous, currentOrders, basis }: { labels: string[]; current: number[]; previous: number[]; currentOrders: number[]; basis?: 'verified' | 'order_value' }) {
   const w = 720, h = 200, padL = 44, padR = 10, padT = 10, axisH = 20
   const innerW = w - padL - padR, innerH = h - padT - padT - axisH
   const all = [...current, ...previous]
   const rawMax = Math.max(1, ...all)
-  const max = rawMax
+  const max = niceMax(rawMax)
   const n = current.length
   const step = n > 1 ? innerW / (n - 1) : 0
   const x = (i: number) => padL + i * step
@@ -155,22 +172,28 @@ function LineChart({ labels, current, previous, basis }: { labels: string[]; cur
   const baseY = padT + innerH
   const area = n ? `${curLine} L ${x(n - 1).toFixed(1)} ${baseY} L ${padL} ${baseY} Z` : ''
   const [hover, setHover] = useState<number | null>(null)
-  const labelEvery = Math.max(1, Math.ceil(n / 7))
   const yTicks = [0, 0.25, 0.5, 0.75, 1]
   const fmtTick = (v: number) => v >= 1000 ? `${Math.round(v / 1000)}K` : String(Math.round(v))
 
   if (!n) return <div className="flex h-[200px] items-center justify-center text-xs text-slate-400">No sales in this period yet.</div>
 
+  // Text summary for accessibility.
+  const totalCurrent = current.reduce((a, b) => a + b, 0)
+  const totalPrevious = previous.reduce((a, b) => a + b, 0)
+  const totalOrders = currentOrders.reduce((a, b) => a + b, 0)
+
   return (
     <div className="relative">
       <svg viewBox={`0 0 ${w} ${h}`} className="h-[200px] w-full" preserveAspectRatio="none" role="img" aria-label="Sales performance">
+        <title>Sales performance over the selected period</title>
+        <desc>{totalOrders} orders, {formatKES(totalCurrent)} verified sales vs {formatKES(totalPrevious)} in the previous period.</desc>
         <defs>
           <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#1674E8" stopOpacity="0.30" />
             <stop offset="100%" stopColor="#1674E8" stopOpacity="0" />
           </linearGradient>
         </defs>
-        {[0, 0.25, 0.5, 0.75, 1].map((g) => {
+        {yTicks.map((g) => {
           const val = max * g
           return (
             <>
@@ -189,7 +212,7 @@ function LineChart({ labels, current, previous, basis }: { labels: string[]; cur
           </g>
         )}
         {labels.map((lb, i) =>
-          i % labelEvery === 0 || i === n - 1 ? (
+          i % Math.max(1, Math.ceil(n / 5)) === 0 || i === n - 1 ? (
             <text key={`t${i}`} x={x(i)} y={h - 6} textAnchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'} fontSize="9" fill="#94A3B8" fontWeight="700">{lb}</text>
           ) : null,
         )}
@@ -207,9 +230,10 @@ function LineChart({ labels, current, previous, basis }: { labels: string[]; cur
         <div className="pointer-events-none absolute rounded-lg border border-[#374151] bg-[#1F2937] px-2.5 py-1.5 text-[11px] shadow-xl" style={{ left: `${(x(hover) / w) * 100}%`, top: 8 }}>
           <p className="font-bold text-white">{labels[hover]}</p>
           <p className="text-[#398CFF]">Sales: {formatKES(current[hover])}</p>
-          <p className="text-slate-400">Prev: {formatKES(previous[hover] ?? 0)}</p>
+          <p className="text-[#101828]/70">Orders: {currentOrders[hover]}</p>
         </div>
       )}
+      <p className="mt-2 text-[11px] text-slate-500 text-center">{basis === 'verified' ? 'Verified sales only' : 'Placed-order value (no verified sales yet)'}</p>
     </div>
   )
 }
@@ -284,7 +308,7 @@ export default function AdminDashboard() {
     todaySales: 0, todayOrders: 0, monthSales: 0, monthNetSales: 0, completedOrders: 0,
     todaySalesPrev: 0, todayOrdersPrev: 0, monthSalesPrev: 0, monthNetPrev: 0,
   })
-  const [series, setSeries] = useState<{ labels: string[]; current: number[]; previous: number[]; basis: 'verified' | 'order_value' }>({ labels: [], current: [], previous: [], basis: 'verified' })
+  const [series, setSeries] = useState<{ labels: string[]; current: number[]; previous: number[]; currentOrders: number[]; basis: 'verified' | 'order_value' }>({ labels: [], current: [], previous: [], currentOrders: [], basis: 'verified' })
   const [sparks, setSparks] = useState<{ a: number[]; b: number[]; c: number[]; d: number[] }>({ a: [], b: [], c: [], d: [] })
   const [activity, setActivity] = useState({ newOrders: 0, newCustomers: 0, inquiries: 0, bulk: 0, returns: 0, verifiedPayments: 0, reviews: 0, lowStock: 0 })
   const [topProducts, setTopProducts] = useState<TopProduct[]>([])
@@ -446,8 +470,8 @@ export default function AdminDashboard() {
       // so the curve reflects actual store activity (never fabricated).
       const hasVerified = current.some((v) => v > 0)
       setSeries(hasVerified
-        ? { labels, current, previous, basis: 'verified' }
-        : { labels, current: orderValues, previous: prevOrderValues, basis: 'order_value' })
+        ? { labels, current, previous, currentOrders: orderCounts, basis: 'verified' }
+        : { labels, current: orderValues, previous: prevOrderValues, currentOrders: orderCounts, basis: 'order_value' })
       // Real sparkline data. Sales cards use the daily order-value trend (real, non-zero);
       // orders card uses daily order counts. No fabricated points.
       const tail = (arr: number[]) => arr.slice(-12)
@@ -513,12 +537,10 @@ export default function AdminDashboard() {
     }
   }
 
-  const dateStr = new Date().toLocaleDateString('en-KE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-
   return (
     <AdminLayout
       title="Dashboard Overview"
-      subtitle={`${greeting()}, ${user?.full_name?.split(' ')[0] || 'Admin'} · ${dateStr}`}
+      subtitle=""
       actions={
         <>
           {canViewSales && <button type="button" onClick={exportCsv} className="btn btn-outline !h-9 gap-1.5 text-xs font-bold"><Download className="h-3.5 w-3.5" /> Export</button>}
@@ -533,6 +555,12 @@ export default function AdminDashboard() {
           <button type="button" onClick={() => setMessage(null)} className="text-slate-400 hover:text-ink">✕</button>
         </div>
       )}
+
+      {/* Greeting */}
+      <div className="mb-4 min-w-0">
+        <h1 className="font-display text-2xl font-bold text-[#101828] tracking-tight">{greeting()}, {user?.full_name?.split(' ')[0] || 'Admin'}! <span role="img" aria-label="wave">👋</span></h1>
+        <p className="mt-1 text-[11px] text-muted">Here's what's happening with your store today.</p>
+      </div>
 
       {/* Four KPI cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -556,7 +584,7 @@ export default function AdminDashboard() {
               ))}
             </div>
           </div>
-          <LineChart labels={series.labels} current={series.current} previous={series.previous} />
+          <LineChart labels={series.labels} current={series.current} previous={series.previous} currentOrders={series.currentOrders} />
         </section>
 
         <section className="min-w-0 rounded-xl border border-line bg-white p-3 shadow-sm">
