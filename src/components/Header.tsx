@@ -300,7 +300,7 @@ export default function Header() {
                 <button
                   type="button"
                   onClick={() => setMoreOpen(!moreOpen)}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-r-xl hover:bg-white/10 transition-colors font-semibold whitespace-nowrap"
+                  className="flex items-center gap-1.5 pl-3 pr-4 py-2 rounded-r-xl hover:bg-white/10 transition-colors font-semibold whitespace-nowrap"
                   aria-label="More navigation items"
                   aria-expanded={moreOpen}
                   aria-haspopup="true"

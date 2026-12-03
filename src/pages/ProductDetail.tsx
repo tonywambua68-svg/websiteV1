@@ -726,7 +726,7 @@ export default function ProductDetail() {
   const fallbackSpecs: Record<string, string> = {
     processor_model: product.processor_model || '',
     ram: product.ram ? `${product.ram} ${product.ram_type || ''}`.trim() : '',
-    storage_capacity: product.storage_capacity ? `${product.storage_capacity} ${product.storage_type || ''}`.trim() : '',
+    storage_capacity: product.storage_capacity ? (product.storage_type && !product.storage_capacity.toUpperCase().includes(product.storage_type.toUpperCase()) ? `${product.storage_capacity} ${product.storage_type}`.trim() : product.storage_capacity) : '',
     screen_size: product.screen_size || '',
     screen_resolution: product.screen_resolution || '',
     graphics: product.graphics || '',
@@ -748,7 +748,7 @@ export default function ProductDetail() {
     if (product.operating_system) specs.push({ label: 'Operating System', value: product.operating_system })
     if (product.processor_model) specs.push({ label: 'Processor', value: product.processor_model })
     if (product.ram) specs.push({ label: 'RAM', value: `${product.ram} ${product.ram_type || ''}`.trim() })
-    if (product.storage_capacity) specs.push({ label: 'Storage', value: `${product.storage_capacity} ${product.storage_type || ''}`.trim() })
+    if (product.storage_capacity) specs.push({ label: 'Storage', value: product.storage_type && !product.storage_capacity.toUpperCase().includes(product.storage_type.toUpperCase()) ? `${product.storage_capacity} ${product.storage_type}`.trim() : product.storage_capacity })
     if (product.screen_size) specs.push({ label: 'Screen Size', value: product.screen_size })
     if (product.graphics) specs.push({ label: 'Graphics', value: product.graphics })
     if (product.battery_condition) specs.push({ label: 'Battery', value: product.battery_condition })
@@ -958,20 +958,6 @@ export default function ProductDetail() {
                       {parse(DOMPurify.sanitize(product.description))}
                     </div>
                   </div>
-                )}
-
-                {/* Trust Indicators */}
-                <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/10 p-3 mb-4">
-                  <ShieldCheck className="h-5 w-5 text-primary shrink-0" />
-                  <span className="text-sm font-semibold text-ink">Pay easily with M-Pesa. Confirm payment on your phone.</span>
-                </div>
-
-                {/* WhatsApp CTA */}
-                {waLink && (
-                  <a href={waLink} target="_blank" rel="noreferrer" className="btn btn-outline w-full gap-2 mb-2" aria-label="Chat on WhatsApp">
-                    <WhatsAppIcon className="h-5 w-5 text-[#25D366]" />
-                    Inquire via WhatsApp
-                  </a>
                 )}
 
                 {/* Wishlist Button */}
@@ -1258,25 +1244,25 @@ export default function ProductDetail() {
               {/* Quantity Selector */}
               <div className="flex items-center gap-3 pt-2 border-t border-line">
                 <label className="text-sm font-bold text-muted w-12 shrink-0">Qty</label>
-                <div className="flex items-center border border-line rounded-lg overflow-hidden flex-1">
+                <div className="flex items-center border border-line rounded-lg overflow-hidden">
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => clampQuantity(q - 1, maxStock))}
                     disabled={quantity <= 1}
-                    className="h-12 w-12 flex items-center justify-center hover:bg-muted/10 disabled:opacity-40"
+                    className="h-9 w-9 flex items-center justify-center hover:bg-muted/10 disabled:opacity-40"
                     aria-label="Decrease quantity"
                   >
-                    <Minus className="h-5 w-5" />
+                    <Minus className="h-4 w-4" />
                   </button>
-                  <span className="w-12 text-center font-bold text-ink border-x border-line">{quantity}</span>
+                  <span className="w-10 text-center font-bold text-ink border-x border-line">{quantity}</span>
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => clampQuantity(q + 1, maxStock))}
                     disabled={quantity >= maxStock}
-                    className="h-12 w-12 flex items-center justify-center hover:bg-muted/10 disabled:opacity-40"
+                    className="h-9 w-9 flex items-center justify-center hover:bg-muted/10 disabled:opacity-40"
                     aria-label="Increase quantity"
                   >
-                    <Plus className="h-5 w-5" />
+                    <Plus className="h-4 w-4" />
                   </button>
                 </div>
                 <span className="text-sm text-muted">Max {Math.min(10, maxStock)}</span>
