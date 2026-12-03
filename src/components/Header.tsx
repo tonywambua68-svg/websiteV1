@@ -77,7 +77,7 @@ export default function Header() {
     { key: 'popular', label: 'Popular Products', icon: TrendingUp, href: '/shop?sort=popular' },
     { key: 'bundles', label: 'Bundled Offers', icon: Layers, href: '/bundles' },
     { key: 'howto', label: 'How to Order', icon: ClipboardList, href: '/how-to-order' },
-    { key: 'business', label: 'Business &amp; Bulk', icon: Building2, href: '/business-sales' },
+    { key: 'business', label: 'Business & Bulk', icon: Building2, href: '/business-sales' },
   ]
 
   // More dropdown items (overflow + existing items)
@@ -87,7 +87,7 @@ export default function Header() {
     { label: 'By Use', href: '/categories' },
     { label: 'Brands', href: '/shop' },
     { label: 'All Products', href: '/shop' },
-    { label: 'Business &amp; Bulk Sales', href: '/business-sales' },
+    { label: 'Business & Bulk Sales', href: '/business-sales' },
   ] as const
 
   const isActive = (href: string) => {

@@ -65,7 +65,7 @@ export default function Contact() {
               {[
                 {
                   icon: MapPin,
-                  label: 'Visit Us',
+                  label: 'Based In',
                   text: storeLocation,
                 },
                 {
