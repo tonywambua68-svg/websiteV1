@@ -113,10 +113,10 @@ export default function AdminProductReports() {
                       <span className="text-[11px] text-muted">{new Date(r.created_at).toLocaleDateString()}</span>
                     </div>
                     {r.details && <p className="mt-2 text-sm text-ink">{r.details}</p>}
-                    <p className="mt-2 text-xs text-muted">
-                      {r.products ? <Link to={`/product/${r.products.slug}`} target="_blank" className="font-bold text-emerald hover:underline">{r.products.name}</Link> : 'Unknown product'}
-                      {r.name ? ` · by ${r.name}` : ''}{r.contact ? ` (${r.contact})` : ''}
-                    </p>
+                      <p className="mt-2 text-xs text-muted">
+                        {r.products ? <Link to={`/product/${r.products.slug}`} target="_blank" className="admin-btn-link-sm">{r.products.name}</Link> : 'Unknown product'}
+                        {r.name ? ` · by ${r.name}` : ''}{r.contact ? ` (${r.contact})` : ''}
+                      </p>
                   </div>
                   <div className="flex shrink-0 gap-1.5">
                     {r.status !== 'investigating' && <button type="button" disabled={busy === r.id} onClick={() => setStatus(r.id, 'investigating')} className="btn btn-outline !h-8 px-2 text-[11px] font-bold disabled:opacity-50">Investigate</button>}

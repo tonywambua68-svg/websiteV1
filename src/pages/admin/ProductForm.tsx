@@ -971,7 +971,7 @@ export default function AdminProductForm() {
             <button
               type="button"
               onClick={addImage}
-              className="text-xs font-bold text-teal hover:underline flex items-center gap-1"
+              className="admin-btn-link-sm flex items-center gap-1"
             >
               <Plus className="h-3.5 w-3.5" /> Add Another Photo
             </button>

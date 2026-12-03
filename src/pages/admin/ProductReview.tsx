@@ -590,7 +590,7 @@ export default function AdminProductReview() {
           <div className="flex flex-wrap items-center gap-2">
             <span className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase ${statusTone}`}>{row.status.replace(/_/g, ' ')}</span>
             {row.source_url && (
-              <a href={row.source_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] font-bold text-teal hover:underline">
+              <a href={row.source_url} target="_blank" rel="noreferrer" className="admin-btn-link-sm">
                 <ExternalLink className="h-3 w-3" /> Source listing
               </a>
             )}
@@ -749,7 +749,7 @@ export default function AdminProductReview() {
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-bold text-sky hover:underline"
+                    className="admin-btn-link-sm"
                   >
                     {label} <ExternalLink className="h-2.5 w-2.5" />
                   </a>
@@ -845,7 +845,7 @@ export default function AdminProductReview() {
                           href={image.source_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-bold text-sky hover:underline"
+                          className="admin-btn-link-sm"
                         >
                           Source page <ExternalLink className="h-2.5 w-2.5" />
                         </a>
@@ -854,7 +854,7 @@ export default function AdminProductReview() {
                         href={image.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-bold text-sky hover:underline"
+                        className="admin-btn-link-sm"
                       >
                         Original image <ExternalLink className="h-2.5 w-2.5" />
                       </a>

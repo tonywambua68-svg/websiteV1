@@ -73,7 +73,7 @@ export default function SpecTemplates() {
             <div key={t.id} className="rounded-xl border border-line bg-card p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div><p className="text-sm font-bold text-ink">{t.name}</p><p className="text-[11px] text-muted">{cats.find((c) => c.id === t.category_id)?.name || 'Generic'} · {t.fields.length} fields</p></div>
-                <div className="flex gap-2 text-[11px] font-bold"><button type="button" onClick={() => toggle(t)} className="text-primary hover:underline">{t.is_active ? 'Disable' : 'Enable'}</button><button type="button" onClick={() => remove(t.id)} className="text-error hover:underline">Delete</button></div>
+                <div className="flex gap-2 text-[11px] font-bold"><button type="button" onClick={() => toggle(t)} className="admin-btn-link-sm">{t.is_active ? 'Disable' : 'Enable'}</button><button type="button" onClick={() => remove(t.id)} className="admin-btn-danger-sm">Delete</button></div>
               </div>
               <div className="mt-2 flex flex-wrap gap-1">{t.fields.map((f) => <span key={f.key} className="rounded bg-mist px-2 py-0.5 text-[10px] text-muted">{f.label}</span>)}</div>
             </div>

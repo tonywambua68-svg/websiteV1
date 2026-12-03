@@ -98,9 +98,9 @@ export type SenderCategory = 'orders' | 'support' | 'updates'
 // Approved OREMITECH Resend template IDs (mapped by purpose, not list order).
 // Events without a supplied hosted template stay null (HTML fallback is used).
 export const RESEND_TEMPLATE_IDS: Record<EmailEvent, string | null> = {
-  ORDER_CONFIRMATION: 'f0ddbcad-d1a4-4456-8fe4-dbfc5e16f554',
+  ORDER_CONFIRMATION: null,
   PAYMENT_INSTRUCTIONS: null,
-  PAYMENT_CONFIRMATION: 'f1364938-25b6-4fb0-862d-6c1cf4f014e1',
+  PAYMENT_CONFIRMATION: null,
   INVOICE: '27dbc36a-8cf5-4beb-8e37-ea0de22b9e20',
   ORDER_PROCESSING: '9a5bc082-5df4-4e7e-97cc-88c6f3bec7db',
   ORDER_PACKED: null,
@@ -109,8 +109,8 @@ export const RESEND_TEMPLATE_IDS: Record<EmailEvent, string | null> = {
   ORDER_CANCELLED: 'fd17ce74-0fd3-4a34-a805-d068c00537ff',
   REFUND_CONFIRMATION: '99ba4dea-f5de-49c8-a00d-4d15a91ca920',
   WELCOME: '0be6c2b4-55c8-45ee-92f6-32630d6b7347',
-  ADMIN_NEW_ORDER: '164d17fa-23ac-4979-86bd-190d01bcf708',
-  ADMIN_PAYMENT_NOTIFICATION: 'fa8249e1-4836-499c-b495-ab6af3433fc1',
+  ADMIN_NEW_ORDER: 'f1364938-25b6-4fb0-862d-6c1cf4f014e1',
+  ADMIN_PAYMENT_NOTIFICATION: 'f0ddbcad-d1a4-4456-8fe4-dbfc5e16f554',
   BUSINESS_QUOTATION: null,
   NEWSLETTER_WELCOME: '780057f5-472b-497d-9cd4-e505cd57c530',
 }

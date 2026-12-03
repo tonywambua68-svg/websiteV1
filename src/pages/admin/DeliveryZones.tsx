@@ -220,7 +220,7 @@ export default function AdminDeliveryZones() {
               <MapPin className="h-4 w-4 text-tealdeep" />
               <h2 className="font-display text-sm font-bold text-ink">Delivery Zones</h2>
             </div>
-            <button type="button" onClick={() => selectZone(null)} className="text-xs font-bold text-teal hover:underline">New Zone</button>
+            <button type="button" onClick={() => selectZone(null)} className="admin-btn-link-sm">New Zone</button>
           </div>
           {hasOverlappingCoverage && <p className="border-b border-amber/30 bg-amber/5 px-5 py-3 text-xs text-amberdeep">Active zones overlap on county and town coverage. Checkout will refuse ambiguous matches until an administrator resolves the coverage.</p>}
           {loading && <p className="border-b border-line px-5 py-2 text-xs text-muted">Loading delivery configuration…</p>}
@@ -256,7 +256,7 @@ export default function AdminDeliveryZones() {
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right flex gap-1">
-                    <button type="button" onClick={(event) => { event.stopPropagation(); selectZone(z) }} className="text-xs font-bold text-teal hover:underline">Edit</button>
+                    <button type="button" onClick={(event) => { event.stopPropagation(); selectZone(z) }} className="admin-btn-link-sm">Edit</button>
                     <button
                       type="button"
                       onClick={() => toggleZoneActive(z)}
@@ -352,7 +352,7 @@ export default function AdminDeliveryZones() {
               <button
                 type="button"
                 onClick={() => setMode('rate')}
-                className="text-xs font-bold text-emerald hover:underline"
+                className="admin-btn-link-sm"
               >
                 Add Rate
               </button>
@@ -397,7 +397,7 @@ export default function AdminDeliveryZones() {
                       <button type="button" onClick={() => {
                         setEditingRateId(r.id)
                         setRateForm({ min_order: String(r.min_order), max_order: r.max_order === null ? '' : String(r.max_order), rate_kes: String(r.rate_kes), cod_eligible: r.cod_eligible, is_active: r.is_active })
-                      }} className="text-xs font-bold text-teal hover:underline">Edit</button>
+                      }} className="admin-btn-link-sm">Edit</button>
                       <button
                         type="button"
                         onClick={() => toggleRateActive(r)}

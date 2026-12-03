@@ -218,7 +218,7 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
     left: lensPosition.x,
     top: lensPosition.y,
     zIndex: 20,
-    opacity: showLens ? 1 : 0,
+    opacity: 0,
     transition: 'opacity 150ms ease',
     background: `url(${activeImage.url}) center / ${ZOOM_FACTOR * 100}% ${ZOOM_FACTOR * 100}% no-repeat`,
     backgroundPosition: `${(lensPosition.x / (mainImageRef.current?.offsetWidth || 1)) * 100}% ${(lensPosition.y / (mainImageRef.current?.offsetHeight || 1)) * 100}%`,
@@ -251,7 +251,7 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
         <div
           ref={mainImageRef}
           className="relative overflow-hidden rounded-lg bg-white mb-4"
-          style={{ maxWidth: '720px', maxHeight: '420px', margin: '0 auto' }}
+          style={{ maxWidth: '580px', maxHeight: '340px', margin: '0 auto' }}
           onMouseMove={handleMouseMove}
           onMouseLeave={handleMouseLeave}
           onTouchStart={handleTouchStart}
@@ -268,16 +268,13 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
             ref={mainImgRef}
             src={activeImage.url}
             alt={activeImage.alt}
-            className="w-full h-auto max-h-[380px] object-contain"
+            className="w-full h-auto max-h-[300px] object-contain"
             loading="eager"
             onError={(e) => { e.currentTarget.src = '/images/products/laptop-placeholder.svg' }}
             style={mainImageStyle}
           />
 
-          {/* Hover Zoom Lens */}
-          <div ref={lensRef} style={lensStyle} aria-hidden="true" />
-
-          {/* External Zoom Panel (desktop) */}
+          {/* External Zoom Panel (desktop) - no lens overlay on main image */}
           <div ref={zoomPanelRef} style={zoomPanelStyle} aria-hidden="true" />
 
           {/* Badges */}
@@ -295,12 +292,6 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
               </span>
             </div>
           )}
-
-          {/* Zoom Indicator */}
-          <div className="absolute bottom-3 right-3 flex items-center gap-1 px-2 py-1 rounded-full bg-black/60 text-white text-xs font-medium backdrop-blur-sm">
-            <ZoomIn className="h-3 w-3" />
-            <span>Hover to zoom</span>
-          </div>
         </div>
 
         {/* THUMBNAILS */}

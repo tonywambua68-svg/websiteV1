@@ -1979,7 +1979,7 @@ export default function AdminProductImport() {
                         <p className="text-[10px] font-bold text-primary">Match confidence: {(row as any).discovery_confidence}%</p>
                       )}
                       {(row as any).discovery_source ? (
-                        <a href={(row as any).discovery_source} target="_blank" rel="noreferrer" className="text-[10px] text-primary hover:underline">Source: {(row as any).discovery_source}</a>
+                        <a href={(row as any).discovery_source} target="_blank" rel="noreferrer" className="admin-btn-link-sm">Source: {(row as any).discovery_source}</a>
                       ) : null}
                       {((row as any).discovery_confidence < 75 || /flags:|conflicts:/i.test(row.extraction_notes || '')) && (
                         <p className="mt-0.5 inline-block rounded bg-amber/15 px-1.5 py-0.5 text-[9px] font-extrabold text-amberdeep">Manual review required — low confidence or conflicting data</p>

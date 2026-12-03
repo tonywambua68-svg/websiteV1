@@ -175,7 +175,7 @@ export default function AdminReviews() {
                           <Link
                             to={`/product/${r.products.slug}`}
                             target="_blank"
-                            className="font-bold text-emerald hover:underline"
+                            className="admin-btn-link-sm"
                           >
                             {r.products.name}
                           </Link>

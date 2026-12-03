@@ -64,11 +64,11 @@ export default function AdminHelp() {
               <div key={a.id} className="rounded-xl border border-line bg-card p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div><p className="text-sm font-bold text-ink">{a.title}</p><p className="text-[11px] text-muted">/{a.slug} · {a.category} · {a.status}</p></div>
-                  <div className="flex gap-2 text-[11px] font-bold">
-                    <button type="button" onClick={() => { setEditing(a.id); setForm({ slug: a.slug, category: a.category, title: a.title, summary: a.summary, body: a.body, status: a.status }) }} className="text-primary hover:underline">Edit</button>
-                    <button type="button" onClick={() => toggle(a)} className="text-primary hover:underline">{a.status === 'published' ? 'Unpublish' : 'Publish'}</button>
-                    <button type="button" onClick={() => remove(a.id)} className="text-error hover:underline">Delete</button>
-                  </div>
+                    <div className="flex gap-2 text-[11px] font-bold">
+                      <button type="button" onClick={() => { setEditing(a.id); setForm({ slug: a.slug, category: a.category, title: a.title, summary: a.summary, body: a.body, status: a.status }) }} className="admin-btn-link-sm">Edit</button>
+                      <button type="button" onClick={() => toggle(a)} className="admin-btn-link-sm">{a.status === 'published' ? 'Unpublish' : 'Publish'}</button>
+                      <button type="button" onClick={() => remove(a.id)} className="admin-btn-danger-sm">Delete</button>
+                    </div>
                 </div>
               </div>
             ))}
@@ -95,7 +95,7 @@ export default function AdminHelp() {
             <button className="btn btn-primary !h-10 text-xs font-bold">Add</button>
             <textarea className="input sm:col-span-3 w-full text-xs" rows={2} placeholder="Answer" required value={faqForm.answer} onChange={(e) => setFaqForm({ ...faqForm, answer: e.target.value })} />
           </form>
-          <div className="mt-3 space-y-1">{faqs.map((f) => <div key={f.id} className="flex items-center justify-between rounded-lg border border-line px-2 py-1.5 text-[11px]"><span className="text-ink">{f.question}</span><button type="button" onClick={async () => { const s = getSupabase(); if (s) await s.from('faqs').delete().eq('id', f.id); load() }} className="text-error hover:underline">Delete</button></div>)}</div>
+          <div className="mt-3 space-y-1">{faqs.map((f) => <div key={f.id} className="flex items-center justify-between rounded-lg border border-line px-2 py-1.5 text-[11px]"><span className="text-ink">{f.question}</span><button type="button" onClick={async () => { const s = getSupabase(); if (s) await s.from('faqs').delete().eq('id', f.id); load() }} className="admin-btn-danger-sm">Delete</button></div>)}</div>
         </div>
       </div>
     </AdminLayout>

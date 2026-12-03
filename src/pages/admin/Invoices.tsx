@@ -127,14 +127,14 @@ export default function Invoices() {
                 <tr key={r.id} className="border-t border-line">
                   <td className="px-3 py-2 font-mono font-bold text-ink">{r.invoice_number}</td>
                   <td className="px-3 py-2"><p className="font-semibold text-ink">{r.guest_name}</p>{r.guest_email && <p className="text-[10px] text-muted">{r.guest_email}</p>}</td>
-                  <td className="px-3 py-2"><Link to={`/admin/orders`} className="font-semibold text-primary hover:underline">{(r as any).orders?.order_number || r.order_id.slice(0, 8)}</Link></td>
+                  <td className="px-3 py-2"><Link to={`/admin/orders`} className="admin-btn-link-sm font-semibold">{(r as any).orders?.order_number || r.order_id.slice(0, 8)}</Link></td>
                   <td className="px-3 py-2 text-muted">{formatNairobi(r.issued_at)}</td>
                   <td className="px-3 py-2 text-right font-bold text-ink">{formatKES(r.total)}</td>
                   <td className="px-3 py-2"><span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${r.payment_status === 'paid' ? 'bg-success/10 text-success' : 'bg-amber/10 text-amberdeep'}`}>{r.payment_status === 'paid' ? 'Paid' : 'Pending'}</span></td>
                   <td className="px-3 py-2">
                     <div className="flex justify-end gap-2">
-                      <button type="button" onClick={() => setViewing(r)} className="text-primary hover:underline" title="View"><Eye className="h-4 w-4" /></button>
-                      <button type="button" disabled={busy === r.id} onClick={() => download(r)} className="text-primary hover:underline disabled:opacity-50" title="Download PDF"><Download className="h-4 w-4" /></button>
+                      <button type="button" onClick={() => setViewing(r)} className="admin-btn-ghost-sm" title="View"><Eye className="h-4 w-4" /></button>
+                      <button type="button" disabled={busy === r.id} onClick={() => download(r)} className="admin-btn-ghost-sm disabled:opacity-50" title="Download PDF"><Download className="h-4 w-4" /></button>
                     </div>
                   </td>
                 </tr>

@@ -32,23 +32,23 @@ import {
   Zap,
   Store,
   RotateCcw,
+  XCircle,
 } from 'lucide-react'
 import { formatKES, normalizePhone, isKenyanPhone, whatsappHref } from '@/lib/commerce'
 import { KENYA_COUNTIES } from '@/lib/kenyaCounties'
 import InvoiceDocument, { type InvoiceView } from '@/components/invoice/InvoiceDocument'
 import { resolvePaymentMode, canSubmitOrder, type PaymentMode } from '@/lib/paymentSelection'
 import { printInvoice } from '@/lib/printInvoice'
+import { WhatsAppIcon } from '@/components/WhatsAppIcon'
 
 const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
 
-type CheckoutStep = 'address' | 'delivery' | 'payment'
+type CheckoutStep = 'address' | 'payment'
 
 export default function Checkout() {
-  // Skeleton loader for checkout page while auth/data loads
   const CheckoutSkeleton = () => (
     <div className="wrap py-8">
       <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
-        {/* Left: Form skeleton */}
         <div className="card p-5 space-y-6">
           <div className="h-6 w-1/4 bg-muted/50 rounded animate-pulse" />
           <div className="space-y-4">
@@ -76,7 +76,6 @@ export default function Checkout() {
           <div className="h-10 w-full bg-muted/50 rounded animate-pulse mt-4" />
         </div>
 
-        {/* Right: Order summary skeleton */}
         <div className="lg:col-span-1">
           <div className="sticky top-24 card p-5 space-y-5">
             <div className="h-6 w-1/3 bg-muted/50 rounded animate-pulse" />
@@ -155,7 +154,6 @@ export default function Checkout() {
   const [showPreview, setShowPreview] = useState(false)
   const [selectedPaymentMode, setSelectedPaymentMode] = useState<PaymentMode>('none')
 
-  // Delivery fee state (computed server-side, never trusted from frontend)
   const [deliveryFee, setDeliveryFee] = useState(0)
   const [deliveryZoneId, setDeliveryZoneId] = useState<string | null>(null)
   const [deliveryZone, setDeliveryZone] = useState<string | null>(null)
@@ -165,8 +163,6 @@ export default function Checkout() {
   const [deliveryMethod, setDeliveryMethod] = useState<string | null>(null)
   const [feeCalculating, setFeeCalculating] = useState(false)
 
-  // Delivery info state
-  const [deliveryLoading, setDeliveryLoading] = useState(false)
   const [deliveryInfo, setDeliveryInfo] = useState<{
     supported: boolean
     fee: number
@@ -176,11 +172,9 @@ export default function Checkout() {
     method: string | null
   } | null>(null)
 
-  // Checkout step state
   const [currentStep, setCurrentStep] = useState<CheckoutStep>('address')
   const [completedSteps, setCompletedSteps] = useState<Set<CheckoutStep>>(new Set())
 
-  // Coupon
   const [couponCode, setCouponCode] = useState('')
   const [couponApplied, setCouponApplied] = useState<{ code: string; discount: number } | null>(null)
   const [couponError, setCouponError] = useState<string | null>(null)
@@ -199,7 +193,6 @@ export default function Checkout() {
     deliveryNotes: '',
   })
 
-  // Saved delivery addresses
   type SavedAddress = { id: string; label: string; recipient_name: string; phone: string; location: string; instructions: string | null; is_default: boolean }
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([])
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null)
@@ -223,7 +216,6 @@ export default function Checkout() {
     }))
   }, [authReady, user])
 
-  // Load saved delivery addresses
   useEffect(() => {
     if (!authReady || !user) return
     const supabase = getSupabase()
@@ -263,7 +255,6 @@ export default function Checkout() {
     }))
   }
 
-  // Calculate delivery fee server-side when location or subtotal changes
   useEffect(() => {
     if (!formData.county || !formData.town) {
       setDeliveryFee(0)
@@ -278,7 +269,6 @@ export default function Checkout() {
     }
 
     setFeeCalculating(true)
-    setDeliveryLoading(true)
     const abortController = new AbortController()
     const requestId = ++deliveryRequestId.current
 
@@ -288,7 +278,6 @@ export default function Checkout() {
         if (!supabase) {
           setDeliveryMessage('Delivery is temporarily unavailable. Please try again later.')
           setFeeCalculating(false)
-          setDeliveryLoading(false)
           setDeliveryInfo({ supported: false, fee: 0, zone: null, message: 'Delivery is temporarily unavailable.', cod: false, method: null })
           return
         }
@@ -330,7 +319,6 @@ export default function Checkout() {
       } finally {
         if (requestId === deliveryRequestId.current) {
           setFeeCalculating(false)
-          setDeliveryLoading(false)
         }
       }
     })()
@@ -338,7 +326,6 @@ export default function Checkout() {
     return () => abortController.abort()
   }, [formData.county, formData.town, subtotal, getSupabase])
 
-  // Re-validate the applied coupon whenever the subtotal changes
   const appliedCouponCode = couponApplied?.code
   useEffect(() => {
     if (!appliedCouponCode) return
@@ -354,7 +341,6 @@ export default function Checkout() {
     return () => { active = false }
   }, [appliedCouponCode, subtotal])
 
-  // M-PESA payment polling
   useEffect(() => {
     if (!orderPlaced || selectedPaymentMode !== 'mpesa' || stkPaymentState !== 'pending') return
     const supabase = getSupabase()
@@ -429,8 +415,11 @@ export default function Checkout() {
     subtotal,
     discount: couponDiscount,
     deliveryFee: shippingFee,
+    tax: 0,
     total: totalAmount,
-    payment: { method: selectedPaymentMode === 'mpesa' ? 'mpesa_paybill' : 'cash_on_delivery', status: 'pending' },
+    amountPaid: 0,
+    balance: totalAmount,
+    payment: { method: selectedPaymentMode === 'mpesa' ? 'mpesa_paybill' : 'cash_on_delivery', status: 'pending', reference: null },
   }
 
   const applyCoupon = async () => {
@@ -481,11 +470,11 @@ export default function Checkout() {
       return
     }
     if (selectedPaymentMode === 'delivery' && !codEligible) {
-      setErrorMessage('Cash on delivery is not available for this location or order amount.')
+      setErrorMessage('Cash on delivery is not available for this location.')
       return
     }
     if (selectedPaymentMode === 'mpesa' && !mpesaAvailable) {
-      setErrorMessage('M-PESA is not available. Choose another available payment method or contact the store.')
+      setErrorMessage('M-PESA is not available. Please contact the store.')
       return
     }
 
@@ -746,7 +735,7 @@ export default function Checkout() {
                   rel="noreferrer"
                   className="jumia-btn-secondary text-xs font-bold"
                 >
-                  Confirm via WhatsApp
+                  <WhatsAppIcon className="h-4 w-4" /> Confirm via WhatsApp
                 </a>
               )}
               <Link to="/order-tracking" className="jumia-btn-secondary text-xs font-bold">
@@ -762,74 +751,33 @@ export default function Checkout() {
     )
   }
 
-  // Step validation helpers
   const canProceedFromAddress = () => {
     return formData.firstName.trim() && formData.lastName.trim() && isKenyanPhone(formData.phone) && formData.town.trim()
-  }
-
-  const canProceedFromDelivery = () => {
-    return deliverySupported && deliveryZoneId && (codEligible || mpesaAvailable)
   }
 
   const goToNextStep = () => {
     if (currentStep === 'address' && canProceedFromAddress()) {
       setCompletedSteps(prev => new Set(prev).add('address'))
-      setCurrentStep('delivery')
-    } else if (currentStep === 'delivery' && canProceedFromDelivery()) {
-      setCompletedSteps(prev => new Set(prev).add('delivery'))
       setCurrentStep('payment')
     }
   }
 
   const goToPrevStep = () => {
-    if (currentStep === 'delivery') setCurrentStep('address')
-    else if (currentStep === 'payment') setCurrentStep('delivery')
+    if (currentStep === 'payment') setCurrentStep('address')
   }
 
-  // Delivery options for step 2
-  const deliveryOptions = [
-    {
-      id: 'express',
-      icon: Zap,
-      title: 'Express Delivery',
-      subtitle: 'Fastest delivery option',
-      fee: deliveryFee,
-      date: 'Tomorrow, 9AM - 1PM',
-      badge: 'Recommended',
-      highlight: true,
-    },
-    {
-      id: 'pickup',
-      icon: Store,
-      title: 'Pickup Station',
-      subtitle: 'Collect from nearest station',
-      fee: Math.max(0, deliveryFee - 100),
-      date: 'Tomorrow, 10AM - 6PM',
-      badge: 'Save KES 100',
-      highlight: false,
-    },
-    {
-      id: 'door',
-      icon: Home,
-      title: 'Door Delivery',
-      subtitle: 'Delivered to your address',
-      fee: deliveryFee,
-      date: 'Tomorrow - Day after, 8AM - 8PM',
-      badge: 'Standard',
-      highlight: false,
-    },
-  ]
+  const isNairobiCounty = formData.county === 'Nairobi'
 
   return (
     <div className="checkout-page">
       <div className="wrap py-6">
-        {/* Progress Steps */}
+        {/* Progress Steps - 2 steps: Address, Payment */}
         <div className="hidden lg:flex items-center justify-between mb-8">
-          {(['address', 'delivery', 'payment'] as CheckoutStep[]).map((step, index) => {
+          {(['address', 'payment'] as CheckoutStep[]).map((step, index) => {
             const isActive = step === currentStep
             const isCompleted = completedSteps.has(step)
-            const labels = { address: '1. Address', delivery: '2. Delivery', payment: '3. Payment' }
-            const icons = { address: User, delivery: Truck, payment: CreditCard }
+            const labels = { address: '1. Address', payment: '2. Payment' }
+            const icons = { address: User, payment: CreditCard }
             const Icon = icons[step]
             return (
               <div key={step} className="flex items-center">
@@ -845,7 +793,7 @@ export default function Checkout() {
                     {labels[step]}
                   </span>
                 </div>
-                {index < 2 && (
+                {index < 1 && (
                   <div className={`w-20 h-1 mx-4 rounded ${isCompleted ? 'bg-primary' : 'bg-line'}`} />
                 )}
               </div>
@@ -856,10 +804,10 @@ export default function Checkout() {
         {/* Mobile Step Indicator */}
         <div className="lg:hidden mb-6">
           <div className="flex items-center justify-between">
-            {(['address', 'delivery', 'payment'] as CheckoutStep[]).map((step, index) => {
+            {(['address', 'payment'] as CheckoutStep[]).map((step, index) => {
               const isActive = step === currentStep
               const isCompleted = completedSteps.has(step)
-              const labels = { address: 'Address', delivery: 'Delivery', payment: 'Payment' }
+              const labels = { address: 'Address', payment: 'Payment' }
               return (
                 <div key={step} className="flex flex-col items-center flex-1">
                   <div className={`flex items-center justify-center w-10 h-10 rounded-full text-sm font-bold transition-all ${
@@ -1070,135 +1018,48 @@ export default function Checkout() {
                   disabled={!canProceedFromAddress()}
                   className="btn btn-primary w-full gap-2"
                 >
-                  Continue to Delivery
+                  Continue to Payment
                   <ChevronRight className="h-5 w-5" />
                 </button>
               </div>
             )}
 
-            {/* STEP 2: DELIVERY */}
-            {currentStep === 'delivery' && (
-              <div className="card p-5 space-y-6" style={{ animation: 'fadeIn 0.3s ease' }}>
-                <div className="flex items-center justify-between mb-2">
-                  <h2 className="text-lg font-bold text-ink">Delivery Method</h2>
-                  {completedSteps.has('delivery') && <span className="text-xs text-success flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Completed</span>}
-                </div>
-
-                <div className="space-y-3">
-                  <label className="block text-sm font-bold text-muted mb-1">City / Region</label>
-                  <select
-                    value={formData.county}
-                    onChange={(e) => setFormData({ ...formData, county: e.target.value })}
-                    className="input appearance-none bg-white cursor-pointer"
-                    style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")", backgroundRepeat: 'no-repeat', backgroundPosition: 'right 12px center', paddingRight: '40px' }}
-                  >
-                    {KENYA_COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                </div>
-
-                <div className="space-y-3">
-                  <label className="block text-sm font-bold text-muted mb-1">Area / Pickup Zone</label>
-                  <input
-                    type="text"
-                    value={formData.area}
-                    onChange={(e) => setFormData({ ...formData, area: e.target.value })}
-                    placeholder="e.g. Westlands, CBD, Ruiru"
-                    className="input"
-                  />
-                </div>
-
-                {deliveryLoading && (
-                  <div className="text-center text-sm text-muted py-4">
-                    <div className="inline-flex items-center gap-2">
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                      Checking delivery options...
-                    </div>
-                  </div>
-                )}
-
-                {!deliveryLoading && deliveryInfo && (
-                  <>
-                    {deliveryInfo.supported ? (
-                      deliveryOptions.map((opt) => (
-                        <label
-                          key={opt.id}
-                          className={`relative flex items-start gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all ${
-                            opt.highlight ? 'border-primary bg-primary/5' : 'border-line hover:border-primary'
-                          }`}
-                        >
-                          <input
-                            type="radio"
-                            name="delivery"
-                            className="mt-1 h-4 w-4 text-primary focus:ring-primary"
-                          />
-                          <opt.icon className="h-6 w-6 text-primary shrink-0" />
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className="font-bold text-ink">{opt.title}</span>
-                              {opt.badge && (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary">{opt.badge}</span>
-                              )}
-                            </div>
-                            <p className="text-sm text-muted mt-0.5">{opt.subtitle}</p>
-                            <div className="flex items-center justify-between mt-2">
-                              <span className="font-bold text-ink">
-                                KES {opt.fee.toLocaleString()}
-                                {opt.fee === 0 && <span className="text-success ml-1">Free</span>}
-                              </span>
-                              <span className="text-sm text-muted">{opt.date}</span>
-                            </div>
-                          </div>
-                        </label>
-                      ))
-                    ) : (
-                      <p className="text-sm text-muted">{deliveryInfo.message || 'Enter your area to see delivery options.'}</p>
-                    )}
-                  </>
-                )}
-
-                {!deliveryLoading && !deliveryInfo && (
-                  <p className="text-sm text-muted">Select your city and area to see delivery options.</p>
-                )}
-
-                <div className="mt-4 pt-4 border-t border-line">
-                  <div className="flex items-start gap-2 text-sm">
-                    <RotateCcw className="h-5 w-5 text-success shrink-0 mt-0.5" />
-                    <div>
-                      <p className="font-semibold text-ink">7-Day Return Policy</p>
-                      <p className="text-muted">Free returns within 7 days. <Link to="/policies/returns" className="text-primary hover:underline">Details</Link></p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Navigation Buttons */}
-                <div className="flex gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={goToPrevStep}
-                    className="btn btn-outline flex-1"
-                  >
-                    <ChevronLeft className="h-5 w-5" />
-                    Back
-                  </button>
-                  <button
-                    type="button"
-                    onClick={goToNextStep}
-                    disabled={!canProceedFromDelivery()}
-                    className="btn btn-primary flex-1 gap-2"
-                  >
-                    Continue to Payment
-                    <ChevronRight className="h-5 w-5" />
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* STEP 3: PAYMENT */}
+            {/* STEP 2: PAYMENT */}
             {currentStep === 'payment' && (
               <div className="card p-5 space-y-6" style={{ animation: 'fadeIn 0.3s ease' }}>
                 <div className="flex items-center justify-between mb-2">
                   <h2 className="text-lg font-bold text-ink">Payment Method</h2>
                 </div>
+
+                {/* Delivery fee info banner */}
+                {deliverySupported && deliveryZone && (
+                  <div className="p-3 bg-primary/5 border border-primary/20 rounded-lg flex items-center gap-3">
+                    <Truck className="h-5 w-5 text-primary shrink-0" />
+                    <div className="flex-1">
+                      <p className="text-sm font-bold text-ink">Delivery to {deliveryZone}</p>
+                      <p className="text-xs text-muted">Fee: {formatKES(deliveryFee)} {deliveryFee === 0 ? '(Free)' : ''}</p>
+                    </div>
+                  </div>
+                )}
+
+                {!deliverySupported && deliveryMessage && (
+                  <div className="p-3 bg-error/10 border border-error/20 rounded-lg text-sm text-error">
+                    {deliveryMessage}
+                  </div>
+                )}
+
+                {!deliverySupported && !deliveryMessage && feeCalculating && (
+                  <div className="p-3 bg-muted/10 border border-muted/20 rounded-lg text-sm text-muted flex items-center gap-2">
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                    Calculating delivery fee...
+                  </div>
+                )}
+
+                {!deliverySupported && !deliveryMessage && !feeCalculating && (
+                  <div className="p-3 bg-muted/10 border border-muted/20 rounded-lg text-sm text-muted">
+                    Enter your county and town to see delivery options.
+                  </div>
+                )}
 
                 <div className="space-y-3">
                   {mpesaAvailable && (
@@ -1241,20 +1102,28 @@ export default function Checkout() {
                       <Send className="h-6 w-6 text-primary shrink-0" />
                       <div className="flex-1">
                         <span className="font-bold text-ink">Pay on Delivery</span>
-                        <p className="text-sm text-muted mt-1">Pay with cash or M-PESA when your order arrives. Available for eligible locations.</p>
+                        <p className="text-sm text-muted mt-1">Pay with cash or M-PESA when your order arrives. Available for eligible Nairobi deliveries.</p>
                       </div>
                     </label>
                   )}
 
+                  {!codEligible && isNairobiCounty && deliverySupported && (
+                  <div className="p-3 bg-warning/10 border border-warning/20 rounded-lg text-sm text-warning">
+                    <XCircle className="h-4 w-4 inline mr-1" />
+                    Cash on Delivery is not available for this location or order amount.
+                  </div>
+                )}
+
+                  {!codEligible && !isNairobiCounty && deliverySupported && (
+                  <div className="p-3 bg-warning/10 border border-warning/20 rounded-lg text-sm text-warning">
+                    <XCircle className="h-4 w-4 inline mr-1" />
+                    Orders outside Nairobi require payment before processing. Please complete your M-PESA payment to confirm your order.
+                  </div>
+                )}
+
                   {!mpesaAvailable && !codEligible && (
                     <div className="p-3 bg-error/10 border border-error/20 rounded-lg text-sm text-error">
                       Checkout is temporarily unavailable: no payment method is currently offered for your area. Please contact the store or try again later.
-                    </div>
-                  )}
-
-                  {!codEligible && deliverySupported && (
-                    <div className="p-3 bg-warning/10 border border-warning/20 rounded-lg text-sm text-warning">
-                      Cash on Delivery is not available for this location or order amount.
                     </div>
                   )}
                 </div>
@@ -1431,7 +1300,7 @@ export default function Checkout() {
               <button
                 type="button"
                 onClick={handleSubmit}
-                disabled={loading || submitting || feeCalculating || !deliverySupported || !deliveryZoneId || !canProceedFromDelivery() || selectedPaymentMode === 'none'}
+                disabled={loading || submitting || feeCalculating || !deliverySupported || !deliveryZoneId || !canProceedFromAddress() || selectedPaymentMode === 'none'}
                 className="btn btn-primary w-full gap-2 text-base !h-12"
               >
                 {loading || submitting ? 'Placing Order…' : 'Confirm Order'}
@@ -1463,7 +1332,7 @@ export default function Checkout() {
         <button
           type="button"
           onClick={handleSubmit}
-          disabled={loading || submitting || feeCalculating || !deliverySupported || !deliveryZoneId || !canProceedFromDelivery() || selectedPaymentMode === 'none'}
+          disabled={loading || submitting || feeCalculating || !deliverySupported || !deliveryZoneId || !canProceedFromAddress() || selectedPaymentMode === 'none'}
           className="btn btn-primary w-full gap-2 text-base !h-12"
         >
           {loading || submitting ? 'Placing Order…' : `Confirm Order - ${formatKES(totalAmount)}`}

@@ -124,7 +124,7 @@ export default function AdminProductPublishing() {
                 <span className={`font-bold ${result.ok ? 'text-ink' : 'text-error'}`}>{result.title}</span>
                 <span className="text-muted">— {result.message}</span>
                 {result.ok && result.productId && slugById[result.productId] && (
-                  <Link to={`/product/${slugById[result.productId]}`} className="ml-auto inline-flex items-center gap-1 text-[11px] font-bold text-teal hover:underline">
+                  <Link to={`/product/${slugById[result.productId]}`} className="ml-auto admin-btn-link-sm">
                     View <ExternalLink className="h-3 w-3" />
                   </Link>
                 )}
@@ -217,7 +217,7 @@ export default function AdminProductPublishing() {
                     )}
                   </td>
                   <td className="px-3 py-2">
-                    <Link to={`/admin/product-review/${row.id}`} className="text-[11px] font-bold text-teal hover:underline">
+                    <Link to={`/admin/product-review/${row.id}`} className="admin-btn-link-sm">
                       Open
                     </Link>
                   </td>
@@ -250,7 +250,7 @@ export default function AdminProductPublishing() {
                     </td>
                     <td className="px-3 py-2">
                       {row.linked_product_id && slugById[row.linked_product_id] ? (
-                        <Link to={`/product/${slugById[row.linked_product_id]}`} className="inline-flex items-center gap-1 text-[11px] font-bold text-teal hover:underline">
+                        <Link to={`/product/${slugById[row.linked_product_id]}`} className="admin-btn-link-sm">
                           View <ExternalLink className="h-3 w-3" />
                         </Link>
                       ) : (

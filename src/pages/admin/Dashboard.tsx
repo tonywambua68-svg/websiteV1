@@ -32,6 +32,23 @@ import {
   RotateCcw,
   Building2,
   Inbox,
+  Bell,
+  DollarSign,
+  Star,
+  LayoutTemplate,
+  Megaphone,
+  Layers,
+  Tags,
+  MapPin,
+  Sliders,
+  Percent,
+  Rocket,
+  Settings,
+  FileText,
+  ChevronRight,
+  Eye,
+  AlertCircle,
+  XCircle,
 } from 'lucide-react'
 import { downloadCsv } from '@/lib/csv'
 
@@ -44,6 +61,7 @@ type OrderRow = {
   status: string
   created_at: string
   user_id: string | null
+  payment_method: string | null
 }
 
 type DateRange = 'today' | '7d' | '30d' | 'month' | 'custom'
@@ -147,6 +165,16 @@ function AreaChart({ series }: { series: Series }) {
   )
 }
 
+interface PriorityActionCard {
+  title: string
+  count: number
+  description: string
+  icon: React.ComponentType<{ className?: string }>
+  color: string
+  href: string
+  badge?: string
+}
+
 export default function AdminDashboard() {
   const { user } = useAuthStore()
   const isOwner = user?.role === 'owner'
@@ -188,7 +216,18 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(false)
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
   const [message, setMessage] = useState<string | null>(null)
-  const [attention, setAttention] = useState({ support: 0, enquiries: 0, reports: 0, returns: 0, subscribers: 0 })
+
+  // Priority action counts (real-time from database)
+  const [priorityActions, setPriorityActions] = useState<Record<string, number>>({
+    awaiting_payment: 0,
+    new_orders: 0,
+    unverified_payments: 0,
+    unread_complaints: 0,
+    unanswered_inquiries: 0,
+    pending_returns: 0,
+    pending_refunds: 0,
+    awaiting_dispatch: 0,
+  })
 
   const rangeStart = (() => {
     const now = new Date()
@@ -259,7 +298,7 @@ export default function AdminDashboard() {
 
       // Orders
       const [ordersRes, customersRes] = await Promise.all([
-        supabase.from('orders').select('id, order_number, guest_name, guest_phone, total, status, created_at, user_id, payment_records(status)').order('created_at', { ascending: false }),
+        supabase.from('orders').select('id, order_number, guest_name, guest_phone, total, status, created_at, user_id, payment_method, payment_records(status)').order('created_at', { ascending: false }),
         supabase.from('profiles').select('id, role, created_at, account_status'),
       ])
       if (ordersRes.error) throw ordersRes.error
@@ -268,21 +307,32 @@ export default function AdminDashboard() {
       const orders = (ordersRes.data ?? []) as OrderRow[]
       const profiles = customersRes.data ?? []
 
-      // Real pending-item counts (never invented).
-      const [supRes, enqRes, repRes, retRes, subRes] = await Promise.all([
+      // Real pending-item counts (never invented)
+      const [supRes, enqRes, repRes, retRes, subRes, payRes] = await Promise.all([
         supabase.from('customer_inquiries').select('id', { count: 'exact', head: true }).in('status', ['new', 'open', 'in_progress']),
         supabase.from('bulk_enquiries').select('id', { count: 'exact', head: true }).eq('status', 'new'),
         supabase.from('product_reports').select('id', { count: 'exact', head: true }).eq('status', 'new'),
         supabase.from('returns').select('id', { count: 'exact', head: true }).eq('status', 'requested'),
         supabase.from('newsletter_subscriptions').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+        supabase.from('payment_records').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       ])
-      setAttention({
-        support: supRes.count ?? 0,
-        enquiries: enqRes.count ?? 0,
-        reports: repRes.count ?? 0,
-        returns: retRes.count ?? 0,
-        subscribers: subRes.count ?? 0,
+      setPriorityActions({
+        awaiting_payment: orders.filter((o) => ['awaiting_payment', 'pending'].includes(o.status) && o.payment_method === 'mpesa_paybill').length,
+        new_orders: orders.filter((o) => ['pending', 'awaiting_supplier_confirmation'].includes(o.status)).length,
+        unverified_payments: payRes.count ?? 0,
+        unread_complaints: supRes.count ?? 0,
+        unanswered_inquiries: enqRes.count ?? 0,
+        pending_returns: retRes.count ?? 0,
+        pending_refunds: 0, // will be loaded separately
+        awaiting_dispatch: orders.filter((o) => ['processing', 'ready_for_delivery'].includes(o.status)).length,
       })
+
+      // Get pending refunds count
+      const { count: refundCount } = await supabase
+        .from('refunds')
+        .select('id', { count: 'exact', head: true })
+        .in('status', ['pending_review', 'approved', 'awaiting_payment', 'processing'])
+      setPriorityActions((prev) => ({ ...prev, pending_refunds: refundCount ?? 0 }))
 
       const now = new Date()
       const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString()
@@ -448,12 +498,77 @@ export default function AdminDashboard() {
     return labels[r]
   }
 
-  const attentionItems = [
-    { label: 'Support requests', value: attention.support, to: '/admin/support', Icon: MessageSquare },
-    { label: 'Business enquiries', value: attention.enquiries, to: '/admin/business-enquiries', Icon: Building2 },
-    { label: 'Product reports', value: attention.reports, to: '/admin/product-reports', Icon: Flag },
-    { label: 'Return requests', value: attention.returns, to: '/admin/returns', Icon: RotateCcw },
-    { label: 'Newsletter subscribers', value: attention.subscribers, to: '/admin/newsletter', Icon: Mail },
+  // Priority Action Cards Configuration
+  const priorityActionCards: PriorityActionCard[] = [
+    {
+      title: 'Awaiting Payment',
+      count: priorityActions.awaiting_payment,
+      description: 'Orders waiting for customer payment',
+      icon: CreditCard,
+      color: 'bg-orange-500',
+      href: '/admin/orders?status=awaiting_payment',
+      badge: 'High Priority',
+    },
+    {
+      title: 'New Orders',
+      count: priorityActions.new_orders,
+      description: 'Orders requiring confirmation',
+      icon: ShoppingCart,
+      color: 'bg-blue-500',
+      href: '/admin/orders?status=pending',
+      badge: 'High Priority',
+    },
+    {
+      title: 'Unverified Payments',
+      count: priorityActions.unverified_payments,
+      description: 'M-PESA payments pending verification',
+      icon: ShieldCheck,
+      color: 'bg-amber-500',
+      href: '/admin/orders',
+      badge: 'Critical',
+    },
+    {
+      title: 'Unread Complaints',
+      count: priorityActions.unread_complaints,
+      description: 'Customer support requests needing response',
+      icon: MessageSquare,
+      color: 'bg-red-500',
+      href: '/admin/support?status=new',
+      badge: 'High Priority',
+    },
+    {
+      title: 'Unanswered Inquiries',
+      count: priorityActions.unanswered_inquiries,
+      description: 'Business & bulk enquiries awaiting reply',
+      icon: Building2,
+      color: 'bg-purple-500',
+      href: '/admin/business-enquiries?status=new',
+    },
+    {
+      title: 'Pending Returns',
+      count: priorityActions.pending_returns,
+      description: 'Return requests awaiting review',
+      icon: RotateCcw,
+      color: 'bg-indigo-500',
+      href: '/admin/returns?status=requested',
+      badge: 'High Priority',
+    },
+    {
+      title: 'Pending Refunds',
+      count: priorityActions.pending_refunds,
+      description: 'Refunds awaiting authorisation',
+      icon: CreditCard,
+      color: 'bg-teal-500',
+      href: '/admin/returns',
+    },
+    {
+      title: 'Awaiting Dispatch',
+      count: priorityActions.awaiting_dispatch,
+      description: 'Orders ready for courier pickup',
+      icon: Truck,
+      color: 'bg-emerald-500',
+      href: '/admin/orders?status=ready_for_delivery',
+    },
   ]
 
   const statCard = (
@@ -481,7 +596,7 @@ export default function AdminDashboard() {
             {trend !== null && (trend > 0 ? <TrendingUp className="h-3 w-3" /> : trend < 0 ? <TrendingDown className="h-3 w-3" /> : null)}
             {trend === null ? 'New' : `${trend > 0 ? '+' : ''}${trend}%`}
           </span>}
-          {link && <Link to={link} className="font-bold text-sky-400 hover:underline">View →</Link>}
+          {link && <Link to={link} className="admin-btn-link-sm">View →</Link>}
         </span>
       </div>
     </div>
@@ -489,8 +604,8 @@ export default function AdminDashboard() {
 
   return (
     <AdminLayout
-      title="Business Performance Dashboard"
-      subtitle="Real sales, revenue, and profit figures from Supabase records"
+      title="Business Command Centre"
+      subtitle="Real-time overview of orders, payments, support and operations"
       actions={
         <div className="flex items-center gap-2">
           <select
@@ -521,7 +636,7 @@ export default function AdminDashboard() {
             </button>
           )}
           <button type="button" onClick={() => void loadDashboard()} disabled={loading} className="btn btn-outline !h-9 gap-1.5 text-xs font-bold disabled:opacity-50" title={lastUpdated ? `Last updated ${lastUpdated.toLocaleTimeString('en-KE')}` : 'Refresh dashboard'}>
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />Refresh
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </button>
           <Link to="/admin/products/new" className="btn btn-emerald !h-9 text-xs font-bold shadow-xs">
             <Plus className="h-4 w-4" /> Add Product
@@ -540,7 +655,7 @@ export default function AdminDashboard() {
           <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs font-semibold text-amber-400">Please select both dates for custom range.</div>
         )}
 
-        {/* 2. SALES HERO CARD */}
+        {/* TOP SECTION: Key Business Metrics */}
         <section className="mb-4 rounded-[14px] border border-[#22304D] bg-[#111A2E] p-5 sm:p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
@@ -590,100 +705,101 @@ export default function AdminDashboard() {
           </div>
         </section>
 
-        {/* 3. TWO COLUMNS */}
-        <div className="mb-4 grid gap-4 lg:grid-cols-[2fr_1fr]">
-          <section className="rounded-[14px] border border-[#22304D] bg-[#111A2E] p-5">
-            <div className="flex items-center justify-between border-b border-[#22304D] pb-3">
-              <h2 className="font-display text-base font-bold text-[#E8EEFB]">Top selling products</h2>
-              <Link to="/admin/products" className="text-xs font-bold text-[#60A5FA] hover:underline">All products →</Link>
+        {/* PRIORITY ACTIONS SECTION - Most Important */}
+        <section className="mb-4">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-amber-400" />
+              <h2 className="font-display text-lg font-bold text-[#E8EEFB]">Priority Actions Required</h2>
             </div>
-            <div className="mt-3 space-y-3">
-              {topProducts.length > 0 ? (
-                topProducts.map((p, i) => (
-                  <div key={i} className="text-xs">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="min-w-0 truncate font-bold text-[#E8EEFB]">{p.name}</span>
-                      <span className="shrink-0 text-[#9AA7BD]">{p.qty} units</span>
-                      <span className="w-24 shrink-0 text-right font-extrabold text-[#34D399]">{formatKES(p.revenue)}</span>
-                    </div>
-                    <div className="mt-1 h-1.5 w-full rounded-full bg-[#0A0F1C]">
-                      <span className="block h-1.5 rounded-full bg-[#60A5FA]" style={{ width: `${Math.min(100, (p.revenue / Math.max(1, topProducts[0]?.revenue || 1)) * 100)}%` }} />
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <p className="py-6 text-center text-xs text-[#9AA7BD]">No sales data yet.</p>
-              )}
-            </div>
-          </section>
-
-          <div className="grid gap-4">
-            <section className="rounded-[14px] border border-[#22304D] bg-[#111A2E] p-5">
-              <h2 className="font-display text-base font-bold text-[#E8EEFB]">Orders by status</h2>
-              <div className="mt-3 space-y-2">
-                {Object.entries(ordersByStatus).map(([status, count]) => (
-                  <div key={status} className="flex items-center justify-between text-xs">
-                    <span className="text-[#9AA7BD] capitalize">{status.replace(/_/g, ' ')}</span>
-                    <span className="font-bold text-[#E8EEFB]">{count}</span>
-                  </div>
-                ))}
-                {Object.keys(ordersByStatus).length === 0 && <p className="text-xs text-[#9AA7BD]">No orders in this period.</p>}
-              </div>
-            </section>
-            <section className="rounded-[14px] border border-[#22304D] bg-[#111A2E] p-5">
-              <h2 className="font-display text-base font-bold text-[#E8EEFB]">How customers pay</h2>
-              <p className="mt-3 text-xs text-[#9AA7BD]">No payment data yet.</p>
-            </section>
+            <span className="text-[11px] text-[#9AA7BD]">Live counts · Click to take action</span>
           </div>
-        </div>
-
-        {/* 4. NEEDS ATTENTION */}
-        <section className="mb-4 rounded-[14px] border border-[#22304D] bg-[#111A2E] p-4">
-          <div className="mb-3 flex items-center gap-2">
-            <Inbox className="h-4 w-4 text-[#60A5FA]" />
-            <h2 className="font-display text-sm font-bold text-[#E8EEFB]">Needs Attention</h2>
-            <span className="text-[11px] text-[#9AA7BD]">· live counts from the database</span>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {attentionItems.map((a) => (
-              <Link key={a.to} to={a.to} className={`flex items-center gap-3 rounded-lg border p-3 transition hover:shadow-xs ${a.value > 0 ? 'border-amber-500/40 bg-amber-500/5' : 'border-[#22304D] bg-[#0A0F1C]/60'}`}>
-                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${a.value > 0 ? 'bg-amber-500/15 text-amber-400' : 'bg-[#111A2E] text-[#9AA7BD]'}`}><a.Icon className="h-4 w-4" /></span>
-                <div className="min-w-0">
-                  <p className="font-display text-lg font-extrabold leading-none text-[#E8EEFB]">{a.value}</p>
-                  <p className="truncate text-[11px] text-[#9AA7BD]">{a.label}</p>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8">
+            {priorityActionCards.map((card) => (
+              <Link
+                key={card.title}
+                to={card.href}
+                className={`relative flex flex-col rounded-xl border p-4 transition-all hover:shadow-lg ${
+                  card.count > 0
+                    ? 'border-amber-500/40 bg-amber-500/5'
+                    : 'border-[#22304D] bg-[#0A0F1C]/60'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${card.color}`}>
+                    <card.icon className="h-5 w-5 text-white" />
+                  </div>
+                  {card.badge && (
+                    <span className="rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase bg-red-500/15 text-red-400">
+                      {card.badge}
+                    </span>
+                  )}
                 </div>
+                <p className="font-display text-2xl font-extrabold leading-none text-[#E8EEFB]">{card.count}</p>
+                <p className="mt-1 text-xs text-[#9AA7BD]">{card.title}</p>
+                <p className="mt-0.5 text-[10px] text-slate-500 line-clamp-2">{card.description}</p>
+                <ChevronRight className="absolute bottom-3 right-3 h-4 w-4 text-slate-500" />
               </Link>
             ))}
           </div>
         </section>
 
-        {/* 5. INVENTORY */}
+        {/* RECENT ACTIVITY FEED */}
+        <section className="mb-4 rounded-[14px] border border-[#22304D] bg-[#111A2E] p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Bell className="h-4 w-4 text-[#60A5FA]" />
+              <h2 className="font-display text-sm font-bold text-[#E8EEFB]">Recent Activity</h2>
+            </div>
+            <Link to="/admin/activity-centre" className="admin-btn-link-sm">View all →</Link>
+          </div>
+          <div className="space-y-3 max-h-96 overflow-y-auto">
+            {recentOrders.slice(0, 8).map((o) => (
+              <div key={o.id} className="flex items-center gap-3 rounded-lg p-3 bg-[#0A0F1C]/60 hover:bg-[#0A0F1C] transition-colors">
+                <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-blue-500/15">
+                  <ShoppingCart className="h-4 w-4 text-blue-400" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-[#E8EEFB] truncate">Order <span className="font-mono">{o.order_number}</span> — {o.guest_name}</p>
+                  <p className="text-[11px] text-[#9AA7BD]">{formatKES(o.total)} · {o.status.replace(/_/g, ' ')} · {formatNairobi(o.created_at)}</p>
+                </div>
+                <Link to="/admin/orders" className="shrink-0 admin-btn-link-sm">View</Link>
+              </div>
+            ))}
+            {recentOrders.length === 0 && (
+              <p className="text-center text-xs text-[#9AA7BD] py-4">No recent orders in this period</p>
+            )}
+          </div>
+        </section>
+
+        {/* QUICK STATS GRID */}
         <div className="mb-4 grid gap-4 sm:grid-cols-3">
           {statCard('Catalogue products', stats.totalProducts, `${stats.publishedProducts} published · ${stats.pendingApproval} awaiting approval`, Package, 'text-[#60A5FA]', '/admin/products')}
           {statCard('Available stock', stats.ownedStock, `(+${stats.supplierStock} supplier) · ${stats.lowStockCount} low stock`, Boxes, 'text-[#60A5FA]', '/admin/inventory')}
           {statCard('Low stock models', stats.lowStockCount, 'models at 2 units or fewer', AlertTriangle, 'text-amber-400', '/admin/inventory')}
         </div>
 
-        {/* 6. OPERATIONS & SCRAPER HUB */}
+        {/* OPERATIONS HUB */}
         <section className="mb-4 rounded-[14px] border border-[#22304D] bg-[#111A2E] p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-amber-400" />
-              <h2 className="font-display text-sm font-bold text-[#E8EEFB]">Operations &amp; Scraper Hub</h2>
+              <h2 className="font-display text-sm font-bold text-[#E8EEFB]">Operations Hub</h2>
             </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
               <Link to="/admin/product-import" className="btn btn-outline !h-9 text-[11px] font-bold">Product Scraper</Link>
               <Link to="/admin/product-import" className="btn btn-outline !h-9 text-[11px] font-bold">Search &amp; Auto-Stage</Link>
               <Link to="/admin/product-publishing" className="btn btn-outline !h-9 text-[11px] font-bold">Publishing Hub</Link>
               <Link to="/admin/blog" className="btn btn-outline !h-9 text-[11px] font-bold">Knowledge Centre</Link>
               <Link to="/admin/orders" className="btn btn-emerald !h-9 text-[11px] font-bold">Orders &amp; Delivery</Link>
+              <Link to="/admin/activity-centre" className="btn btn-primary !h-9 text-[11px] font-bold">Activity Centre</Link>
             </div>
           </div>
         </section>
 
-        {/* ADDITIONAL INSIGHTS (preserved) */}
+        {/* ADDITIONAL INSIGHTS */}
         <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {statCard('Total customers', stats.totalCustomers, 'Registered customer accounts', Users, 'text-[#60A5FA]', '/account')}
+          {statCard('Total customers', stats.totalCustomers, 'Registered customer accounts', Users, 'text-[#60A5FA]', '/admin/customers')}
           {statCard('New ' + rangeLabel(dateRange), stats.newCustomers, 'New registrations in period', User, 'text-[#60A5FA]')}
           {statCard('Completed orders', stats.completedOrders, 'Orders marked delivered in this period', CheckCircle2, 'text-[#34D399]', '/admin/orders')}
           {statCard('Pending orders', stats.pendingOrders, 'Awaiting payment or confirmation', Clock, 'text-amber-400', '/admin/orders')}
@@ -698,6 +814,7 @@ export default function AdminDashboard() {
           </div>
         )}
 
+        {/* BOTTOM SECTION: Recent Orders + Reports */}
         <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
           <section className="rounded-[14px] border border-[#22304D] bg-[#111A2E] p-5">
             <div className="flex items-center justify-between border-b border-[#22304D] pb-3">
@@ -705,7 +822,7 @@ export default function AdminDashboard() {
                 <h2 className="font-display text-base font-bold text-[#E8EEFB]">Recent orders</h2>
                 <p className="text-xs text-[#9AA7BD]">Latest orders in the selected period</p>
               </div>
-              <Link to="/admin/orders" className="text-xs font-bold text-[#60A5FA] hover:underline">All orders →</Link>
+              <Link to="/admin/orders" className="admin-btn-link-sm">All orders →</Link>
             </div>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -740,7 +857,7 @@ export default function AdminDashboard() {
             <section className="rounded-[14px] border border-[#22304D] bg-[#111A2E] p-5">
               <div className="flex items-center justify-between border-b border-[#22304D] pb-3">
                 <h2 className="font-display text-base font-bold text-[#E8EEFB]">Research queue</h2>
-                <Link to="/admin/research" className="text-xs font-bold text-[#60A5FA] hover:underline">Research →</Link>
+                <Link to="/admin/research" className="admin-btn-link-sm">Research →</Link>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-3 text-center">
                 <div className="rounded-lg border border-[#22304D] bg-[#0A0F1C] p-3">
@@ -759,6 +876,7 @@ export default function AdminDashboard() {
                 <div className="space-y-2">
                   <button type="button" onClick={exportSalesCSV} className="btn btn-emerald flex w-full !h-10 items-center justify-center gap-2 text-xs font-bold"><Download className="h-4 w-4" />Export sales CSV</button>
                   <button type="button" onClick={() => navigate('/admin/finance')} className="btn btn-outline flex w-full !h-10 items-center justify-center gap-2 border-amber-500/30 text-xs font-bold text-amber-400"><CreditCard className="h-4 w-4" />Finance &amp; expenses</button>
+                  <Link to="/admin/activity-centre" className="btn btn-primary flex w-full !h-10 items-center justify-center gap-2 text-xs font-bold"><Bell className="h-4 w-4" />Activity Centre</Link>
                 </div>
               ) : (
                 <div className="rounded-lg bg-[#0A0F1C] p-3 text-xs text-[#9AA7BD]">Manager or Owner role required to view financial data.</div>

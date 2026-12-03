@@ -426,7 +426,7 @@ export default function AdminResearch() {
                             href={item.source_url}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-[10px] text-teal hover:underline"
+                            className="admin-btn-link-sm"
                           >
                             View source →
                           </a>

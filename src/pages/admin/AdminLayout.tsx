@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
 import Logo from '@/components/Logo'
 import Guard from '@/components/Guard'
+import NotificationBell from '@/components/admin/NotificationBell'
 import {
   LayoutDashboard,
   Package,
@@ -32,6 +33,7 @@ import {
   MessageSquare,
   Mail,
   FileText,
+  Bell,
 } from 'lucide-react'
 
 interface AdminLayoutProps {
@@ -57,6 +59,7 @@ const NAV_GROUPS: NavGroup[] = [
     group: 'Core Business',
     items: [
       { label: 'Overview', to: '/admin', icon: LayoutDashboard },
+      { label: 'Activity Centre', to: '/admin/activity-centre', icon: Bell },
       { label: 'Sales Analytics', to: '/admin/sales-insights', icon: DollarSign },
       { label: 'Orders', to: '/admin/orders', icon: ShoppingCart },
       { label: 'Invoices', to: '/admin/invoices', icon: FileText },
@@ -124,6 +127,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Business Settings', to: '/admin/settings', icon: Settings, ownerOnly: true },
       { label: 'Payment Settings', to: '/admin/payment-settings', icon: Settings },
+      { label: 'Notification Preferences', to: '/admin/notification-preferences', icon: Bell },
     ],
   },
 ]
@@ -234,12 +238,13 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
               {subtitle && <p className="text-[10px] sm:text-xs text-slate-400 truncate">{subtitle}</p>}
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3">
-              {actions}
-              <Link to="/employee" className="btn btn-outline !h-8 sm:!h-9 text-[10px] sm:text-xs font-bold px-2 sm:px-3 lg:hidden">
-                Staff
-              </Link>
-            </div>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <NotificationBell />
+            {actions}
+            <Link to="/employee" className="btn btn-outline !h-8 sm:!h-9 text-[10px] sm:text-xs font-bold px-2 sm:px-3 lg:hidden">
+              Staff
+            </Link>
+          </div>
           </header>
 
           {/* Mobile Navigation Horizontal Bar */}

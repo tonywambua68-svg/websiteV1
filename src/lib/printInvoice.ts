@@ -56,7 +56,10 @@ function dateLabel(value?: string | null): string {
 
 export function printInvoice(view: InvoiceView & { isProforma?: boolean }): void {
   const printWindow = window.open('', '_blank', 'width=800,height=600')
-  if (!printWindow) return
+  if (!printWindow) {
+    alert('Please allow pop-ups to print/save the invoice.')
+    return
+  }
 
   const paid = view.paymentStatus === 'paid'
   const isProforma = view.isProforma || view.paymentStatus === 'pending'
@@ -71,7 +74,7 @@ export function printInvoice(view: InvoiceView & { isProforma?: boolean }): void
 
   const paymentStatusLabel = paid ? 'PAID' : 'PENDING'
   const amountPaid = paid ? (view.amountPaid ?? view.total) : 0
-  const balanceDue = paid ? 0 : view.total
+  const balanceDue = paid ? 0 : (view.balance ?? view.total)
 
   const itemsRows = view.items.map((it, i) => `
     <tr class="${i % 2 ? 'bg-[#f5f7fa]' : ''}">
@@ -283,8 +286,11 @@ export function printInvoice(view: InvoiceView & { isProforma?: boolean }): void
   <div id="invoice-root">${invoiceHtml}</div>
   <script>
     window.onload = function() {
-      window.print();
-      setTimeout(function() { window.close(); }, 500);
+      // Small delay to ensure content is fully rendered before printing
+      setTimeout(function() {
+        window.print();
+        // Do not auto-close - let user save as PDF or close manually
+      }, 300);
     };
   <\/script>
 </body>

@@ -217,7 +217,7 @@ export default function AdminBanners() {
               </div>
               <div className="flex gap-2">
                 <button type="button" onClick={() => toggle(row)} className="link-pill">{row.is_active ? 'Hide' : 'Show'}</button>
-                <button type="button" onClick={() => remove(row.id)} className="text-[11px] font-bold text-error hover:underline"><Trash2 className="inline h-3.5 w-3.5" /> Delete</button>
+                <button type="button" onClick={() => remove(row.id)} className="admin-btn-danger-sm"><Trash2 className="inline h-3.5 w-3.5" /> Delete</button>
               </div>
             </div>
           ))}

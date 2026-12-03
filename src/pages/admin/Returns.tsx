@@ -181,7 +181,7 @@ export default function AdminReturns() {
                   {refunds.filter((f) => f.return_id === current.id).map((f) => (
                     <div key={f.id} className="flex items-center justify-between rounded-lg border border-line px-2 py-1.5">
                       <span className="text-[11px] capitalize text-muted">{f.status.replace(/_/g, ' ')} · {formatKES(f.amount)}</span>
-                      {isOwnerManager && f.status !== 'completed' && <button type="button" onClick={() => confirmRefund(f.id)} className="text-[11px] font-bold text-primary hover:underline">Confirm paid</button>}
+                      {isOwnerManager && f.status !== 'completed' && <button type="button" onClick={() => confirmRefund(f.id)} className="admin-btn-link-sm">Confirm paid</button>}
                     </div>
                   ))}
 
