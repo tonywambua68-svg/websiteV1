@@ -121,14 +121,14 @@ function MetricCard({ title, value, growthValue, spark, color, icon: Icon, to, c
   icon: LucideIcon; to: string; caption?: string;
 }) {
   return (
-    <Link to={to} className="group flex flex-col rounded-xl border border-line bg-white p-3 shadow-sm transition hover:shadow-md">
-      <div className="flex items-center justify-between">
-        <span className="grid h-8 w-8 place-items-center rounded-full" style={{ backgroundColor: `${color}1A` }}>
+    <Link to={to} className="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-white p-3 shadow-sm transition hover:shadow-md">
+      <div className="flex items-center justify-between gap-1">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ backgroundColor: `${color}1A` }}>
           <Icon className="h-4 w-4" style={{ color }} />
         </span>
         <Trend value={growthValue} />
       </div>
-      <p className="mt-2 text-[10px] font-extrabold uppercase tracking-wider text-muted">{title}</p>
+      <p className="mt-2 truncate text-[10px] font-extrabold uppercase tracking-wider text-muted">{title}</p>
       <p className="mt-0.5 truncate font-display text-lg font-black text-[#101828] sm:text-xl">{value}</p>
       <div className="mt-auto flex items-end justify-between gap-2 pt-1">
         <span className="min-w-0 truncate text-[9px] text-slate-400">{caption}</span>
@@ -529,7 +529,7 @@ export default function AdminDashboard() {
 
       {/* Sales performance + Business activity */}
       <div className="mt-3 grid gap-3 xl:grid-cols-[1.7fr_1fr]">
-        <section className="rounded-xl border border-line bg-white p-3 shadow-sm">
+        <section className="min-w-0 rounded-xl border border-line bg-white p-3 shadow-sm">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-3 text-[10px] font-bold text-muted">
               <span className="flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-full bg-[#1674E8]" />Current</span>
@@ -544,7 +544,7 @@ export default function AdminDashboard() {
           <LineChart labels={series.labels} current={series.current} previous={series.previous} />
         </section>
 
-        <section className="rounded-xl border border-line bg-white p-3 shadow-sm">
+        <section className="min-w-0 rounded-xl border border-line bg-white p-3 shadow-sm">
           <h2 className="mb-2 font-display text-sm font-bold text-[#101828]">Business Activity</h2>
           <div className="space-y-0.5">
             {[
@@ -571,7 +571,7 @@ export default function AdminDashboard() {
 
       {/* Third row: Top Products | Sales by Category | Payment Methods */}
       <div className="mt-3 grid gap-3 lg:grid-cols-3">
-        <section className="rounded-xl border border-line bg-white p-3 shadow-sm">
+        <section className="min-w-0 rounded-xl border border-line bg-white p-3 shadow-sm">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="font-display text-sm font-bold text-[#101828]">Top Products</h2>
             <Link to="/admin/product-reports" className="text-[10px] font-bold text-[#1674E8] hover:underline">View all</Link>
@@ -580,7 +580,8 @@ export default function AdminDashboard() {
             {topProducts.length === 0 ? (
               <p className="text-xs text-slate-400">No product sales in this period.</p>
             ) : topProducts.map((p, i) => (
-              <div key={i} className="flex items-center gap-2.5">
+              <div key={i} className="flex min-w-0 items-center gap-2.5">
+                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#1674E8]/10 text-[10px] font-extrabold text-[#1674E8]">{i + 1}</span>
                 {p.image ? (
                   <img src={p.image} alt={p.name} className="h-9 w-9 shrink-0 rounded-lg object-cover" loading="lazy" />
                 ) : (
@@ -596,7 +597,7 @@ export default function AdminDashboard() {
           </div>
         </section>
 
-        <section className="rounded-xl border border-line bg-white p-3 shadow-sm">
+        <section className="min-w-0 rounded-xl border border-line bg-white p-3 shadow-sm">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="font-display text-sm font-bold text-[#101828]">Sales by Category</h2>
             <Link to="/admin/sales-insights" className="text-[10px] font-bold text-[#1674E8] hover:underline">View all</Link>
@@ -604,7 +605,7 @@ export default function AdminDashboard() {
           <Donut slices={categorySlices} centerLabel="Total" centerValue={formatKES(categorySlices.reduce((s, d) => s + d.value, 0))} />
         </section>
 
-        <section className="rounded-xl border border-line bg-white p-3 shadow-sm">
+        <section className="min-w-0 rounded-xl border border-line bg-white p-3 shadow-sm">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="font-display text-sm font-bold text-[#101828]">Payment Methods</h2>
             <Link to="/admin/orders" className="text-[10px] font-bold text-[#1674E8] hover:underline">View all</Link>
@@ -615,7 +616,7 @@ export default function AdminDashboard() {
 
       {/* Goals + Growth */}
       <div className="mt-3 grid gap-3 lg:grid-cols-3">
-        <section className="rounded-xl border border-line bg-white p-3 shadow-sm lg:col-span-2">
+        <section className="min-w-0 rounded-xl border border-line bg-white p-3 shadow-sm lg:col-span-2">
           <div className="mb-3 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Target className="h-4 w-4 text-[#1674E8]" />
