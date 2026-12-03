@@ -315,6 +315,8 @@ export default function AdminDashboard() {
   const [topProducts, setTopProducts] = useState<TopProduct[]>([])
   const [categorySlices, setCategorySlices] = useState<DonutSlice[]>([])
   const [paymentSlices, setPaymentSlices] = useState<DonutSlice[]>([])
+  const [paymentOnlinePct, setPaymentOnlinePct] = useState(0)
+  const [paymentSettings, setPaymentSettings] = useState<{ paybill_enabled: boolean; stk_enabled: boolean } | null>(null)
   const [recentOrders, setRecentOrders] = useState<OrderRow[]>([])
   const [goals, setGoals] = useState<{ revenueTarget: number | null; ordersTarget: number | null }>({ revenueTarget: null, ordersTarget: null })
   const [editingGoals, setEditingGoals] = useState(false)
@@ -337,7 +339,7 @@ export default function AdminDashboard() {
       const periodStart = new Date(todayStart); periodStart.setDate(periodStart.getDate() - (days - 1))
       const prevPeriodStart = new Date(periodStart); prevPeriodStart.setDate(prevPeriodStart.getDate() - days)
 
-      const [ordersRes, invRes, catRes, prodRes, inqRes, bulkRes, retRes, refundRes, settingsRes, imgRes] = await Promise.all([
+      const [ordersRes, invRes, catRes, prodRes, inqRes, bulkRes, retRes, refundRes, settingsRes, paymentSettingsRes, imgRes] = await Promise.all([
         supabase.from('orders').select('id, order_number, guest_name, guest_phone, total, discount, status, payment_method, created_at, payment_records(status, amount, provider)').order('created_at', { ascending: false }),
         supabase.from('inventory_balances').select('product_id, owned_qty, reserved_qty, reorder_level, products!inner(deleted_at, publication_status)'),
         supabase.from('categories').select('id, name, slug, parent_id'),
@@ -347,6 +349,7 @@ export default function AdminDashboard() {
         supabase.from('returns').select('id', { count: 'exact', head: true }).eq('status', 'requested'),
         supabase.from('refunds').select('id', { count: 'exact', head: true }).in('status', ['pending_review', 'approved', 'awaiting_payment', 'processing']),
         supabase.from('business_settings').select('key, value'),
+        supabase.from('payment_settings').select('paybill_enabled, stk_enabled').eq('id', 1).maybeSingle(),
         supabase.from('product_images').select('product_id, url, is_primary, sort_order'),
       ])
       if (ordersRes.error) throw ordersRes.error
@@ -355,6 +358,7 @@ export default function AdminDashboard() {
       const categories = (catRes.data ?? []) as Array<{ id: string; name: string; slug: string; parent_id: string | null }>
       const products = (prodRes.data ?? []) as Array<{ id: string; name: string; category_id: string | null; deleted_at: string | null }>
       const settingsMap = new Map<string, string>((settingsRes.data ?? []).map((s: any) => [s.key, s.value]))
+      const psData = (paymentSettingsRes.data as { paybill_enabled?: boolean; stk_enabled?: boolean } | null) ?? {}
 
       const isPaid = (o: OrderRow) => o.status !== 'refunded' && (o.payment_records ?? []).some((p) => p.status === 'confirmed')
       const isCounted = (o: OrderRow) => !['cancelled', 'refunded'].includes(o.status)
@@ -441,14 +445,22 @@ export default function AdminDashboard() {
       setTopProducts([...topMap.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 5))
       setCategorySlices([...catTotals.entries()].map(([label, value], i) => ({ label, value, color: DONUT_COLORS[i % DONUT_COLORS.length] })).sort((a, b) => b.value - a.value))
 
-      // Payment methods donut — verified payments only (confirmed).
+      // Payment methods donut — verified payments only, filtered by enabled methods.
       const payTotals = new Map<string, number>()
       orders.filter(isPaid).forEach((o) => {
         const m = o.payment_method || 'other'
+        // Only count methods that are enabled in payment settings.
+        if (m === 'mpesa_paybill' && paymentSettings?.paybill_enabled !== true) return
+        if (m === 'cash_on_delivery') { /* COD always available */ }
+        if (m === 'manual' && paymentSettings?.stk_enabled !== true) return
         payTotals.set(m, (payTotals.get(m) || 0) + totalOf(o))
       })
-      const PAY_LABEL: Record<string, string> = { mpesa_paybill: 'M-PESA', cash_on_delivery: 'Cash on Delivery', manual: 'Bank / Manual', other: 'Other' }
-      setPaymentSlices([...payTotals.entries()].map(([m, value], i) => ({ label: PAY_LABEL[m] || m, value, color: DONUT_COLORS[i % DONUT_COLORS.length] })).sort((a, b) => b.value - a.value))
+      const PAY_LABEL: Record<string, string> = { mpesa_paybill: 'M-PESA STK Push', cash_on_delivery: 'Cash on Delivery', manual: 'Card or Bank', other: 'Other' }
+      const payEntries = [...payTotals.entries()].map(([m, value], i) => ({ label: PAY_LABEL[m] || m, value, color: DONUT_COLORS[i % DONUT_COLORS.length] })).sort((a, b) => b.value - a.value)
+      setPaymentSlices(payEntries)
+      const payTotal = payEntries.reduce((s, d) => s + d.value, 0)
+      const payOnline = payEntries.filter((d) => d.label === 'M-PESA STK Push' || d.label === 'Card or Bank').reduce((s, d) => s + d.value, 0)
+      setPaymentOnlinePct(payTotal > 0 ? Math.round((payOnline / payTotal) * 100) : 0)
 
       // Low stock: owned_available <= reorder_level, counting only live published products
       // (excludes draft/archived/deleted rows that previously inflated the count to ~777).
@@ -488,6 +500,7 @@ export default function AdminDashboard() {
       const revTarget = Number(settingsMap.get('monthly_revenue_target') || '')
       const ordTarget = Number(settingsMap.get('monthly_orders_target') || '')
       setGoals({ revenueTarget: revTarget > 0 ? revTarget : null, ordersTarget: ordTarget > 0 ? ordTarget : null })
+      setPaymentSettings({ paybill_enabled: !!psData.paybill_enabled, stk_enabled: !!psData.stk_enabled })
       setLastUpdated(new Date())
     } catch (e: any) {
       setMessage(`Error loading dashboard: ${e.message}`)
@@ -650,7 +663,7 @@ export default function AdminDashboard() {
             <h2 className="font-display text-sm font-bold text-[#101828]">Payment Methods</h2>
             <Link to="/admin/orders" className="text-[10px] font-bold text-[#1674E8] hover:underline">View all</Link>
           </div>
-          <Donut slices={paymentSlices} centerLabel="Verified" centerValue={formatKES(paymentSlices.reduce((s, d) => s + d.value, 0))} />
+          <Donut slices={paymentSlices} centerLabel="Online" centerValue={`${paymentOnlinePct}%`} />
         </section>
       </div>
 
