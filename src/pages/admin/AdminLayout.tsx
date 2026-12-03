@@ -165,9 +165,9 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
     <div className="flex h-full flex-col bg-[#101D38]">
       <div className="flex h-16 items-center gap-2 border-b border-white/10 px-4">
         <Logo compact />
-        <div className="min-w-0">
-          <p className="truncate text-[11px] font-extrabold uppercase tracking-wider text-white">OREMITECH</p>
-          <p className="truncate text-[9px] font-bold uppercase tracking-[0.18em] text-[#94A3B8]">Kenya · Solutions</p>
+        <div className="min-w-0 flex-1">
+          <p className="whitespace-nowrap text-[11px] font-extrabold uppercase tracking-wider text-white">OREMITECH</p>
+          <p className="whitespace-nowrap text-[8px] font-bold uppercase tracking-[0.14em] text-[#CBD5E1]">Kenya · Solutions</p>
         </div>
         <button type="button" onClick={() => setMobileOpen(false)} className="ml-auto rounded p-1 text-slate-400 hover:text-white lg:hidden" aria-label="Close menu">
           <X className="h-5 w-5" />
@@ -221,9 +221,9 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
 
   return (
     <Guard roles={['owner', 'manager']}>
-      <div className="flex min-h-screen bg-[#F5F7FB] text-[#101828]">
-        {/* Desktop sidebar */}
-        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 self-start lg:flex">{sidebar}</aside>
+      <div className="min-h-screen w-full overflow-x-hidden bg-[#F5F7FB] text-[#101828]">
+        {/* Desktop sidebar — fixed, never scrolls or overlaps */}
+        <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 lg:block">{sidebar}</aside>
 
         {/* Mobile drawer */}
         {mobileOpen && (
@@ -233,7 +233,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
           </div>
         )}
 
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-h-screen flex-col lg:ml-64">
           {/* Top header */}
           <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-line bg-white px-3 sm:px-5">
             <button type="button" onClick={() => setMobileOpen(true)} className="rounded-lg p-2 text-slate-500 hover:bg-mist lg:hidden" aria-label="Open menu">
@@ -273,7 +273,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
           </header>
 
           {/* Page body */}
-          <main className="min-w-0 flex-1 p-3 pb-24 sm:p-5 lg:pb-6">
+          <main className="w-full min-w-0 flex-1 px-3 pb-24 sm:px-5 lg:px-6 lg:pb-6">
             <div className="mb-3 flex items-end justify-between gap-3">
               <div className="min-w-0">
                 <h1 className="truncate font-display text-lg font-bold text-[#101828] sm:text-xl">{title}</h1>

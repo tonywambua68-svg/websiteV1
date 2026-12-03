@@ -138,25 +138,26 @@ function MetricCard({ title, value, growthValue, spark, color, icon: Icon, to, c
   )
 }
 
-function LineChart({ labels, current, previous }: { labels: string[]; current: number[]; previous: number[] }) {
-  const w = 720, h = 200, pad = 10, axisH = 20
-  const innerW = w - pad * 2, innerH = h - pad * 2 - axisH
+function LineChart({ labels, current, previous, basis }: { labels: string[]; current: number[]; previous: number[]; basis?: 'verified' | 'order_value' }) {
+  const w = 720, h = 200, padL = 44, padR = 10, padT = 10, axisH = 20
+  const innerW = w - padL - padR, innerH = h - padT - padT - axisH
   const all = [...current, ...previous]
   const rawMax = Math.max(1, ...all)
-  // If everything is zero, draw the baseline slightly above the floor so the line is visible.
   const max = rawMax
   const n = current.length
   const step = n > 1 ? innerW / (n - 1) : 0
-  const x = (i: number) => pad + i * step
-  const y = (v: number) => pad + innerH - (v / max) * innerH
+  const x = (i: number) => padL + i * step
+  const y = (v: number) => padT + innerH - (v / max) * innerH
   const curPts = current.map((v, i) => ({ x: x(i), y: y(v) }))
   const prevPts = previous.map((v, i) => ({ x: x(i), y: y(v) }))
   const curLine = monotonePath(curPts)
   const prevLine = monotonePath(prevPts)
-  const baseY = pad + innerH
-  const area = n ? `${curLine} L ${x(n - 1).toFixed(1)} ${baseY} L ${pad} ${baseY} Z` : ''
+  const baseY = padT + innerH
+  const area = n ? `${curLine} L ${x(n - 1).toFixed(1)} ${baseY} L ${padL} ${baseY} Z` : ''
   const [hover, setHover] = useState<number | null>(null)
   const labelEvery = Math.max(1, Math.ceil(n / 7))
+  const yTicks = [0, 0.25, 0.5, 0.75, 1]
+  const fmtTick = (v: number) => v >= 1000 ? `${Math.round(v / 1000)}K` : String(Math.round(v))
 
   if (!n) return <div className="flex h-[200px] items-center justify-center text-xs text-slate-400">No sales in this period yet.</div>
 
@@ -170,14 +171,14 @@ function LineChart({ labels, current, previous }: { labels: string[]; current: n
           </linearGradient>
         </defs>
         {[0, 0.25, 0.5, 0.75, 1].map((g) => (
-          <line key={g} x1={pad} x2={w - pad} y1={pad + innerH * g} y2={pad + innerH * g} stroke="#E5EAF2" strokeWidth="1" />
+          <line key={g} x1={padL} x2={w - padR} y1={padT + innerH * g} y2={padT + innerH * g} stroke="#E5EAF2" strokeWidth="1" />
         ))}
         <path d={area} fill="url(#salesFill)" />
         {n > 1 && <path d={prevLine} fill="none" stroke="#398CFF" strokeWidth="2" strokeDasharray="5 5" strokeLinecap="round" strokeLinejoin="round" opacity="0.7" />}
         <path d={curLine} fill="none" stroke="#1674E8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
         {hover !== null && (
           <g>
-            <line x1={x(hover)} x2={x(hover)} y1={pad} y2={baseY} stroke="#1674E8" strokeWidth="1" strokeDasharray="3 3" />
+            <line x1={x(hover)} x2={x(hover)} y1={padT} y2={baseY} stroke="#1674E8" strokeWidth="1" strokeDasharray="3 3" />
             <circle cx={x(hover)} cy={y(current[hover])} r="4" fill="#1674E8" stroke="#fff" strokeWidth="2" />
           </g>
         )}
@@ -186,7 +187,7 @@ function LineChart({ labels, current, previous }: { labels: string[]; current: n
             <text key={`t${i}`} x={x(i)} y={h - 6} textAnchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'} fontSize="9" fill="#94A3B8" fontWeight="700">{lb}</text>
           ) : null,
         )}
-        <rect x={pad} y={pad} width={innerW} height={innerH} fill="transparent"
+        <rect x={padL} y={padT} width={innerW} height={innerH} fill="transparent"
           onMouseLeave={() => setHover(null)}
           onMouseMove={(e) => {
             const r = e.currentTarget.getBoundingClientRect()
@@ -277,7 +278,7 @@ export default function AdminDashboard() {
     todaySales: 0, todayOrders: 0, monthSales: 0, monthNetSales: 0, completedOrders: 0,
     todaySalesPrev: 0, todayOrdersPrev: 0, monthSalesPrev: 0, monthNetPrev: 0,
   })
-  const [series, setSeries] = useState<{ labels: string[]; current: number[]; previous: number[] }>({ labels: [], current: [], previous: [] })
+  const [series, setSeries] = useState<{ labels: string[]; current: number[]; previous: number[]; basis: 'verified' | 'order_value' }>({ labels: [], current: [], previous: [], basis: 'verified' })
   const [sparks, setSparks] = useState<{ a: number[]; b: number[]; c: number[]; d: number[] }>({ a: [], b: [], c: [], d: [] })
   const [activity, setActivity] = useState({ newOrders: 0, newCustomers: 0, inquiries: 0, bulk: 0, returns: 0, verifiedPayments: 0, reviews: 0, lowStock: 0 })
   const [topProducts, setTopProducts] = useState<TopProduct[]>([])
@@ -354,6 +355,7 @@ export default function AdminDashboard() {
       const previous: number[] = []
       const orderCounts: number[] = []
       const orderValues: number[] = []
+      const prevOrderValues: number[] = []
       const dayMs = 86400000
       for (let i = 0; i < days; i++) {
         const d = new Date(periodStart.getTime() + i * dayMs)
@@ -362,6 +364,7 @@ export default function AdminDashboard() {
         previous.push(0)
         orderCounts.push(0)
         orderValues.push(0)
+        prevOrderValues.push(0)
       }
       const idxOf = (t: number) => Math.round((t - periodStart.getTime()) / dayMs)
       const prevIdxOf = (t: number) => Math.round((t - prevPeriodStart.getTime()) / dayMs)
@@ -369,9 +372,10 @@ export default function AdminDashboard() {
         const t = new Date(o.created_at).getTime()
         const ci = idxOf(t)
         if (ci >= 0 && ci < days && isCounted(o)) { orderCounts[ci] += 1; orderValues[ci] += totalOf(o) }
+        const pi = prevIdxOf(t)
+        if (pi >= 0 && pi < days && isCounted(o)) prevOrderValues[pi] += totalOf(o)
         if (isPaid(o)) {
           if (ci >= 0 && ci < days) current[ci] += totalOf(o)
-          const pi = prevIdxOf(t)
           if (pi >= 0 && pi < days) previous[pi] += totalOf(o)
         }
       })
@@ -432,7 +436,12 @@ export default function AdminDashboard() {
         monthSalesPrev: sum(monthOrdersPrev.filter(isPaid), totalOf),
         monthNetPrev: sum(monthOrdersPrev.filter(isPaid), netOf),
       })
-      setSeries({ labels, current, previous })
+      // Chart basis: verified sales when any exist; otherwise real placed-order value
+      // so the curve reflects actual store activity (never fabricated).
+      const hasVerified = current.some((v) => v > 0)
+      setSeries(hasVerified
+        ? { labels, current, previous, basis: 'verified' }
+        : { labels, current: orderValues, previous: prevOrderValues, basis: 'order_value' })
       // Real sparkline data. Sales cards use the daily order-value trend (real, non-zero);
       // orders card uses daily order counts. No fabricated points.
       const tail = (arr: number[]) => arr.slice(-12)
