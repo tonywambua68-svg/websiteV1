@@ -6,7 +6,8 @@ import { useSettingsStore } from '@/store/settingsStore'
 import { useProductStore } from '@/store/productStore'
 import { useOrderStore } from '@/store/orderStore'
 import { isKenyanPhone, normalizePhone } from '@/lib/commerce'
-import { Settings, Save, CheckCircle2, ShieldAlert, Download, Database } from 'lucide-react'
+import { Settings, Save, CheckCircle2, ShieldAlert, Download, Database, Bell, BellOff } from 'lucide-react'
+import { getPushSupport, pushPermission, subscribeUserToPush, unsubscribeThisDevice } from '@/lib/push'
 
 export default function AdminSettings() {
   const { user } = useAuthStore()
@@ -35,6 +36,19 @@ export default function AdminSettings() {
   const [adminNotificationEmail, setAdminNotificationEmail] = useState('admin@oremitech.co.ke')
   const [blockedSellerNames, setBlockedSellerNames] = useState('')
 
+  // Push notification preferences (owner-controlled, stored in business_settings).
+  const PUSH_CATEGORIES: Array<{ key: string; label: string }> = [
+    { key: 'order', label: 'New orders' },
+    { key: 'payment', label: 'Verified payments & refunds' },
+    { key: 'support', label: 'Complaints & inquiries' },
+    { key: 'return', label: 'Return requests' },
+    { key: 'product', label: 'Stock alerts' },
+    { key: 'system', label: 'Critical system failures' },
+  ]
+  const [pushEnabled, setPushEnabled] = useState(true)
+  const [pushDisabled, setPushDisabled] = useState<string[]>([])
+  const [pushDeviceState, setPushDeviceState] = useState<string>('')
+
   useEffect(() => {
     load()
     const supabase = getSupabase()
@@ -45,6 +59,10 @@ export default function AdminSettings() {
         .then(({ data }) => setAdminNotificationEmail(data?.value || 'admin@oremitech.co.ke'))
       void supabase.from('business_settings').select('value').eq('key', 'blocked_seller_names').maybeSingle()
         .then(({ data }) => setBlockedSellerNames(data?.value || ''))
+      void supabase.from('business_settings').select('value').eq('key', 'push_enabled').maybeSingle()
+        .then(({ data }) => setPushEnabled(data?.value !== 'false'))
+      void supabase.from('business_settings').select('value').eq('key', 'push_disabled_categories').maybeSingle()
+        .then(({ data }) => setPushDisabled((data?.value || '').split(',').map((s: string) => s.trim()).filter(Boolean)))
     }
   }, [load, isOwner])
 
@@ -106,6 +124,10 @@ export default function AdminSettings() {
       if (adminEmailError) throw adminEmailError
       const { error: blockedError } = await supabase.from('business_settings').upsert({ key: 'blocked_seller_names', value: blockedSellerNames.trim() }, { onConflict: 'key' })
       if (blockedError) throw blockedError
+      const { error: pushEnErr } = await supabase.from('business_settings').upsert({ key: 'push_enabled', value: String(pushEnabled) }, { onConflict: 'key' })
+      if (pushEnErr) throw pushEnErr
+      const { error: pushDisErr } = await supabase.from('business_settings').upsert({ key: 'push_disabled_categories', value: pushDisabled.join(',') }, { onConflict: 'key' })
+      if (pushDisErr) throw pushDisErr
       setForm(savedForm)
       setOrderAlertPhone(savedAlertPhone)
       setSettings({ ...settings, ...savedForm })
@@ -116,6 +138,32 @@ export default function AdminSettings() {
     } finally {
       setLoading(false)
     }
+  }
+
+  const enableThisDevice = async () => {
+    if (!user?.id) return
+    const support = getPushSupport()
+    if (support === 'ios-install-required') {
+      setPushDeviceState('On iPhone, install this app first: tap Share → “Add to Home Screen”, then open it from the home screen and enable notifications.')
+      return
+    }
+    if (support === 'unsupported' || support === 'blocked') {
+      setPushDeviceState('This browser cannot receive push notifications. Check site permissions or use a supported browser.')
+      return
+    }
+    const perm = await pushPermission()
+    if (perm !== 'granted') {
+      setPushDeviceState('Notification permission was not granted. Enable it in your browser site settings and try again.')
+      return
+    }
+    const ok = await subscribeUserToPush(user.id)
+    setPushDeviceState(ok ? 'This device is now subscribed to push notifications.' : 'Could not subscribe this device. Please try again.')
+  }
+
+  const disableThisDevice = async () => {
+    if (!user?.id) return
+    await unsubscribeThisDevice(user.id)
+    setPushDeviceState('This device has been unsubscribed.')
   }
 
   const exportCatalogueCSV = () => {
@@ -375,6 +423,46 @@ export default function AdminSettings() {
                 <Download className="h-3.5 w-3.5" /> Export Catalogue CSV
               </button>
             </div>
+          </div>
+
+          <div className="rounded-xl border border-line bg-card p-6 shadow-xs">
+            <h3 className="font-display text-sm font-bold text-ink flex items-center gap-2">
+              <Bell className="h-4 w-4 text-teal" /> Push Notifications
+            </h3>
+            <p className="mt-1 text-xs text-muted">
+              Get real push alerts on your phone for new orders, verified payments, complaints, refund requests and critical failures. Payment alerts are sent only after server-side verification.
+            </p>
+
+            <label className="mt-4 flex items-center justify-between rounded-lg bg-mist px-3 py-2 text-xs font-bold text-ink">
+              <span>Enable push notifications</span>
+              <input type="checkbox" checked={pushEnabled} onChange={(e) => setPushEnabled(e.target.checked)} className="h-4 w-4" />
+            </label>
+
+            <div className="mt-3 space-y-1.5">
+              <p className="text-[11px] font-bold text-muted">Notify me about:</p>
+              {PUSH_CATEGORIES.map((c) => (
+                <label key={c.key} className="flex items-center gap-2 text-xs text-ink">
+                  <input
+                    type="checkbox"
+                    checked={!pushDisabled.includes(c.key)}
+                    onChange={(e) => setPushDisabled((prev) => e.target.checked ? prev.filter((k) => k !== c.key) : [...prev, c.key])}
+                    className="h-3.5 w-3.5"
+                  />
+                  {c.label}
+                </label>
+              ))}
+            </div>
+
+            <div className="mt-4 flex gap-2">
+              <button type="button" onClick={enableThisDevice} className="btn btn-emerald !h-9 flex-1 text-xs font-bold">
+                <Bell className="h-3.5 w-3.5" /> Enable on this device
+              </button>
+              <button type="button" onClick={disableThisDevice} className="btn btn-outline !h-9 text-xs font-bold">
+                <BellOff className="h-3.5 w-3.5" /> Disable
+              </button>
+            </div>
+            {pushDeviceState && <p className="mt-2 rounded-lg bg-mist p-2 text-[11px] text-slate-600">{pushDeviceState}</p>}
+            <p className="mt-2 text-[10px] text-slate-400">iPhone: requires installing this app to the Home Screen (Share → Add to Home Screen) and iOS 16.4+. Android Chrome/Edge supported directly.</p>
           </div>
 
           <div className="rounded-xl border border-amber/30 bg-amber/10 p-5 text-xs text-amberdeep">

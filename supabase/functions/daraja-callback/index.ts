@@ -83,6 +83,16 @@ serve(async (req) => {
       } catch {
         // Outbox remains queued for safe retry.
       }
+      // Best-effort web push for the verified payment (server-side verified only).
+      try {
+        await fetch(`${supabaseUrl}/functions/v1/dispatch-push`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' },
+          body: '{}',
+        })
+      } catch {
+        // Push is best-effort; never blocks the callback.
+      }
     }
 
     return new Response(JSON.stringify({ status: data?.status ?? 'processed' }), {

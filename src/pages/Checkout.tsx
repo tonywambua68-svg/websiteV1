@@ -6,7 +6,7 @@ import { useSettingsStore } from '@/store/settingsStore'
 import { getSupabase } from '@/lib/supabase'
 import { isProductUuid } from '@/lib/productIds'
 import { getCheckoutAttemptToken } from '@/lib/checkoutAttempt'
-import { triggerEmailOutbox } from '@/lib/emailTrigger'
+import { triggerEmailOutbox, triggerPushDispatch } from '@/lib/emailTrigger'
 import {
   CheckCircle2,
   Truck,
@@ -582,6 +582,7 @@ export default function Checkout() {
         setConfirmedOrderTotal(confirmedTotal)
         setReferenceSubmitted(false)
         setOrderPlaced(true)
+        triggerPushDispatch()
         if (saveAddress && customerIdRef.current) {
           void (async () => {
             try {

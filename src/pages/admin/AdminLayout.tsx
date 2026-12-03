@@ -1,9 +1,10 @@
-import { ReactNode, useState } from 'react'
+import { ReactNode, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
 import Logo from '@/components/Logo'
 import Guard from '@/components/Guard'
 import NotificationBell from '@/components/admin/NotificationBell'
+import { registerServiceWorker, subscribeUserToPush } from '@/lib/push'
 import AdminSearch from '@/components/admin/AdminSearch'
 import {
   LayoutDashboard,
@@ -135,6 +136,15 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const [mobileOpen, setMobileOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
+
+  // Register the service worker on admin load; auto-subscribe this device only if
+  // the user has already granted notification permission (no surprise prompts).
+  useEffect(() => {
+    void registerServiceWorker()
+    if (user?.id && 'Notification' in window && Notification.permission === 'granted') {
+      void subscribeUserToPush(user.id)
+    }
+  }, [user?.id])
 
   const initials = (user?.full_name || 'Admin')
     .split(' ')
