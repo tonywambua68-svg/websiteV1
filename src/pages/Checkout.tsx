@@ -1,5 +1,5 @@
 import { useState, FormEvent, useEffect, useRef } from 'react'
-import { useNavigate, Link, useLocation } from 'react-router-dom'
+import { useNavigate, Link, useLocation, Navigate } from 'react-router-dom'
 import { useCartStore } from '@/store/cartStore'
 import { useAuthStore } from '@/store/authStore'
 import { useSettingsStore } from '@/store/settingsStore'
@@ -126,7 +126,7 @@ export default function Checkout() {
   useEffect(() => {
     const supabase = getSupabase()
     if (!supabase) return
-    supabase.from('payment_settings').select('*').eq('id', 1).maybeSingle().then(({ data }) => {
+    supabase.from('payment_settings').select('*').limit(1).maybeSingle().then(({ data }) => {
       if (data) {
         setPaybill({ enabled: !!data.paybill_enabled, number: data.paybill_number, business_name: data.paybill_business_name, instructions: data.paybill_instructions })
         setStkEnabled(data.stk_enabled !== false)
@@ -383,8 +383,7 @@ export default function Checkout() {
   }
 
   if (items.length === 0 && !orderPlaced) {
-    navigate('/cart')
-    return <CheckoutSkeleton />
+    return <Navigate to="/cart" replace />
   }
 
   const hasSupplierItems = items.some((item) => item.availability === 'supplier')

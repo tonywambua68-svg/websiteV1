@@ -75,7 +75,7 @@ export default function Header() {
     { key: 'latest', label: 'Latest Arrivals', icon: Sparkles, href: '/shop?sort=newest' },
     { key: 'clearance', label: 'Clearance Deals', icon: Tag, href: '/shop?clearance=1' },
     { key: 'popular', label: 'Popular Products', icon: TrendingUp, href: '/shop?sort=popular' },
-    { key: 'bundles', label: 'Bundled Offers', icon: Layers, href: '/bundles' },
+    { key: 'bundles', label: 'Bundled Offers', icon: Layers, href: '/shop?offers=1' },
     { key: 'howto', label: 'How to Order', icon: ClipboardList, href: '/how-to-order' },
     { key: 'business', label: 'Business & Bulk', icon: Building2, href: '/business-sales' },
   ]

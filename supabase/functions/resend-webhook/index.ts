@@ -50,10 +50,9 @@ serve(async (request) => {
 
   const rawBody = await request.text()
   const webhookSecret = Deno.env.get('RESEND_WEBHOOK_SECRET')
-  if (webhookSecret) {
-    const valid = await verifySvixSignature(rawBody, request.headers, webhookSecret)
-    if (!valid) return json({ error: 'Invalid webhook signature' }, 401)
-  }
+  if (!webhookSecret) return json({ error: 'Webhook signature verification not configured' }, 503)
+  const valid = await verifySvixSignature(rawBody, request.headers, webhookSecret)
+  if (!valid) return json({ error: 'Invalid webhook signature' }, 401)
 
   try {
     const event = JSON.parse(rawBody) as {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import {
   ArrowRight,
   ChevronRight,
@@ -62,7 +62,6 @@ function deptIcon(name: string): React.ComponentType<{ className?: string }> {
 export default function MegaMenu({ isOpen: propIsOpen, onClose: propOnClose }: MegaMenuProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [activeSlug, setActiveSlug] = useState<string | null>(null)
-  const navigate = useNavigate()
   const location = useLocation()
   const menuRef = useRef<HTMLDivElement>(null)
   const { departments, loading } = useCategoryNav()
@@ -97,11 +96,6 @@ export default function MegaMenu({ isOpen: propIsOpen, onClose: propOnClose }: M
       document.removeEventListener('keydown', handleDocumentKeyDown)
     }
   }, [isOpen, onClose])
-
-  const handleNavClick = useCallback((to: string) => {
-    navigate(to)
-    onClose()
-  }, [navigate, onClose])
 
   const activeDept = departments.find((d) => d.slug === activeSlug)
 
@@ -144,7 +138,7 @@ export default function MegaMenu({ isOpen: propIsOpen, onClose: propOnClose }: M
                         >
                           <Link
                             to={`/category/${dept.slug}`}
-                            onClick={() => handleNavClick(`/category/${dept.slug}`)}
+                            onClick={onClose}
                             className={`flex items-center gap-2.5 px-4 py-2.5 text-sm transition-colors ${
                               isActive
                                 ? 'bg-[#1677FF] text-white'
@@ -170,7 +164,7 @@ export default function MegaMenu({ isOpen: propIsOpen, onClose: propOnClose }: M
                           <h3 className="text-sm font-bold text-white">{activeDept.name}</h3>
                           <Link
                             to={`/category/${activeDept.slug}`}
-                            onClick={() => handleNavClick(`/category/${activeDept.slug}`)}
+                            onClick={onClose}
                             className="text-xs font-bold text-[#1677FF] hover:text-blue-400 transition-colors"
                           >
                             View all {activeDept.name} →
@@ -181,7 +175,7 @@ export default function MegaMenu({ isOpen: propIsOpen, onClose: propOnClose }: M
                             <Link
                               key={child.slug}
                               to={`/category/${child.slug}`}
-                              onClick={() => handleNavClick(`/category/${child.slug}`)}
+                              onClick={onClose}
                               className="rounded-lg px-3 py-2 text-sm text-slate-300 transition-colors hover:bg-[#F1F5F9] hover:text-[#1677FF]"
                             >
                               {child.name}
@@ -204,14 +198,14 @@ export default function MegaMenu({ isOpen: propIsOpen, onClose: propOnClose }: M
               <div className="flex items-center gap-3 border-t border-white/10 bg-[#0F172A] px-4 py-2.5">
                 <Link
                   to="/categories"
-                  onClick={() => handleNavClick('/categories')}
+                  onClick={onClose}
                   className="rounded-lg px-3 py-1.5 text-xs font-bold text-slate-300 transition-colors hover:bg-[#F1F5F9] hover:text-[#1677FF]"
                 >
                   Explore all categories →
                 </Link>
                 <Link
                   to="/shop"
-                  onClick={() => handleNavClick('/shop')}
+                  onClick={onClose}
                   className="rounded-lg px-3 py-1.5 text-xs font-bold text-slate-300 transition-colors hover:bg-[#F1F5F9] hover:text-[#1677FF]"
                 >
                   View all products →

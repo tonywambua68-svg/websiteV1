@@ -342,6 +342,11 @@ export default function ProductDetail() {
         await loadReviews(found.id)
       }
       setLoading(false)
+    }).catch(() => {
+      if (isMounted) {
+        setProduct(null)
+        setLoading(false)
+      }
     })
     return () => {
       isMounted = false

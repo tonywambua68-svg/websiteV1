@@ -26,7 +26,13 @@ export default function Categories() {
   const [search, setSearch] = useState('')
 
   useEffect(() => {
-    const supabase = getSupabase()
+    let supabase: ReturnType<typeof getSupabase>
+    try {
+      supabase = getSupabase()
+    } catch {
+      setLoading(false)
+      return
+    }
     if (!supabase) { setLoading(false); return }
     supabase
       .from('categories')

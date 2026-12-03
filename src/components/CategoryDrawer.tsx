@@ -50,8 +50,14 @@ export default function CategoryDrawer({ isOpen, onClose }: CategoryDrawerProps)
   const [searchQuery, setSearchQuery] = useState('')
 
   useEffect(() => {
-    const supabase = getSupabase()
-    if (!supabase || !isOpen) return
+    if (!isOpen) return
+    let supabase: ReturnType<typeof getSupabase>
+    try {
+      supabase = getSupabase()
+    } catch {
+      return
+    }
+    if (!supabase) return
     Promise.all([
       supabase.from('categories').select('*').eq('is_active', true).order('menu_group', { ascending: true }).order('sort_order', { ascending: true }),
       supabase.from('brands').select('*').eq('is_active', true).order('sort_order', { ascending: true }),

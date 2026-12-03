@@ -183,7 +183,7 @@ export default function Cart() {
               <span>Track your order from confirmation to delivery</span>
             </div>
           </div>
-          <a href="/help" className="mt-4 block text-center text-[11px] font-bold text-primary hover:underline">Need help? Visit the Help Centre</a>
+          <Link to="/help" className="mt-4 block text-center text-[11px] font-bold text-primary hover:underline">Need help? Visit the Help Centre</Link>
         </div>
       </div>
     </div>

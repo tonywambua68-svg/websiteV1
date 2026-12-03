@@ -39,7 +39,12 @@ export default function CategoryDetail() {
   const [drawerOpen, setDrawerOpen] = useState(false)
 
   useEffect(() => {
-    const supabase = getSupabase()
+    let supabase: ReturnType<typeof getSupabase>
+    try {
+      supabase = getSupabase()
+    } catch {
+      return
+    }
     if (!supabase || !slug) return
     supabase.from('categories').select('*').eq('slug', slug).eq('is_active', true).maybeSingle()
       .then(({ data }) => setCategory((data as Category) || null))
@@ -56,7 +61,7 @@ export default function CategoryDetail() {
   }, [drawerOpen])
 
   const items = useMemo(
-    () => products.filter((p) => p.publication_status === 'published' || p.availability !== 'unavailable'),
+    () => products.filter((p) => p.publication_status === 'published' && p.availability !== 'unavailable'),
     [products],
   )
 
