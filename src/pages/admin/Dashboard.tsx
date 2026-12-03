@@ -238,8 +238,9 @@ export default function AdminDashboard() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
 
   const [metrics, setMetrics] = useState({
-    todaySales: 0, todayOrders: 0, monthSales: 0, monthOrders: 0, monthNetSales: 0, paymentsReceived: 0,
-    todaySalesPrev: 0, todayOrdersPrev: 0, monthSalesPrev: 0, monthNetPrev: 0,
+    todaySales: 0, todayOrders: 0, monthOrderValue: 0, monthOrders: 0, monthConfirmedSales: 0,
+    monthNetSales: 0, paymentsReceived: 0, outstanding: 0, completedOrders: 0,
+    todaySalesPrev: 0, todayOrdersPrev: 0, monthOrderValuePrev: 0, monthConfirmedPrev: 0,
     hasCosts: false,
   })
   const [series, setSeries] = useState<{ labels: string[]; current: number[]; previous: number[] }>({ labels: [], current: [], previous: [] })
@@ -250,6 +251,10 @@ export default function AdminDashboard() {
   const [paymentSlices, setPaymentSlices] = useState<DonutSlice[]>([])
   const [recentOrders, setRecentOrders] = useState<OrderRow[]>([])
   const [goals, setGoals] = useState<{ revenueTarget: number | null; ordersTarget: number | null }>({ revenueTarget: null, ordersTarget: null })
+  const [editingGoals, setEditingGoals] = useState(false)
+  const [savingGoals, setSavingGoals] = useState(false)
+  const [editRev, setEditRev] = useState('')
+  const [editOrd, setEditOrd] = useState('')
 
   const days = PERIOD_DAYS[period]
 
@@ -301,9 +306,21 @@ export default function AdminDashboard() {
       })
 
       const todaySales = sum(todayOrders, totalOf)
-      const monthSales = sum(monthOrders, totalOf)
-      const monthNetSales = sum(monthOrders, netOf)
-      const paymentsReceived = sum(orders.filter(isPaid), totalOf)
+      const monthOrderValue = sum(monthOrders, totalOf)
+      const monthConfirmedSales = sum(monthOrders.filter(isPaid), totalOf)
+      const monthNetSales = sum(monthOrders.filter(isPaid), netOf)
+      // Payments received = Σ verified (confirmed) payment amounts.
+      const paymentsReceived = sum(
+        orders.filter((o) => (o.payment_records ?? []).some((p) => p.status === 'confirmed')),
+        totalOf,
+      )
+      // Outstanding = actual unpaid balances of non-cancelled orders, accounting for
+      // verified payments already collected (partial-aware). Pay-on-Delivery stays unpaid
+      // until a collection is verified. NOT derived as confirmed sales minus received.
+      const paidAmountOf = (o: OrderRow) =>
+        (o.payment_records ?? []).some((p) => p.status === 'confirmed') ? totalOf(o) : 0
+      const outstanding = sum(orders.filter(isCounted), (o) => Math.max(0, totalOf(o) - paidAmountOf(o)))
+      const completedOrders = monthOrders.filter((o) => o.status === 'delivered').length
 
       // Daily series (current period vs previous period)
       const labels: string[] = []
@@ -367,9 +384,10 @@ export default function AdminDashboard() {
       const lowStock = (invRes.data ?? []).filter((r: any) => Math.max(0, (r.owned_qty || 0) - (r.reserved_qty || 0)) <= 2).length
 
       setMetrics({
-        todaySales, todayOrders: todayOrders.length, monthSales, monthOrders: monthOrders.length, monthNetSales, paymentsReceived,
+        todaySales, todayOrders: todayOrders.length, monthOrderValue, monthOrders: monthOrders.length, monthConfirmedSales,
+        monthNetSales, paymentsReceived, outstanding, completedOrders,
         todaySalesPrev: sum(todayOrdersPrev, totalOf), todayOrdersPrev: todayOrdersPrev.length,
-        monthSalesPrev: sum(monthOrdersPrev, totalOf), monthNetPrev: sum(monthOrdersPrev, netOf),
+        monthOrderValuePrev: sum(monthOrdersPrev, totalOf), monthConfirmedPrev: sum(monthOrdersPrev.filter(isPaid), totalOf),
         hasCosts: false,
       })
       setSeries({ labels, current, previous })
@@ -395,9 +413,36 @@ export default function AdminDashboard() {
     setMessage('Sales report exported as CSV.')
   }
 
-  const monthProgress = goals.revenueTarget ? Math.min(100, Math.round((metrics.monthSales / goals.revenueTarget) * 100)) : null
-  const ordersProgress = goals.ordersTarget ? Math.min(100, Math.round((metrics.monthOrders / goals.ordersTarget) * 100)) : null
+  const monthProgress = goals.revenueTarget && goals.revenueTarget > 0 ? Math.min(100, Math.round((metrics.monthConfirmedSales / goals.revenueTarget) * 100)) : null
+  const ordersProgress = goals.ordersTarget && goals.ordersTarget > 0 ? Math.min(100, Math.round((metrics.completedOrders / goals.ordersTarget) * 100)) : null
   const onTrack = monthProgress !== null && monthProgress >= 100
+
+  const saveGoals = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!isOwner) return
+    let supabase: ReturnType<typeof getSupabase>
+    try { supabase = getSupabase() } catch { return }
+    setSavingGoals(true)
+    try {
+      const rev = editRev.trim() ? String(Number(editRev)) : ''
+      const ord = editOrd.trim() ? String(Number(editOrd)) : ''
+      const { error } = await supabase.from('business_settings').upsert(
+        [
+          { key: 'monthly_revenue_target', value: rev },
+          { key: 'monthly_orders_target', value: ord },
+        ],
+        { onConflict: 'key' },
+      )
+      if (error) throw error
+      setGoals({ revenueTarget: rev ? Number(rev) : null, ordersTarget: ord ? Number(ord) : null })
+      setEditingGoals(false)
+      setMessage('Monthly targets saved.')
+    } catch (err: any) {
+      setMessage(`Could not save targets: ${err.message}`)
+    } finally {
+      setSavingGoals(false)
+    }
+  }
 
   return (
     <AdminLayout
@@ -423,10 +468,10 @@ export default function AdminDashboard() {
 
       {/* Metric cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <MetricCard title="Today's Sales" value={canViewSales ? formatKES(metrics.todaySales) : '—'} growthValue={canViewSales ? growth(metrics.todaySales, metrics.todaySalesPrev) : null} spark={sparks.a} color="#1674E8" icon={DollarSign} to="/admin/orders" caption="vs yesterday" />
-        <MetricCard title="Today's Orders" value={canViewSales ? String(metrics.todayOrders) : '—'} growthValue={canViewSales ? growth(metrics.todayOrders, metrics.todayOrdersPrev) : null} spark={sparks.b} color="#8B5CF6" icon={ShoppingCart} to="/admin/orders" caption="vs yesterday" />
-        <MetricCard title="This Month's Sales" value={canViewSales ? formatKES(metrics.monthSales) : '—'} growthValue={canViewSales ? growth(metrics.monthSales, metrics.monthSalesPrev) : null} spark={sparks.c} color="#16A34A" icon={CalendarDays} to="/admin/sales-insights" caption="vs last month" />
-        <MetricCard title="Net Sales" value={canViewSales ? formatKES(metrics.monthNetSales) : '—'} growthValue={canViewSales ? growth(metrics.monthNetSales, metrics.monthNetPrev) : null} spark={sparks.d} color="#F59E0B" icon={Wallet} to="/admin/finance" caption="after discounts" />
+        <MetricCard title="Order Value (placed)" value={canViewSales ? formatKES(metrics.monthOrderValue) : '—'} growthValue={canViewSales ? growth(metrics.monthOrderValue, metrics.monthOrderValuePrev) : null} spark={sparks.c} color="#1674E8" icon={CalendarDays} to="/admin/orders" caption="this month · all placed" />
+        <MetricCard title="Confirmed Sales" value={canViewSales ? formatKES(metrics.monthConfirmedSales) : '—'} growthValue={canViewSales ? growth(metrics.monthConfirmedSales, metrics.monthConfirmedPrev) : null} spark={sparks.a} color="#16A34A" icon={DollarSign} to="/admin/sales-insights" caption="verified payments" />
+        <MetricCard title="Payments Received" value={canViewSales ? formatKES(metrics.paymentsReceived) : '—'} growthValue={null} spark={sparks.b} color="#8B5CF6" icon={Wallet} to="/admin/orders" caption="collected & verified" />
+        <MetricCard title="Outstanding Payments" value={canViewSales ? formatKES(metrics.outstanding) : '—'} growthValue={null} spark={sparks.d} color="#F59E0B" icon={Receipt} to="/admin/orders?status=awaiting_payment" caption="unpaid balances" />
       </div>
 
       {/* Sales performance + Business activity */}
@@ -508,32 +553,56 @@ export default function AdminDashboard() {
       {/* Goals + Motivation */}
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <section className="rounded-2xl border border-line bg-white p-4 shadow-sm lg:col-span-2">
-          <div className="mb-3 flex items-center gap-2">
-            <Target className="h-4 w-4 text-[#1674E8]" />
-            <h2 className="font-display text-sm font-bold text-[#101828]">Your Goals – Monthly Progress</h2>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Target className="h-4 w-4 text-[#1674E8]" />
+              <h2 className="font-display text-sm font-bold text-[#101828]">Your Goals – Monthly Progress</h2>
+            </div>
+            {isOwner && !editingGoals && (
+              <button type="button" onClick={() => { setEditRev(goals.revenueTarget?.toString() || ''); setEditOrd(goals.ordersTarget?.toString() || ''); setEditingGoals(true) }} className="btn btn-outline !h-8 text-[10px] font-bold">Edit targets</button>
+            )}
           </div>
-          {goals.revenueTarget === null && goals.ordersTarget === null ? (
-            <p className="text-xs text-slate-400">No monthly targets set yet. Targets can be configured by the owner (planned for the next phase).</p>
+
+          {editingGoals && isOwner ? (
+            <form onSubmit={saveGoals} className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block text-[11px] font-bold text-[#101828]">
+                  Monthly confirmed-sales target (KSh)
+                  <input type="number" min="0" value={editRev} onChange={(e) => setEditRev(e.target.value)} placeholder="e.g. 500000" className="input mt-1 w-full text-xs" />
+                </label>
+                <label className="block text-[11px] font-bold text-[#101828]">
+                  Monthly completed-orders target
+                  <input type="number" min="0" value={editOrd} onChange={(e) => setEditOrd(e.target.value)} placeholder="e.g. 20" className="input mt-1 w-full text-xs" />
+                </label>
+              </div>
+              <p className="text-[10px] text-slate-500">Revenue progress counts <strong>confirmed sales only</strong> (verified payments). Orders progress counts <strong>completed (delivered) valid orders</strong> this month.</p>
+              <div className="flex gap-2">
+                <button type="submit" disabled={savingGoals} className="btn btn-primary !h-8 text-[10px] font-bold disabled:opacity-50">{savingGoals ? 'Saving…' : 'Save targets'}</button>
+                <button type="button" onClick={() => setEditingGoals(false)} className="btn btn-outline !h-8 text-[10px] font-bold">Cancel</button>
+              </div>
+            </form>
+          ) : goals.revenueTarget === null && goals.ordersTarget === null ? (
+            <p className="text-xs text-slate-400">No monthly targets set yet.{isOwner ? ' Click “Edit targets” to configure your goals.' : ' The owner can configure targets.'}</p>
           ) : (
             <div className="space-y-3">
               {goals.revenueTarget !== null && (
                 <div>
-                  <div className="mb-1 flex justify-between text-[11px] font-bold"><span className="text-[#101828]">Monthly revenue target</span><span className="text-muted">{formatKES(metrics.monthSales)} / {formatKES(goals.revenueTarget)}</span></div>
+                  <div className="mb-1 flex justify-between text-[11px] font-bold"><span className="text-[#101828]">Monthly confirmed-sales target</span><span className="text-muted">{formatKES(metrics.monthConfirmedSales)} / {formatKES(goals.revenueTarget)}</span></div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F0F3F8]"><div className="h-full rounded-full bg-[#1674E8]" style={{ width: `${monthProgress ?? 0}%` }} /></div>
-                  <p className="mt-0.5 text-[10px] text-slate-400">{monthProgress}% completed</p>
+                  <p className="mt-0.5 text-[10px] text-slate-400">{monthProgress}% completed · confirmed sales only</p>
                 </div>
               )}
               {goals.ordersTarget !== null && (
                 <div>
-                  <div className="mb-1 flex justify-between text-[11px] font-bold"><span className="text-[#101828]">Orders target</span><span className="text-muted">{metrics.monthOrders} / {goals.ordersTarget}</span></div>
+                  <div className="mb-1 flex justify-between text-[11px] font-bold"><span className="text-[#101828]">Completed-orders target</span><span className="text-muted">{metrics.completedOrders} / {goals.ordersTarget}</span></div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F0F3F8]"><div className="h-full rounded-full bg-[#8B5CF6]" style={{ width: `${ordersProgress ?? 0}%` }} /></div>
-                  <p className="mt-0.5 text-[10px] text-slate-400">{ordersProgress}% completed</p>
+                  <p className="mt-0.5 text-[10px] text-slate-400">{ordersProgress}% completed · delivered orders only</p>
                 </div>
               )}
             </div>
           )}
           {!metrics.hasCosts && isOwner && (
-            <p className="mt-3 rounded-lg bg-[#F5F7FB] p-2 text-[10px] text-slate-500">Profit is not shown because verified product/acquisition costs are not recorded yet.</p>
+            <p className="mt-3 rounded-lg bg-[#F5F7FB] p-2 text-[10px] text-slate-500">Gross profit is not shown because verified product/acquisition costs are not recorded yet.</p>
           )}
         </section>
 
