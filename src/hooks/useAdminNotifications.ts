@@ -105,6 +105,9 @@ export function useAdminNotifications(): UseAdminNotificationsReturn {
     mountedRef.current = true
     void fetchNotifications()
 
+    // Refresh notifications every 60 seconds
+    const timer = setInterval(fetchNotifications, 60000)
+
     const supabase = getSupabase()
     if (!supabase) return
 
@@ -148,6 +151,7 @@ export function useAdminNotifications(): UseAdminNotificationsReturn {
 
     return () => {
       mountedRef.current = false
+      clearInterval(timer)
       if (channelRef.current) {
         supabase.removeChannel(channelRef.current)
         channelRef.current = null

@@ -28,6 +28,7 @@ import {
   RotateCcw,
   Star,
   Zap,
+  AlertTriangle,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -310,7 +311,7 @@ export default function AdminDashboard() {
   })
   const [series, setSeries] = useState<{ labels: string[]; current: number[]; previous: number[]; currentOrders: number[]; basis: 'verified' | 'order_value' }>({ labels: [], current: [], previous: [], currentOrders: [], basis: 'verified' })
   const [sparks, setSparks] = useState<{ a: number[]; b: number[]; c: number[]; d: number[] }>({ a: [], b: [], c: [], d: [] })
-  const [activity, setActivity] = useState({ newOrders: 0, newCustomers: 0, inquiries: 0, bulk: 0, returns: 0, verifiedPayments: 0, reviews: 0, lowStock: 0 })
+  const [activity, setActivity] = useState({ newOrders: 0, paymentsAwaiting: 0, awaitingDispatch: 0, inquiries: 0, lowStock: 0, bulk: 0, returns: 0 })
   const [topProducts, setTopProducts] = useState<TopProduct[]>([])
   const [categorySlices, setCategorySlices] = useState<DonutSlice[]>([])
   const [paymentSlices, setPaymentSlices] = useState<DonutSlice[]>([])
@@ -336,7 +337,7 @@ export default function AdminDashboard() {
       const periodStart = new Date(todayStart); periodStart.setDate(periodStart.getDate() - (days - 1))
       const prevPeriodStart = new Date(periodStart); prevPeriodStart.setDate(prevPeriodStart.getDate() - days)
 
-      const [ordersRes, invRes, catRes, prodRes, inqRes, bulkRes, retRes, payRes, refundRes, settingsRes, custRes, reviewRes, imgRes] = await Promise.all([
+      const [ordersRes, invRes, catRes, prodRes, inqRes, bulkRes, retRes, refundRes, settingsRes, imgRes] = await Promise.all([
         supabase.from('orders').select('id, order_number, guest_name, guest_phone, total, discount, status, payment_method, created_at, payment_records(status, amount, provider)').order('created_at', { ascending: false }),
         supabase.from('inventory_balances').select('product_id, owned_qty, reserved_qty, reorder_level, products!inner(deleted_at, publication_status)'),
         supabase.from('categories').select('id, name, slug, parent_id'),
@@ -344,11 +345,8 @@ export default function AdminDashboard() {
         supabase.from('customer_inquiries').select('id', { count: 'exact', head: true }).in('status', ['new', 'open', 'in_progress']),
         supabase.from('bulk_enquiries').select('id', { count: 'exact', head: true }).eq('status', 'new'),
         supabase.from('returns').select('id', { count: 'exact', head: true }).eq('status', 'requested'),
-        supabase.from('payment_records').select('id', { count: 'exact', head: true }).eq('status', 'confirmed'),
         supabase.from('refunds').select('id', { count: 'exact', head: true }).in('status', ['pending_review', 'approved', 'awaiting_payment', 'processing']),
         supabase.from('business_settings').select('key, value'),
-        supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'customer').gte('created_at', new Date(now.getFullYear(), now.getMonth(), 1).toISOString()),
-        supabase.from('product_reviews').select('id', { count: 'exact', head: true }).eq('status', 'published'),
         supabase.from('product_images').select('product_id, url, is_primary, sort_order'),
       ])
       if (ordersRes.error) throw ordersRes.error
@@ -478,13 +476,12 @@ export default function AdminDashboard() {
       setSparks({ a: tail(orderValues), b: tail(orderCounts), c: tail(orderValues), d: tail(orderValues) })
       setActivity({
         newOrders: orders.filter((o) => ['pending', 'awaiting_supplier_confirmation'].includes(o.status)).length,
-        newCustomers: custRes.count ?? 0,
+        paymentsAwaiting: orders.filter((o) => !(o.payment_records ?? []).some((p) => p.status === 'confirmed')).length,
+        awaitingDispatch: orders.filter((o) => ['processing', 'ready_for_delivery'].includes(o.status)).length,
         inquiries: inqRes.count ?? 0,
+        lowStock,
         bulk: bulkRes.count ?? 0,
         returns: (retRes.count ?? 0) + (refundRes.count ?? 0),
-        verifiedPayments: payRes.count ?? 0,
-        reviews: reviewRes.count ?? 0,
-        lowStock,
       })
       setRecentOrders(orders.slice(0, 5))
 
@@ -592,20 +589,20 @@ export default function AdminDashboard() {
           <div className="space-y-0.5">
             {[
               { label: 'New Orders', sub: 'Awaiting processing', count: activity.newOrders, color: '#1674E8', icon: ShoppingCart, to: '/admin/orders?status=pending' },
-              { label: 'New Customers', sub: 'Registered this month', count: activity.newCustomers, color: '#16A34A', icon: Users, to: '/admin/customers' },
-              { label: 'Customer Inquiries', sub: 'Awaiting reply', count: activity.inquiries, color: '#8B5CF6', icon: MessageSquare, to: '/admin/support?status=new' },
-              { label: 'Bulk Enquiries', sub: 'New requests', count: activity.bulk, color: '#F59E0B', icon: Package, to: '/admin/business-enquiries' },
-              { label: 'Returns & Refunds', sub: 'Needs review', count: activity.returns, color: '#DC2626', icon: RotateCcw, to: '/admin/returns' },
-              { label: 'Verified Payments', sub: 'M-Pesa / bank confirmed', count: activity.verifiedPayments, color: '#16A34A', icon: CreditCard, to: '/admin/orders' },
-              { label: 'Product Reviews', sub: 'Published', count: activity.reviews, color: '#EAB308', icon: Star, to: '/admin/reviews' },
+              { label: 'Payments Awaiting Verification', sub: 'M-PESA and bank', count: activity.paymentsAwaiting, color: '#F59E0B', icon: CreditCard, to: '/admin/orders?status=awaiting_payment' },
+              { label: 'Orders Awaiting Dispatch', sub: 'Ready to ship', count: activity.awaitingDispatch, color: '#8B5CF6', icon: Truck, to: '/admin/orders?status=processing' },
+              { label: 'Customer Enquiries', sub: 'Awaiting reply', count: activity.inquiries, color: '#16A34A', icon: MessageSquare, to: '/admin/support?status=new' },
+              { label: 'Low Stock Products', sub: 'Reorder needed', count: activity.lowStock, color: '#DC2626', icon: AlertTriangle, to: '/admin/inventory' },
+              { label: 'Bulk Enquiries', sub: 'New requests', count: activity.bulk, color: '#EAB308', icon: Package, to: '/admin/business-enquiries' },
+              { label: 'Returns & Refunds', sub: 'Needs review', count: activity.returns, color: '#6B7280', icon: RotateCcw, to: '/admin/returns' },
             ].map((row) => (
-              <Link key={row.label} to={row.to} className="flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-mist">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ backgroundColor: `${row.color}1A` }}><row.icon className="h-4 w-4" style={{ color: row.color }} /></span>
+              <Link key={row.label} to={row.to} className={`flex items-center gap-3 rounded-lg px-2 py-1.5 transition ${row.count === 0 ? 'text-slate-400 bg-slate-50/50' : 'hover:bg-mist'}`}>
+                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${row.count === 0 ? 'bg-slate-100' : `${row.color}1A`}`}><row.icon className={`h-4 w-4 ${row.count === 0 ? 'text-slate-400' : ''}`} style={{ color: row.count === 0 ? undefined : row.color }} /></span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-bold text-[#101828]">{row.label}</p>
-                  <p className="truncate text-[10px] text-slate-400">{row.sub}</p>
+                  <p className={`truncate text-xs font-bold ${row.count === 0 ? 'text-slate-400' : 'text-[#101828]'}`}>{row.label}</p>
+                  <p className={`truncate text-[10px] ${row.count === 0 ? 'text-slate-400' : 'text-slate-400'}`}>{row.sub}</p>
                 </div>
-                <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold text-white" style={{ backgroundColor: row.color }}>{row.count}</span>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${row.count === 0 ? 'text-slate-400 bg-slate-200' : 'text-white'}`} style={{ backgroundColor: row.count === 0 ? '#E5E7EB' : row.color }}>{row.count}</span>
               </Link>
             ))}
           </div>
