@@ -221,7 +221,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
 
   return (
     <Guard roles={['owner', 'manager']}>
-      <div className="flex min-h-screen overflow-x-hidden bg-[#F5F7FB] text-[#101828]">
+      <div className="flex min-h-screen bg-[#F5F7FB] text-[#101828]">
         {/* Desktop sidebar */}
         <aside className="hidden w-64 shrink-0 lg:sticky lg:top-0 lg:flex lg:h-screen">{sidebar}</aside>
 
@@ -235,7 +235,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Top header */}
-          <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-white px-3 sm:px-5">
+          <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-line bg-white px-3 sm:px-5">
             <button type="button" onClick={() => setMobileOpen(true)} className="rounded-lg p-2 text-slate-500 hover:bg-mist lg:hidden" aria-label="Open menu">
               <Menu className="h-5 w-5" />
             </button>
@@ -273,7 +273,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
           </header>
 
           {/* Page body */}
-          <main className="min-w-0 flex-1 overflow-x-hidden p-3 pb-24 sm:p-5 lg:pb-6">
+          <main className="min-w-0 flex-1 p-3 pb-24 sm:p-5 lg:pb-6">
             <div className="mb-3 flex items-end justify-between gap-3">
               <div className="min-w-0">
                 <h1 className="truncate font-display text-lg font-bold text-[#101828] sm:text-xl">{title}</h1>

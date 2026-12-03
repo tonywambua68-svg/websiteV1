@@ -528,7 +528,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* Sales performance + Business activity */}
-      <div className="mt-3 grid gap-3 xl:grid-cols-[1.7fr_1fr]">
+      <div className="mt-3 grid gap-3 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <section className="min-w-0 rounded-xl border border-line bg-white p-3 shadow-sm">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-3 text-[10px] font-bold text-muted">
