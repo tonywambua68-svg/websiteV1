@@ -31,6 +31,9 @@ export const SENDER_IDENTITIES: Record<SenderIdentityKey, { name: string; email:
 
 export const DEFAULT_SUPPORT_CONTACT_EMAIL = 'oremitechsolutions@gmail.com'
 
+/** Recipient for all admin/internal operational email alerts. */
+export const ADMIN_NOTIFICATION_EMAIL = 'admin@oremitech.co.ke'
+
 export interface EmailMessage {
   to: string
   subject: string

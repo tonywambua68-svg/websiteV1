@@ -1,6 +1,6 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { DEFAULT_SUPPORT_CONTACT_EMAIL, sendEmail, type SenderIdentityKey } from '../_shared/email.ts'
+import { ADMIN_NOTIFICATION_EMAIL, sendEmail, type SenderIdentityKey } from '../_shared/email.ts'
 import { buildVariables, esc, eventForTemplate, formatNairobi, kes, renderEmailShell, renderOrderItemsTable, renderOrderTotals, templateIdFor, type TemplateContext } from '../_shared/templates.ts'
 import { generateInvoiceForOrder } from '../_shared/invoice.ts'
 
@@ -246,6 +246,35 @@ async function renderOrderBackedTemplate(
       }
     }
 
+    case 'admin_payment_failed': {
+      const ref = row.meta?.reference || payment?.reference || '—'
+      const bodyHtml = `<p style="color:#58716a">An M-PESA payment failed for order <strong>${esc(order.order_number)}</strong>.</p>
+        <div style="padding:14px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;margin:16px 0;font-size:13px">
+          <div><strong>Provider:</strong> ${esc(row.meta?.provider || payment?.provider || '—')}</div>
+          <div><strong>Reference:</strong> ${esc(ref)}</div>
+          <div><strong>Amount:</strong> ${kes(row.meta?.amount ?? payment?.amount ?? order.total)}</div>
+          <div><strong>Customer:</strong> ${esc(order.guest_name)} (${esc(order.guest_phone)})</div>
+        </div>
+        <p style="font-size:12px;color:#58716a">The customer may retry payment. No payment has been confirmed for this order.</p>`
+      return {
+        subject: row.subject,
+        html: renderEmailShell({ title: `Payment Failed · ${order.order_number}`, bodyHtml, ctaUrl: adminOrdersUrl, ctaLabel: 'Open Admin Orders' }),
+      }
+    }
+
+    case 'admin_refund_authorised': {
+      const bodyHtml = `<p style="color:#58716a">A refund has been authorised for order <strong>${esc(order.order_number)}</strong>.</p>
+        <div style="padding:14px;background:#f5f9f7;border-radius:10px;margin:16px 0;font-size:13px">
+          ${row.meta?.amount != null ? `<div><strong>Refund amount:</strong> ${kes(row.meta.amount)}</div>` : ''}
+          ${row.meta?.return_reference ? `<div><strong>Return reference:</strong> ${esc(row.meta.return_reference)}</div>` : ''}
+          <div><strong>Customer:</strong> ${esc(order.guest_name)}</div>
+        </div>`
+      return {
+        subject: row.subject,
+        html: renderEmailShell({ title: `Refund Authorised · ${order.order_number}`, bodyHtml, ctaUrl: `${siteUrl}/admin/returns`, ctaLabel: 'Review in Admin Returns' }),
+      }
+    }
+
     default:
       throw new Error(`Unsupported order template: ${row.template}`)
   }
@@ -416,6 +445,22 @@ async function renderOutboxEmail(
       }
     }
 
+    case 'admin_low_stock':
+    case 'admin_out_of_stock': {
+      const isOut = row.template === 'admin_out_of_stock'
+      const bodyHtml = `<p style="color:#58716a">Product <strong>${esc(row.meta?.product_name || row.reference_code || 'A product')}</strong> ${isOut ? 'is completely out of stock' : 'is low on stock'}.</p>
+        <div style="padding:14px;background:${isOut ? '#fef2f2' : '#f5f9f7'};border-radius:10px;margin:16px 0;font-size:13px">
+          ${row.meta?.available != null ? `<div><strong>Available:</strong> ${esc(row.meta.available)}</div>` : ''}
+          ${row.meta?.reorder_level != null ? `<div><strong>Reorder level:</strong> ${esc(row.meta.reorder_level)}</div>` : ''}
+          ${row.meta?.owned_available != null ? `<div><strong>Owned available:</strong> ${esc(row.meta.owned_available)}</div>` : ''}
+          ${row.meta?.supplier_available != null ? `<div><strong>Supplier available:</strong> ${esc(row.meta.supplier_available)}</div>` : ''}
+        </div>`
+      return {
+        subject: row.subject,
+        html: renderEmailShell({ title: isOut ? 'Out of Stock Alert' : 'Low Stock Alert', bodyHtml, ctaUrl: `${siteUrl}/admin/inventory`, ctaLabel: 'Open Inventory' }),
+      }
+    }
+
     default:
       throw new Error(`Unsupported email template: ${row.template}`)
   }
@@ -435,7 +480,7 @@ async function notifyAdminOfFailure(
   const { data: setting } = await service.from('business_settings').select('value').eq('key', 'admin_notification_email').maybeSingle()
   const adminEmail = setting?.value && !String(setting.value).toLowerCase().includes('@mail.oremitech.co.ke')
     ? String(setting.value).trim()
-    : DEFAULT_SUPPORT_CONTACT_EMAIL
+    : ADMIN_NOTIFICATION_EMAIL
 
   const idempKey = `admin_email_failure/${failedRow.id}`
   const subject = `[Admin] Email delivery failed: ${failedRow.template}`

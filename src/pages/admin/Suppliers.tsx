@@ -105,7 +105,7 @@ export default function AdminSuppliers() {
           <div className="w-full max-w-lg rounded-xl border border-line bg-card p-6 shadow-xl">
             <h3 className="font-display text-base font-bold text-ink">Register Hardware Supplier</h3>
             <p className="mt-1 text-xs text-muted">
-              Add contact person and Nairobi physical shop details for laptop sourcing.
+              Add contact person and Nairobi location details for laptop sourcing.
             </p>
 
             <form onSubmit={handleCreate} className="mt-4 space-y-4 text-xs">

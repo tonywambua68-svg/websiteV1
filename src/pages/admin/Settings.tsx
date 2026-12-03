@@ -32,7 +32,7 @@ export default function AdminSettings() {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [orderAlertPhone, setOrderAlertPhone] = useState('')
-  const [adminNotificationEmail, setAdminNotificationEmail] = useState('oremitechsolutions@gmail.com')
+  const [adminNotificationEmail, setAdminNotificationEmail] = useState('admin@oremitech.co.ke')
   const [blockedSellerNames, setBlockedSellerNames] = useState('')
 
   useEffect(() => {
@@ -42,7 +42,7 @@ export default function AdminSettings() {
       void supabase.from('business_settings').select('value').eq('key', 'order_alert_phone').maybeSingle()
         .then(({ data }) => setOrderAlertPhone(data?.value || ''))
       void supabase.from('business_settings').select('value').eq('key', 'admin_notification_email').maybeSingle()
-        .then(({ data }) => setAdminNotificationEmail(data?.value || 'oremitechsolutions@gmail.com'))
+        .then(({ data }) => setAdminNotificationEmail(data?.value || 'admin@oremitech.co.ke'))
       void supabase.from('business_settings').select('value').eq('key', 'blocked_seller_names').maybeSingle()
         .then(({ data }) => setBlockedSellerNames(data?.value || ''))
     }
@@ -101,7 +101,7 @@ export default function AdminSettings() {
       const savedAlertPhone = orderAlertPhone.trim() ? `+${normalizePhone(orderAlertPhone)}` : ''
       const { error: alertPhoneError } = await supabase.from('business_settings').upsert({ key: 'order_alert_phone', value: savedAlertPhone }, { onConflict: 'key' })
       if (alertPhoneError) throw alertPhoneError
-      const savedAdminEmail = adminNotificationEmail.trim() || 'oremitechsolutions@gmail.com'
+      const savedAdminEmail = adminNotificationEmail.trim() || 'admin@oremitech.co.ke'
       const { error: adminEmailError } = await supabase.from('business_settings').upsert({ key: 'admin_notification_email', value: savedAdminEmail }, { onConflict: 'key' })
       if (adminEmailError) throw adminEmailError
       const { error: blockedError } = await supabase.from('business_settings').upsert({ key: 'blocked_seller_names', value: blockedSellerNames.trim() }, { onConflict: 'key' })
@@ -209,12 +209,12 @@ export default function AdminSettings() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-muted">Physical Store / Nairobi Location</label>
+                <label className="block text-xs font-bold text-muted">Business Location (City / Area)</label>
                 <input
                   type="text"
                   value={form.store_location}
                   onChange={(e) => setForm({ ...form, store_location: e.target.value })}
-                  placeholder="Enter your verified store location"
+                  placeholder="e.g. Nairobi, Kenya — delivery across Kenya"
                   className="input mt-1.5 w-full text-xs font-semibold"
                 />
               </div>
@@ -223,7 +223,7 @@ export default function AdminSettings() {
 
           <div className="rounded-xl border border-line bg-card p-6 shadow-xs">
             <h2 className="font-display text-sm font-bold uppercase tracking-wider text-muted">New Order SMS &amp; Admin Email Alerts</h2>
-            <p className="mt-2 text-xs text-muted">Private destinations for operational alerts. Use +254… for SMS and an active inbox (e.g. oremitechsolutions@gmail.com) for admin email alerts — do not use send-only mail.oremitech.co.ke addresses.</p>
+            <p className="mt-2 text-xs text-muted">Private destinations for operational alerts. Use +254… for SMS and an active inbox (e.g. admin@oremitech.co.ke) for admin email alerts — do not use send-only mail.oremitech.co.ke addresses.</p>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <label className="block text-xs font-bold text-muted">
                 Owner alert phone number
@@ -231,7 +231,7 @@ export default function AdminSettings() {
               </label>
               <label className="block text-xs font-bold text-muted">
                 Admin email notification inbox
-                <input type="email" value={adminNotificationEmail} onChange={(e) => setAdminNotificationEmail(e.target.value)} placeholder="oremitechsolutions@gmail.com" className="input mt-1.5 w-full text-xs font-bold" />
+                <input type="email" value={adminNotificationEmail} onChange={(e) => setAdminNotificationEmail(e.target.value)} placeholder="admin@oremitech.co.ke" className="input mt-1.5 w-full text-xs font-bold" />
               </label>
             </div>
           </div>
