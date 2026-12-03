@@ -65,11 +65,11 @@ function growth(current: number, previous: number): number | null {
 }
 
 function Trend({ value }: { value: number | null }) {
-  if (value === null) return <span className="text-[10px] font-bold text-slate-400">Not enough data</span>
+  if (value === null) return <span className="shrink-0 text-[9px] font-bold text-slate-400">No prev.</span>
   const up = value >= 0
   const Icon = value === 0 ? Minus : up ? ArrowUpRight : ArrowDownRight
   return (
-    <span className={`inline-flex items-center gap-0.5 text-[10px] font-extrabold ${value === 0 ? 'text-slate-400' : up ? 'text-[#16A34A]' : 'text-[#DC2626]'}`}>
+    <span className={`inline-flex shrink-0 items-center gap-0.5 text-[9px] font-extrabold ${value === 0 ? 'text-slate-400' : up ? 'text-[#16A34A]' : 'text-[#DC2626]'}`}>
       <Icon className="h-3 w-3" /> {up ? '+' : ''}{value}%
     </span>
   )
@@ -109,7 +109,7 @@ function Sparkline({ data, color }: { data: number[]; color: string }) {
   const line = monotonePath(pts)
   const area = `${line} L ${w} ${h} L 0 ${h} Z`
   return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true" className="overflow-visible">
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true" className="max-w-full overflow-visible">
       <path d={area} fill={color} opacity="0.10" />
       <path d={line} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
@@ -131,8 +131,8 @@ function MetricCard({ title, value, growthValue, spark, color, icon: Icon, to, c
       <p className="mt-2 text-[10px] font-extrabold uppercase tracking-wider text-muted">{title}</p>
       <p className="mt-0.5 font-display text-xl font-black text-[#101828]">{value}</p>
       <div className="mt-auto flex items-end justify-between gap-2 pt-1">
-        <span className="text-[9px] text-slate-400">{caption}</span>
-        <Sparkline data={spark} color={color} />
+        <span className="min-w-0 truncate text-[9px] text-slate-400">{caption}</span>
+        <span className="shrink-0"><Sparkline data={spark} color={color} /></span>
       </div>
     </Link>
   )
