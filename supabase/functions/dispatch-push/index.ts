@@ -1,6 +1,6 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import webpush from 'https://esm.sh/web-push@3.6.7'
+import webpush from 'npm:web-push@3.6.7'
 
 // Secrets (never exposed to the client):
 //   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT
@@ -136,7 +136,8 @@ serve(async (req) => {
 
     return new Response(JSON.stringify({ sent, pruned: toPrune.length }), { headers: corsHeaders })
   } catch (e) {
-    // No secrets or customer data in the response.
+    // Log detail server-side only (never in the response).
+    try { console.error('dispatch-push error:', e?.message, e?.stack) } catch { /* ignore */ }
     return new Response(JSON.stringify({ error: 'Push dispatch failed' }), { status: 500, headers: corsHeaders })
   }
 })
