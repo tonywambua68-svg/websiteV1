@@ -1,9 +1,7 @@
-export const OREMITECH_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="56" viewBox="0 0 200 56" fill="none">
-  <rect x="0" y="0" width="200" height="56" fill="white"/>
-  <g transform="translate(12, 6)">
-    <rect x="0" y="0" width="44" height="44" rx="8" fill="#0A192F"/>
-    <path d="M6 6 L6 38 M6 22 L22 6 M22 6 L22 38 M22 22 L38 6 M38 6 L38 38" stroke="#1674E8" stroke-width="3.5" stroke-linecap="round"/>
-  </g>
+export const OREMITECH_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 32 32" fill="none">
+  <rect width="32" height="32" rx="7" fill="#101820"/>
+  <path d="M10 22V10h4v12z" fill="#087BFF"/>
+  <path d="M18 10l6 12h-4.5L15 13z" fill="#00C8E8"/>
 </svg>`;
 
-export const OREMITECH_LOGO_DATA_URI = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iNTYiIHZpZXdCb3g9IjAgMCAyMDAgNTYiIGZpbGw9Im5vbmUiPjxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIyMDAiIGhlaWdodD0iNTYiIGZpbGw9IndoaXRlIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTIsIDYpIj48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iNDQiIGhlaWdodD0iNDQiIHJ4PSI4IiBmaWxsPSIjMEExOTJGIi8+PHBhdGggZD0iTTYgNiBMNiAzOCBNNiAyMiBMMjIgNiBNMjIgNiBMMjIgMzggTTIyIDIyIEwzOCA2IE0zOCA2IEwzOCAzOCIgc3Ryb2tlPSIjMTY3NEU4IiBzdHJva2Utd2lkdGg9IjMuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPjwvc3ZnPg==';
+export const OREMITECH_LOGO_DATA_URI = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIj4NCiAgPHRpdGxlIGlkPSJ0aXRsZT4T1JFTUlURUNIPC90aXRsZT4NCiAgPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNyIgZmlsbD0iIzEwMTgyMCIgLz4NCiAgPHBhdGggZD0iTTEwIDIyVjEwaDR2MTJ6IiBmaWxsPSIjMDg3QkZGIiAvPg0KICA8cGF0aCBkPSJNMTggMTBsNiAxMmgtNC41TDE1IDEzeiIgZmlsbD0iIzAwQzhFOCIgLz4NCjwvc3ZnPg==';

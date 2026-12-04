@@ -1137,7 +1137,7 @@
 
   /* Page margins */
   @page {
-    margin: 12mm 15mm !important;
+    margin: 8mm 10mm !important;
     size: A4 portrait !important;
   }
 
@@ -1151,6 +1151,15 @@
   }
   thead {
     display: table-header-group !important;
+  }
+
+  /* Keep invoice sections together on one page */
+  .invoice-print-header,
+  .invoice-print-parties,
+  .invoice-print-table,
+  .invoice-print-totals,
+  .invoice-print-footer {
+    page-break-inside: avoid !important;
   }
 }
 

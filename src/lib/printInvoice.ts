@@ -34,7 +34,7 @@ function formatKES(amount: number): string {
   }).format(amount)
 }
 
-const LOGO_DATA_URI = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iNTYiIHZpZXdCb3g9IjAgMCAyMDAgNTYiIGZpbGw9Im5vbmUiPjxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIyMDAiIGhlaWdodD0iNTYiIGZpbGw9IndoaXRlIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTIsIDYpIj48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iNDQiIGhlaWdodD0iNDQiIHJ4PSI4IiBmaWxsPSIjMEExOTJGIi8+PHBhdGggZD0iTTYgNiBMNiAzOCBNNiAyMiBMMjIgNiBNMjIgNiBMMjIgMzggTTIyIDIyIEwzOCA2IE0zOCA2IEwzOCAzOCIgc3Ryb2tlPSIjMTY3NEU4IiBzdHJva2Utd2lkdGg9IjMuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPjwvc3ZnPg=='
+const LOGO_DATA_URI = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIj4NCiAgPHRpdGxlIGlkPSJ0aXRsZT4T1JFTUlURUNIPC90aXRsZT4NCiAgPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNyIgZmlsbD0iIzEwMTgyMCIgLz4NCiAgPHBhdGggZD0iTTEwIDIyVjEwaDR2MTJ6IiBmaWxsPSIjMDg3QkZGIiAvPg0KICA8cGF0aCBkPSJNMTggMTBsNiAxMmgtNC41TDE1IDEzeiIgZmlsbD0iIzAwQzhFOCIgLz4NCjwvc3ZnPg=='
 
 const BUSINESS_NAME = 'OREMITECH'
 const BUSINESS_WEBSITE = 'oremitech.co.ke'
@@ -79,35 +79,36 @@ export function printInvoice(view: InvoiceView & { isProforma?: boolean }): void
 
   const itemsRows = view.items.map((it, i) => {
     const bg = i % 2 === 1 ? 'background:#F8FAFC;' : ''
+    const initial = it.name.charAt(0).toUpperCase()
     const imageHtml = it.imageUrl
-      ? `<img src="${escapeHtml(it.imageUrl)}" alt="${escapeHtml(it.name)}" style="width:40px;height:40px;object-fit:cover;border:1px solid #D1D5DB;border-radius:4px;" />`
-      : `<div style="width:40px;height:40px;background:#F8FAFC;border:1px solid #D1D5DB;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold;color:#4B5563;">I</div>`
+      ? `<img src="${escapeHtml(it.imageUrl)}" alt="${escapeHtml(it.name)}" style="width:32px;height:32px;object-fit:cover;border:1px solid #D1D5DB;border-radius:4px;" />`
+      : `<div style="width:32px;height:32px;background:#F1F5F9;border:1px solid #D1D5DB;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold;color:#4B5563;">${initial}</div>`
     return `
-      <tr style="${bg} border-bottom:1px solid #D1D5DB; page-break-inside:avoid;">
-        <td style="padding:16px; vertical-align:top;">
-          <div style="display:flex; align-items:flex-start; gap:12px;">
+      <tr style="${bg} border-bottom:1px solid #E5E7EB; page-break-inside:avoid;">
+        <td style="padding:10px 12px; vertical-align:top;">
+          <div style="display:flex; align-items:flex-start; gap:10px;">
             <div style="flex-shrink:0;">${imageHtml}</div>
             <div>
-              <div style="font-weight:bold; color:#111827; font-size:13px;">${escapeHtml(it.name)}</div>
-              ${it.model ? '<div style="font-size:11px; color:#4B5563; margin-top:2px;">' + escapeHtml(it.model) + '</div>' : ''}
+              <div style="font-weight:bold; color:#111827; font-size:12px;">${escapeHtml(it.name)}</div>
+              ${it.model ? '<div style="font-size:10px; color:#6B7280; margin-top:1px;">' + escapeHtml(it.model) + '</div>' : ''}
             </div>
           </div>
         </td>
-        <td style="padding:16px; text-align:center; color:#111827;">${it.quantity}</td>
-        <td style="padding:16px; text-align:right; font-weight:bold; color:#111827; white-space:nowrap;">${formatKES(it.unitPrice)}</td>
-        <td style="padding:16px; text-align:right; font-weight:bold; color:#111827; white-space:nowrap;">${formatKES(it.lineTotal)}</td>
+        <td style="padding:10px 12px; text-align:center; color:#111827; font-size:12px;">${it.quantity}</td>
+        <td style="padding:10px 12px; text-align:right; font-weight:bold; color:#111827; white-space:nowrap; font-size:12px;">${formatKES(it.unitPrice)}</td>
+        <td style="padding:10px 12px; text-align:right; font-weight:bold; color:#111827; white-space:nowrap; font-size:12px;">${formatKES(it.lineTotal)}</td>
       </tr>
     `
   }).join('')
 
   const invoiceHtml = `
     <article style="font-family:'Inter','Roboto',system-ui,-apple-system,sans-serif; color:#111827; max-width:820px; margin:0 auto; background:#FFFFFF;">
-      <header style="display:flex; flex-direction:column; gap:16px; padding:32px; border-bottom:3px solid ${borderColor}; background:${headerBg}; color:${headerColor};">
-        <div style="display:flex; align-items:flex-start; gap:12px;">
-          <img src="${LOGO_DATA_URI}" alt="OREMITECH" style="width:48px;height:48px;" />
+      <header style="display:flex; flex-direction:column; gap:14px; padding:20px; border-bottom:3px solid ${borderColor}; background:${headerBg}; color:${headerColor};">
+        <div style="display:flex; align-items:flex-start; gap:10px;">
+          <img src="${LOGO_DATA_URI}" alt="OREMITECH" style="width:40px;height:40px;" />
           <div style="display:flex; flex-direction:column;">
-            <div style="font-weight:900; font-size:20px; letter-spacing:0.5px; line-height:1.2;">OREMITECH</div>
-            <div style="margin-top:6px; font-size:10px; line-height:1.5; color:${contactColor};">
+            <div style="font-weight:900; font-size:18px; letter-spacing:0.5px; line-height:1.2;">OREMITECH</div>
+            <div style="margin-top:4px; font-size:9px; line-height:1.4; color:${contactColor};">
               <div>${BUSINESS_WEBSITE}</div>
               <div>${BUSINESS_EMAIL}</div>
               <div>${BUSINESS_PHONE}</div>
@@ -116,44 +117,44 @@ export function printInvoice(view: InvoiceView & { isProforma?: boolean }): void
           </div>
         </div>
         <div style="text-align:right;">
-          <div style="font-weight:900; font-size:24px; letter-spacing:0.5px; line-height:1.2;">${docTitle}</div>
-          <div style="display:inline-block; padding:4px 10px; border-radius:4px; font-size:10px; font-weight:bold; text-transform:uppercase; margin-top:8px; background:${statusBg}; color:${statusTextColor}; border:1px solid ${statusColor};">${statusLabel}</div>
-          <div style="margin-top:12px; font-size:10px; font-weight:bold;">
-            <div>Invoice #: ${invoiceNumber}</div>
+          <div style="font-weight:900; font-size:20px; letter-spacing:0.5px; line-height:1.2;">${docTitle}</div>
+          <div style="display:inline-block; padding:3px 8px; border-radius:4px; font-size:9px; font-weight:bold; text-transform:uppercase; margin-top:6px; background:${statusBg}; color:${statusTextColor}; border:1px solid ${statusColor};">${statusLabel}</div>
+          <div style="margin-top:10px; font-size:9px; font-weight:bold;">
+            <div style="margin-bottom:2px;">Invoice #: ${invoiceNumber}</div>
             <div>Invoice Date: ${invoiceDate}</div>
           </div>
         </div>
       </header>
 
-      <div style="display:flex; flex-direction:column; gap:24px; padding:32px 32px 0 32px;">
-        <div style="display:flex; flex-direction:column; gap:16px;">
-          <div style="font-size:10px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:#1674E8;">BILLED TO</div>
-          <div style="display:flex; flex-direction:column; gap:8px; font-size:13px;">
+      <div style="display:flex; flex-direction:column; gap:16px; padding:20px 20px 0 20px;">
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div style="font-size:9px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:#1674E8;">BILLED TO</div>
+          <div style="display:flex; flex-direction:column; gap:6px; font-size:12px;">
             <div><span style="font-weight:bold; color:#111827;">Customer Name:</span> ${escapeHtml(customerName)}</div>
-            <div><span style="font-weight:bold; color:#111827;">Email:</span> <span style="color:#4B5563;">${escapeHtml(customerEmail)}</span></div>
-            <div><span style="font-weight:bold; color:#111827;">Phone:</span> <span style="color:#4B5563;">${escapeHtml(customerPhone)}</span></div>
-            <div><span style="font-weight:bold; color:#111827;">Delivery Address:</span> <span style="color:#4B5563;">${escapeHtml(customerAddress)}</span></div>
+            <div><span style="font-weight:bold; color:#111827;">Email:</span> <span style="color:#6B7280;">${escapeHtml(customerEmail)}</span></div>
+            <div><span style="font-weight:bold; color:#111827;">Phone:</span> <span style="color:#6B7280;">${escapeHtml(customerPhone)}</span></div>
+            <div><span style="font-weight:bold; color:#111827;">Delivery Address:</span> <span style="color:#6B7280;">${escapeHtml(customerAddress)}</span></div>
           </div>
         </div>
-        <div style="display:flex; flex-direction:column; gap:16px;">
-          <div style="font-size:10px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:#1674E8;">ORDER DETAILS</div>
-          <div style="display:flex; flex-direction:column; gap:8px; font-size:13px;">
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div style="font-size:9px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:#1674E8;">ORDER DETAILS</div>
+          <div style="display:flex; flex-direction:column; gap:6px; font-size:12px;">
             <div><span style="font-weight:bold; color:#111827;">Order ID:</span> ${escapeHtml(orderRef)}</div>
-            <div><span style="font-weight:bold; color:#111827;">Payment Method:</span> <span style="color:#4B5563;">${escapeHtml(paymentMethod)}</span></div>
-            <div><span style="font-weight:bold; color:#111827;">Delivery Method:</span> <span style="color:#4B5563;">${escapeHtml(deliveryMethod)}</span></div>
+            <div><span style="font-weight:bold; color:#111827;">Payment Method:</span> <span style="color:#6B7280;">${escapeHtml(paymentMethod)}</span></div>
+            <div><span style="font-weight:bold; color:#111827;">Delivery Method:</span> <span style="color:#6B7280;">${escapeHtml(deliveryMethod)}</span></div>
             <div><span style="font-weight:bold; color:#111827;">Payment Status:</span> <span style="font-weight:bold; color:${paymentStatusColor};">${escapeHtml(paymentStatusText)}</span></div>
           </div>
         </div>
       </div>
 
-      <div style="padding:0 32px 0 32px;">
-        <table style="width:100%; border-collapse:collapse; font-size:13px; table-layout:fixed;">
+      <div style="padding:0 20px 0 20px;">
+        <table style="width:100%; border-collapse:collapse; font-size:12px; table-layout:fixed;">
           <thead>
             <tr style="background:#0A192F; color:#FFFFFF; page-break-inside:avoid;">
-              <th style="padding:16px; text-align:left; font-weight:bold; font-size:10px; text-transform:uppercase; width:44%;">ITEM</th>
-              <th style="padding:16px; text-align:center; font-weight:bold; font-size:10px; text-transform:uppercase; width:8%;">QTY</th>
-              <th style="padding:16px; text-align:right; font-weight:bold; font-size:10px; text-transform:uppercase; width:20%; white-space:nowrap;">UNIT PRICE</th>
-              <th style="padding:16px; text-align:right; font-weight:bold; font-size:10px; text-transform:uppercase; width:28%; white-space:nowrap;">TOTAL</th>
+              <th style="padding:10px 12px; text-align:left; font-weight:bold; font-size:9px; text-transform:uppercase; width:44%;">ITEM</th>
+              <th style="padding:10px 12px; text-align:center; font-weight:bold; font-size:9px; text-transform:uppercase; width:8%;">QTY</th>
+              <th style="padding:10px 12px; text-align:right; font-weight:bold; font-size:9px; text-transform:uppercase; width:20%; white-space:nowrap;">UNIT PRICE</th>
+              <th style="padding:10px 12px; text-align:right; font-weight:bold; font-size:9px; text-transform:uppercase; width:28%; white-space:nowrap;">TOTAL</th>
             </tr>
           </thead>
           <tbody>
@@ -162,30 +163,30 @@ export function printInvoice(view: InvoiceView & { isProforma?: boolean }): void
         </table>
       </div>
 
-      <div style="padding:24px 32px; border-top:1px solid #D1D5DB;">
-        <div style="display:flex; flex-direction:column; gap:8px;">
-          <div style="font-weight:bold; font-size:20px; color:#0A192F;">${formatKES(view.total)}</div>
-          <div style="font-size:10px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:#4B5563;">GRAND TOTAL</div>
+      <div style="padding:16px 20px; border-top:1px solid #D1D5DB; page-break-inside:avoid;">
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <div style="font-weight:bold; font-size:16px; color:#0A192F;">${formatKES(view.total)}</div>
+          <div style="font-size:9px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:#6B7280;">GRAND TOTAL</div>
         </div>
-        <table style="width:100%; margin-top:16px; font-size:13px; border-collapse:collapse;">
-          <tr><td style="padding:6px 0; color:#4B5563;">Subtotal:</td><td style="text-align:right; font-weight:bold; color:#111827; white-space:nowrap;">${formatKES(view.subtotal)}</td></tr>
-          ${Number(view.discount) > 0 ? '<tr><td style="padding:6px 0; color:#4B5563;">Discount:</td><td style="text-align:right; font-weight:bold; color:#111827; white-space:nowrap;">−' + formatKES(view.discount) + '</td></tr>' : ''}
-          <tr><td style="padding:6px 0; color:#4B5563;">Delivery Fee:</td><td style="text-align:right; font-weight:bold; color:#111827; white-space:nowrap;">${formatKES(view.deliveryFee)}</td></tr>
-          <tr><td style="padding:6px 0; color:#4B5563;">Amount Paid:</td><td style="text-align:right; font-weight:bold; color:' + (paid ? '#16a34a' : '#111827') + '; white-space:nowrap;">${formatKES(amountPaid)}</td></tr>
-          <tr><td style="padding:6px 0; font-size:10px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:#4B5563;">Balance Due:</td><td style="text-align:right; font-weight:bold; color:' + balanceColor + '; white-space:nowrap;">${formatKES(balanceDue)}</td></tr>
+        <table style="width:100%; margin-top:12px; font-size:12px; border-collapse:collapse; page-break-inside:avoid;">
+          <tr><td style="padding:4px 0; color:#6B7280;">Subtotal:</td><td style="text-align:right; font-weight:bold; color:#111827; white-space:nowrap;">${formatKES(view.subtotal)}</td></tr>
+          ${Number(view.discount) > 0 ? '<tr><td style="padding:4px 0; color:#6B7280;">Discount:</td><td style="text-align:right; font-weight:bold; color:#111827; white-space:nowrap;">−' + formatKES(view.discount) + '</td></tr>' : ''}
+          <tr><td style="padding:4px 0; color:#6B7280;">Delivery Fee:</td><td style="text-align:right; font-weight:bold; color:#111827; white-space:nowrap;">${formatKES(view.deliveryFee)}</td></tr>
+          <tr><td style="padding:4px 0; color:#6B7280;">Amount Paid:</td><td style="text-align:right; font-weight:bold; color:' + (paid ? '#16a34a' : '#111827') + '; white-space:nowrap;">${formatKES(amountPaid)}</td></tr>
+          <tr><td style="padding:4px 0; font-size:9px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:#6B7280;">Balance Due:</td><td style="text-align:right; font-weight:bold; color:' + balanceColor + '; white-space:nowrap;">${formatKES(balanceDue)}</td></tr>
         </table>
-        ${paid && view.payment.reference ? '<div style="margin-top:16px; padding-top:16px; border-top:1px solid #D1D5DB; font-size:10px; color:#4B5563;">Transaction reference: ' + escapeHtml(view.payment.reference) + '</div>' : ''}
+        ${paid && view.payment.reference ? '<div style="margin-top:12px; padding-top:12px; border-top:1px solid #D1D5DB; font-size:9px; color:#6B7280;">Transaction reference: ' + escapeHtml(view.payment.reference) + '</div>' : ''}
       </div>
 
-      <footer style="padding:24px 32px; border-top:1px solid #D1D5DB; page-break-inside:avoid;">
-        <div style="background:#F1F5F9; border-radius:6px; padding:16px; margin-bottom:24px;">
-          <p style="font-size:10px; color:#4B5563; line-height:1.6; margin:0;">
+      <footer style="padding:16px 20px; border-top:1px solid #D1D5DB; page-break-inside:avoid;">
+        <div style="background:#F1F5F9; border-radius:6px; padding:12px; margin-bottom:16px;">
+          <p style="font-size:9px; color:#6B7280; line-height:1.5; margin:0;">
             Thank you for your purchase. This OREMITECH invoice represents our commitment to quality. For your convenience,
             returns are accepted within 30 days with the original receipt. Warranty covers defects in materials and workmanship
             for 1 year. Please retain this document for your records. For support, contact us at the details below.
           </p>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; font-size:10px; color:#4B5563; border-top:1px solid #D1D5DB; padding-top:12px; flex-wrap:wrap;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; font-size:9px; color:#6B7280; border-top:1px solid #D1D5DB; padding-top:8px; flex-wrap:wrap;">
           <div style="display:flex; flex-direction:column; gap:2px;">
             <span>${BUSINESS_WEBSITE}</span>
             <span>${BUSINESS_EMAIL}</span>
@@ -212,7 +213,7 @@ export function printInvoice(view: InvoiceView & { isProforma?: boolean }): void
   <title>${escapeHtml(pdfTitle)}</title>
   <style>
     @page {
-      margin: 12mm 15mm;
+      margin: 10mm 12mm;
       size: A4 portrait;
     }
     @media print {
@@ -221,7 +222,7 @@ export function printInvoice(view: InvoiceView & { isProforma?: boolean }): void
         padding: 0;
         background: #FFFFFF !important;
         color: #111827 !important;
-        font-size: 10.5pt !important;
+        font-size: 10pt !important;
         line-height: 1.4 !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
@@ -244,7 +245,6 @@ export function printInvoice(view: InvoiceView & { isProforma?: boolean }): void
         width: 100% !important;
         border-collapse: collapse !important;
         table-layout: fixed !important;
-        page-break-inside: auto !important;
       }
       thead {
         display: table-header-group !important;
@@ -255,11 +255,10 @@ export function printInvoice(view: InvoiceView & { isProforma?: boolean }): void
       }
       tbody tr {
         page-break-inside: avoid !important;
-        border-bottom: 1px solid #D1D5DB !important;
+        border-bottom: 1px solid #E5E7EB !important;
       }
       td, th {
-        border-bottom: 1px solid #D1D5DB !important;
-        padding: 16px !important;
+        border-bottom: 1px solid #E5E7EB !important;
         vertical-align: top !important;
       }
       button, .no-print, [role="button"] {

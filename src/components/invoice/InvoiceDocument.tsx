@@ -223,8 +223,8 @@ export default function InvoiceDocument({ view }: { view: InvoiceView }) {
                   {it.imageUrl ? (
                     <img src={it.imageUrl} alt={it.name} className="w-10 h-10 object-cover rounded border border-[#D1D5DB]" style={{ width: 40, height: 40 }} />
                   ) : (
-                    <div className="w-10 h-10 rounded bg-[#F8FAFC] border border-[#D1D5DB] flex items-center justify-center text-[10px] font-bold text-[#4B5563]">
-                      I
+                    <div className="w-10 h-10 rounded bg-[#F1F5F9] border border-[#D1D5DB] flex items-center justify-center text-[10px] font-bold text-[#4B5563]">
+                      {it.name.charAt(0).toUpperCase()}
                     </div>
                   )}
                   <div className="flex flex-col">
