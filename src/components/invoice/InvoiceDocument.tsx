@@ -6,6 +6,7 @@ const LOGO_URL = OREMITECH_LOGO_DATA_URI
 export interface InvoiceViewItem {
   name: string
   model?: string | null
+  imageUrl?: string | null
   quantity: number
   unitPrice: number
   lineTotal: number
@@ -49,14 +50,6 @@ export interface InvoiceView {
   isProforma?: boolean
 }
 
-function toTitleCase(str: string): string {
-  return str
-    .toLowerCase()
-    .split(' ')
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(' ')
-}
-
 function formatKenyanPhone(raw: string): string {
   const d = String(raw || '').replace(/\D/g, '')
   if (/^254\d{9}$/.test(d)) return `+254 ${d.slice(3, 6)} ${d.slice(6, 9)}`
@@ -70,170 +63,212 @@ function dateLabel(value?: string | null): string {
 }
 
 function methodLabel(method?: string): string {
-  if (method === 'mpesa_paybill') return 'M-PESA PayBill'
+  if (method === 'mpesa_paybill') return 'M-Pesa'
   if (method === 'cash_on_delivery') return 'Cash on Delivery'
+  if (method === 'card') return 'Card'
   return (method || '').replace(/_/g, ' ') || '—'
 }
 
-function badgeColor(status: 'pending' | 'paid' | 'refunded') {
-  if (status === 'paid') return 'bg-[#16a34a] text-white'
-  if (status === 'refunded') return 'bg-[#6b7280] text-white'
-  return 'bg-[#f59e0b] text-[#0A192F]'
+function badgeFor(status: 'pending' | 'paid' | 'refunded', isProforma: boolean) {
+  if (status === 'paid') return { label: 'PAID', color: 'bg-[#16a34a] text-white' }
+  if (status === 'refunded') return { label: 'REFUNDED', color: 'bg-[#6b7280] text-white' }
+  return isProforma ? { label: 'PENDING', color: 'bg-[#f59e0b] text-[#0A192F]' } : { label: 'PENDING', color: 'bg-[#f59e0b] text-[#0A192F]' }
 }
 
-function badgeText(status: 'pending' | 'paid' | 'refunded', isProforma: boolean) {
-  if (status === 'paid') return 'PAID'
-  if (status === 'refunded') return 'REFUNDED'
-  return isProforma ? 'PROFORMA INVOICE' : 'TAX INVOICE'
+function titleFor(status: 'pending' | 'paid' | 'refunded', isProforma: boolean) {
+  if (status === 'paid') return 'TAX INVOICE / RECEIPT'
+  return 'PROFORMA INVOICE'
 }
 
-/** The single master OREMITECH invoice — used for preview, on-screen view and print. */
+/** Single master OREMITECH invoice — used for preview modal, Print / Save PDF, and email PDF attachment. */
 export default function InvoiceDocument({ view }: { view: InvoiceView }) {
   const paid = view.paymentStatus === 'paid'
   const isProforma = view.isProforma || view.paymentStatus === 'pending'
 
-  const orderRef = isProforma && (!view.orderNumber || view.orderNumber === 'Pending order')
-    ? 'Proforma: no order number yet'
-    : view.orderNumber
+  const docTitle = titleFor(view.paymentStatus, isProforma)
+  const { label: statusLabel, color: statusColor } = badgeFor(view.paymentStatus, isProforma)
 
-  const customerName = toTitleCase(view.customer.name || 'Customer')
+  const orderRef = view.orderNumber || '—'
+  const invoiceDate = dateLabel(view.issuedAt)
+  const invoiceNumber = view.invoiceNumber
+
+  const customerName = view.customer.name || 'Customer'
+  const customerEmail = view.customer.email || '—'
   const customerPhone = view.customer.phone ? formatKenyanPhone(view.customer.phone) : '—'
   const customerAddress = view.customer.deliveryAddress || view.customer.billingAddress || '—'
 
-  const paymentStatusLabel = paid ? 'PAID' : 'PENDING'
-  const amountPaid = paid ? (view.amountPaid ?? view.total) : 0
-  const balanceDue = paid ? 0 : view.total
+  const paymentMethod = methodLabel(view.payment.method)
+  const deliveryMethod = 'Door Delivery'
+  const paymentStatusText = paid ? 'PAID' : 'PENDING'
 
-  const docTitle = isProforma ? 'PROFORMA INVOICE' : 'TAX INVOICE / RECEIPT'
+  const amountPaid = paid ? (view.amountPaid ?? view.total) : 0
+  const balanceDue = paid ? 0 : (view.balance ?? view.total)
+
+  const businessName = view.business.name || 'OREMITECH'
+  const businessWebsite = view.business.website || 'oremitech.co.ke'
+  const businessEmail = view.business.email || 'support@oremitech.co.ke'
+  const businessPhone = view.business.phone || '+254 143 198 930'
+  const businessLocation = view.business.location || 'Nairobi, Kenya'
 
   return (
-    <article className="invoice-print-root mx-auto w-full max-w-[820px] bg-white text-[#0A192F] shadow-sm print:max-w-none print:shadow-none print:border-0" style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-      {/* ============ HEADER BANNER ============ */}
-      <header className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-[#0A192F] px-8 py-7 text-white print:px-8 invoice-print-header page-break-inside-avoid">
-        <div className="flex items-center gap-4">
-          <img
-            src={LOGO_URL}
-            alt="OREMITECH KENYA"
-            className="h-12 w-12"
-            style={{ width: 48, height: 48 }}
-            loading="eager"
-            decoding="sync"
-          />
-          <div>
-            <p className="font-display text-xl font-black tracking-tight leading-none">{view.business.name}</p>
-            <p className="text-[10px] leading-tight text-[#94a3b8]">
-              {view.business.website}<br />
-              {view.business.email}<br />
-              {view.business.phone} · {view.business.location}
-            </p>
+    <article className="invoice-print-root mx-auto w-full max-w-[820px] bg-white text-[#111827] print:max-w-none print:shadow-none print:border-0" style={{ fontFamily: 'Inter, Roboto, system-ui, -apple-system, sans-serif', color: '#111827' }}>
+      {/* ============ SPLIT TOP HEADER ============ */}
+      <header className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 px-8 py-8 print:px-8 invoice-print-header page-break-inside-avoid"
+              style={{ background: isProforma ? '#FFFFFF' : '#0A192F', color: isProforma ? '#111827' : '#FFFFFF', borderBottom: isProforma ? '1px solid #D1D5DB' : '3px solid #1674E8' }}>
+        {/* Left Column: Logo + company details */}
+        <div className="flex items-start gap-4">
+          <div className="flex items-center gap-3">
+            <img
+              src={LOGO_URL}
+              alt="OREMITECH"
+              className="h-12 w-12"
+              style={{ width: 48, height: 48 }}
+              loading="eager"
+              decoding="sync"
+            />
+            <div className="flex flex-col">
+              <p className="font-display text-xl font-black tracking-tight leading-none">{businessName}</p>
+              <div className="space-y-1 text-[10px]">
+                <p className={isProforma ? 'text-[#4B5563]' : 'text-[#94a3b8]'}>{businessWebsite}</p>
+                <p className={isProforma ? 'text-[#4B5563]' : 'text-[#94a3b8]'}>{businessEmail}</p>
+                <p className={isProforma ? 'text-[#4B5563]' : 'text-[#94a3b8]'}>{businessPhone}</p>
+                <p className={isProforma ? 'text-[#4B5563]' : 'text-[#94a3b8]'}>{businessLocation}</p>
+              </div>
+            </div>
           </div>
         </div>
-        <div className="text-right">
-          <p className="font-display text-2xl font-black tracking-wide leading-tight invoice-print-title">{docTitle}</p>
-          <p className="text-xs font-bold text-[#94a3b8] tracking-wider uppercase">INVOICE #{view.invoiceNumber}</p>
-          <p className="text-xs font-bold text-[#94a3b8] tracking-wider uppercase">Invoice date: {dateLabel(view.issuedAt)}</p>
-          <span className={`mt-2 inline-block px-3 py-1 rounded text-[10px] font-bold ${badgeColor(view.paymentStatus)}`}>
-            {badgeText(view.paymentStatus, isProforma)}
+
+        {/* Right Column: Navy banner block */}
+        <div className={`text-right ${isProforma ? 'flex-1' : ''} page-break-inside-avoid`}>
+          <p className="font-display text-2xl font-black tracking-wide leading-tight invoice-print-title"
+             style={{ color: isProforma ? '#0A192F' : '#FFFFFF' }}>
+            {docTitle}
+          </p>
+          <span className={`mt-1.5 inline-block px-3 py-1 rounded text-[10px] font-bold uppercase ${statusColor}`}>
+            {statusLabel}
           </span>
+          <div className="mt-3 space-y-1 text-right">
+            <p className={`text-xs font-bold ${isProforma ? 'text-[#4B5563]' : 'text-[#94a3b8]'}`}>Invoice #: INV-{invoiceNumber}</p>
+            <p className={`text-xs font-bold ${isProforma ? 'text-[#4B5563]' : 'text-[#94a3b8]'}`}>Invoice Date: {invoiceDate}</p>
+          </div>
         </div>
       </header>
 
-      {/* ============ BILLING & ORDER META GRID ============ */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 px-8 py-5 border-b border-[#e5eeeb] invoice-print-parties page-break-inside-avoid">
+      {/* ============ CUSTOMER & ORDER METADATA GRID ============ */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 px-8 py-6 border-b border-[#D1D5DB] invoice-print-parties page-break-inside-avoid">
         <div className="space-y-3">
-          <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#1674e8]">BILLED TO</p>
-          <p className="text-base font-bold text-[#0A192F]">{customerName}</p>
-          {view.customer.email && <p className="text-sm text-[#58716a]">{view.customer.email}</p>}
-          {view.customer.phone && <p className="text-sm text-[#58716a]">{customerPhone}</p>}
-          <p className="text-sm text-[#58716a]">{customerAddress}</p>
+          <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#1674E8]">BILLED TO</p>
+          <div className="space-y-2 text-sm">
+            <div className="flex">
+              <span className="w-20 text-[#4B5563] font-semibold text-xs">Customer Name:</span>
+              <span className="font-semibold text-[#111827]">{customerName}</span>
+            </div>
+            <div className="flex">
+              <span className="w-20 text-[#4B5563] font-semibold text-xs">Email:</span>
+              <span className="text-[#4B5563]">{customerEmail}</span>
+            </div>
+            <div className="flex">
+              <span className="w-20 text-[#4B5563] font-semibold text-xs">Phone:</span>
+              <span className="text-[#4B5563]">{customerPhone}</span>
+            </div>
+            <div className="flex">
+              <span className="w-20 text-[#4B5563] font-semibold text-xs">Delivery Address:</span>
+              <span className="text-[#4B5563]">{customerAddress}</span>
+            </div>
+          </div>
         </div>
         <div className="space-y-3">
-          <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#1674e8]">ORDER DETAILS</p>
+          <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#1674E8]">ORDER DETAILS</p>
           <div className="space-y-2 text-sm">
-            <div className="flex justify-between border-b border-[#e5eeeb] pb-1">
-              <span className="text-[#58716a]">Order ID</span>
-              <span className="font-semibold text-[#0A192F]">{orderRef}</span>
+            <div className="flex">
+              <span className="w-20 text-[#4B5563] font-semibold text-xs">Order ID:</span>
+              <span className="font-semibold text-[#111827]">{orderRef}</span>
             </div>
-            <div className="flex justify-between border-b border-[#e5eeeb] pb-1">
-              <span className="text-[#58716a]">Payment method</span>
-              <span className="font-semibold text-[#0A192F]">{methodLabel(view.payment.method)}</span>
+            <div className="flex">
+              <span className="w-20 text-[#4B5563] font-semibold text-xs">Payment Method:</span>
+              <span className="text-[#4B5563]">{paymentMethod}</span>
             </div>
-            <div className="flex justify-between border-b border-[#e5eeeb] pb-1">
-              <span className="text-[#58716a]">Payment status</span>
-              <span className={`font-semibold ${paid ? 'text-[#16a34a]' : 'text-[#f59e0b]'}`}>{paymentStatusLabel}</span>
+            <div className="flex">
+              <span className="w-20 text-[#4B5563] font-semibold text-xs">Delivery Method:</span>
+              <span className="text-[#4B5563]">{deliveryMethod}</span>
             </div>
-            {view.payment.reference && (
-              <div className="flex justify-between border-b border-[#e5eeeb] pb-1">
-                <span className="text-[#58716a]">Transaction ref</span>
-                <span className="font-semibold text-[#0A192F]">{view.payment.reference}</span>
-              </div>
-            )}
+            <div className="flex">
+              <span className="w-20 text-[#4B5563] font-semibold text-xs">Payment Status:</span>
+              <span className={`font-bold ${paid ? 'text-[#16a34a]' : 'text-[#f59e0b]'}`}>{paymentStatusText}</span>
+            </div>
           </div>
         </div>
       </div>
 
       {/* ============ LINE ITEMS TABLE ============ */}
-      <div className="px-8 py-5 invoice-print-table page-break-inside-avoid">
+      <div className="px-8 py-6 invoice-print-table page-break-inside-avoid">
         <table className="w-full border-collapse text-sm" style={{ tableLayout: 'fixed' }}>
           <thead>
-            <tr className="bg-[#f5f7fa] text-[#58716a]">
-              <th className="px-3 py-3 text-left font-bold text-[10px] uppercase" style={{ width: '4%' }}>#</th>
-              <th className="px-3 py-3 text-left font-bold text-[10px] uppercase" style={{ width: '41%' }}>ITEM DESCRIPTION</th>
-              <th className="px-3 py-3 text-right font-bold text-[10px] uppercase" style={{ width: '8%' }}>QTY</th>
-              <th className="px-3 py-3 text-right font-bold text-[10px] uppercase" style={{ width: '20%' }}>UNIT PRICE</th>
-              <th className="px-3 py-3 text-right font-bold text-[10px] uppercase" style={{ width: '27%' }}>TOTAL</th>
+            <tr className="bg-[#0A192F] text-white page-break-inside-avoid">
+              <th className="px-4 py-4 text-left font-bold text-[10px] uppercase" style={{ width: '44%' }}>ITEM</th>
+              <th className="px-4 py-4 text-center font-bold text-[10px] uppercase" style={{ width: '8%' }}>QTY</th>
+              <th className="px-4 py-4 text-right font-bold text-[10px] uppercase" style={{ width: '20%' }}>UNIT PRICE</th>
+              <th className="px-4 py-4 text-right font-bold text-[10px] uppercase" style={{ width: '28%' }}>TOTAL</th>
             </tr>
           </thead>
           <tbody>
             {view.items.map((it, i) => (
-              <tr key={`${it.name}-${i}`} className={`border-b border-[#e5eeeb] ${i % 2 === 1 ? 'bg-[#f8fafc]' : ''} page-break-inside-avoid`}>
-                <td className="px-3 py-3 text-center text-[#58716a] font-semibold">{i + 1}</td>
-                <td className="px-3 py-3 font-semibold text-[#0A192F]">
-                  {it.name}{it.model ? <span className="text-[#58716a] text-xs block mt-0.5">({it.model})</span> : null}
+              <tr key={`${it.name}-${i}`} className={`border-b border-[#D1D5DB] ${i % 2 === 1 ? 'bg-[#F8FAFC]' : ''} page-break-inside-avoid`}>
+                <td className="px-4 py-4 flex items-start gap-3">
+                  {it.imageUrl ? (
+                    <img src={it.imageUrl} alt={it.name} className="w-10 h-10 object-cover rounded border border-[#D1D5DB]" style={{ width: 40, height: 40 }} />
+                  ) : (
+                    <div className="w-10 h-10 rounded bg-[#F8FAFC] border border-[#D1D5DB] flex items-center justify-center text-[10px] font-bold text-[#4B5563]">
+                      I
+                    </div>
+                  )}
+                  <div className="flex flex-col">
+                    <span className="font-semibold text-[#111827] block">{it.name}</span>
+                    {it.model && <span className="text-xs text-[#4B5563] mt-0.5">{it.model}</span>}
+                  </div>
                 </td>
-                <td className="px-3 py-3 text-right text-[#0A192F]">{it.quantity}</td>
-                <td className="px-3 py-3 text-right invoice-print-money">{formatKES(it.unitPrice)}</td>
-                <td className="px-3 py-3 text-right font-bold text-[#0A192F] invoice-print-money">{formatKES(it.lineTotal)}</td>
+                <td className="px-4 py-4 text-center text-[#11182F]">{it.quantity}</td>
+                <td className="px-4 py-4 text-right font-semibold text-[#111827] invoice-print-money">{formatKES(it.unitPrice)}</td>
+                <td className="px-4 py-4 text-right font-bold text-[#111827] invoice-print-money">{formatKES(it.lineTotal)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      {/* ============ TOTALS & PAYMENT SUMMARY ============ */}
-      <div className="px-8 py-5 border-t border-[#e5eeeb] invoice-print-totals page-break-inside-avoid">
+      {/* ============ RIGHT-ALIGNED TOTALS BLOCK ============ */}
+      <div className="px-8 py-6 border-t border-[#D1D5DB] invoice-print-totals page-break-inside-avoid">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
-          <div className="space-y-2 text-sm">
-            <div className="flex justify-between">
-              <span className="text-[#58716a]">Subtotal</span>
-              <span className="font-semibold text-[#0A192F]">{formatKES(view.subtotal)}</span>
-            </div>
-            {Number(view.discount) > 0 && (
-              <div className="flex justify-between">
-                <span className="text-[#58716a]">Discount</span>
-                <span className="font-semibold text-[#0A192F]">−{formatKES(view.discount)}</span>
-              </div>
-            )}
-            <div className="flex justify-between">
-              <span className="text-[#58716a]">Delivery fee</span>
-              <span className="font-semibold text-[#0A192F]">{formatKES(view.deliveryFee)}</span>
-            </div>
-          </div>
-          <div className="w-full md:w-96 border border-[#e5eeeb] rounded-xl p-5 bg-[#f8fafc] shadow-sm">
-            <div className="flex justify-between border-b border-[#e5eeeb] pb-3 mb-3">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#58716a]">GRAND TOTAL</span>
+          <div className="hidden md:block" />
+          <div className="w-full md:w-80 border border-[#D1D5DB] rounded-lg p-5 bg-[#F8FAFC] shadow-sm">
+            <div className="flex justify-between border-b border-[#D1D5DB] pb-3 mb-3">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#4B5563]">GRAND TOTAL</span>
               <span className="text-xl font-black text-[#0A192F]">{formatKES(view.total)}</span>
             </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-[#58716a]">Amount paid</span>
-              <span className={`font-semibold ${paid ? 'text-[#16a34a]' : 'text-[#0A192F]'}`}>{formatKES(amountPaid)}</span>
+            <div className="flex justify-between text-sm mb-1">
+              <span className="text-[#4B5563]">Subtotal</span>
+              <span className="font-semibold text-[#111827]">{formatKES(view.subtotal)}</span>
             </div>
-            <div className="flex justify-between text-sm mt-2">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#58716a]">Balance due</span>
+            {Number(view.discount) > 0 && (
+              <div className="flex justify-between text-sm mb-1">
+                <span className="text-[#4B5563]">Discount</span>
+                <span className="font-semibold text-[#111827]">−{formatKES(view.discount)}</span>
+              </div>
+            )}
+            <div className="flex justify-between text-sm mb-3">
+              <span className="text-[#4B5563]">Delivery Fee</span>
+              <span className="font-semibold text-[#111827]">{formatKES(view.deliveryFee)}</span>
+            </div>
+            <div className="flex justify-between text-sm mb-1">
+              <span className="text-[#4B5563]">Amount Paid</span>
+              <span className={`font-semibold ${paid ? 'text-[#16a34a]' : 'text-[#111827]'}`}>{formatKES(amountPaid)}</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#4B5563]">Balance Due</span>
               <span className={`font-bold ${balanceDue > 0 ? 'text-[#b45309]' : 'text-[#16a34a]'}`}>{formatKES(balanceDue)}</span>
             </div>
             {paid && view.payment.reference && (
-              <div className="mt-3 pt-3 border-t border-[#e5eeeb] text-xs text-[#58716a]">
+              <div className="mt-3 pt-3 border-t border-[#D1D5DB] text-xs text-[#4B5563]">
                 Transaction reference: {view.payment.reference}
               </div>
             )}
@@ -241,22 +276,23 @@ export default function InvoiceDocument({ view }: { view: InvoiceView }) {
         </div>
       </div>
 
-      {/* ============ FOOTER ============ */}
-      <footer className="border-t border-[#e5eeeb] bg-[#f5f7fa] px-8 py-5 text-[10px] text-[#58716a] invoice-print-footer page-break-inside-avoid">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
-          <div className="space-y-1">
-            <p className="font-bold text-[#0A192F]">Thank you for choosing OREMITECH KENYA.</p>
-            <p className="text-sm">
-              Items purchased are covered by our standard return and warranty policy.
-              For returns, warranty claims, or delivery support, contact us within 7 days of delivery.
-            </p>
-          </div>
-          <div className="text-right">
-            <p className="font-semibold text-[#0A192F]">{view.business.name}</p>
-            <p>{view.business.location}</p>
-            <p>{view.business.email} · {view.business.phone}</p>
-            <p>{view.business.website}</p>
-          </div>
+      {/* ============ FOOTER POLICY BOX & CONTACT BAR ============ */}
+      <footer className="border-t border-[#D1D5DB] px-8 py-6 invoice-print-footer page-break-inside-avoid">
+        <div className="bg-[#F1F5F9] rounded-lg p-5 mb-5">
+          <p className="text-[10px] text-[#4B5563] leading-relaxed">
+            Thank you for your purchase. This OREMITECH invoice represents our commitment to quality. For your convenience,
+            returns are accepted within 30 days with the original receipt. Warranty covers defects in materials and workmanship
+            for 1 year. Please retain this document for your records. For support, contact us at the details below.
+          </p>
+        </div>
+        <div className="flex justify-center items-center gap-4 text-[10px] text-[#4B5563] border-t border-[#D1D5DB] pt-4">
+          <span>{businessWebsite}</span>
+          <span className="w-px h-3 bg-[#D1D5DB] mx-1" />
+          <span>{businessEmail}</span>
+          <span className="w-px h-3 bg-[#D1D5DB] mx-1" />
+          <span>{businessPhone}</span>
+          <span className="w-px h-3 bg-[#D1D5DB] mx-1" />
+          <span>{businessLocation}</span>
         </div>
       </footer>
     </article>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams, useNavigate } from 'react-router-dom'
-import { CheckCircle2, Clock3, Download, Mail, PackageCheck, Printer, Truck } from 'lucide-react'
+import { CheckCircle2, Clock3, Download, Mail, PackageCheck, Truck } from 'lucide-react'
 import { getSupabase } from '@/lib/supabase'
 import { formatKES, normalizePhone } from '@/lib/commerce'
 import { useSettingsStore } from '@/store/settingsStore'
@@ -9,6 +9,8 @@ import { clearCheckoutAttempt } from '@/lib/checkoutAttempt'
 import { trackActivity } from '@/lib/activity'
 import { triggerEmailOutbox } from '@/lib/emailTrigger'
 import { requestInvoice, openInvoiceDownload } from '@/lib/invoice'
+import { printInvoice } from '@/lib/printInvoice'
+import type { InvoiceView } from '@/components/invoice/InvoiceDocument'
 
 type OrderItem = { name: string; quantity: number; unit_price: number; line_total: number; fulfilment: string }
 type OrderReceipt = {
@@ -34,6 +36,54 @@ function paymentStatusLabel(status?: string) {
   if (status === 'failed') return 'Failed'
   if (status === 'refunded') return 'Refunded'
   return 'Not paid'
+}
+
+function buildInvoiceView(order: OrderReceipt | null, phone?: string): InvoiceView | null {
+  if (!order) return null
+  const paid = order.payment_status === 'confirmed'
+  const items: InvoiceViewItem[] = order.items.map((it) => ({
+    name: it.name,
+    quantity: it.quantity,
+    unitPrice: it.unit_price,
+    lineTotal: it.line_total,
+  }))
+  const amountPaid = paid ? order.total : 0
+  const balanceDue = paid ? 0 : order.total
+  return {
+    invoiceNumber: order.order_number,
+    issuedAt: order.created_at,
+    orderNumber: order.order_number,
+    paymentStatus: paid ? 'paid' : 'pending',
+    currency: order.currency || 'KES',
+    business: {
+      name: 'OREMITECH',
+      website: 'https://oremitech.co.ke',
+      email: 'support@oremitech.co.ke',
+      phone: '+254 143 198 930',
+      location: 'Nairobi, Kenya',
+    },
+    customer: {
+      name: order.customer_name,
+      email: undefined,
+      phone: phone || undefined,
+      deliveryAddress: order.delivery_location || undefined,
+    },
+    items,
+    subtotal: order.subtotal,
+    discount: order.discount,
+    deliveryFee: order.delivery_fee,
+    tax: 0,
+    total: order.total,
+    amountPaid,
+    balance: balanceDue,
+    payment: {
+      method: order.payment_method || 'cash_on_delivery',
+      status: order.payment_status || 'unpaid',
+      reference: undefined,
+      paidAt: undefined,
+    },
+    isProforma: !paid,
+  }
 }
 
 const STK_PERSIST_KEY = 'oremitech_pending_stk'
@@ -248,7 +298,11 @@ export default function OrderConfirmation() {
                 <Download className="mr-2 h-4 w-4" />{invoiceBusy ? 'Preparing…' : 'Download invoice'}
               </button>
             )}
-            <button type="button" onClick={() => window.print()} className="btn btn-outline text-xs font-bold"><Printer className="mr-2 h-4 w-4" />Print / Save PDF</button>
+            <button type="button" onClick={() => {
+              const phone = initial.phone || sessionStorage.getItem(`${STK_PERSIST_KEY}_phone`)
+              const inv = buildInvoiceView(order, phone)
+              if (inv) printInvoice(inv)
+            }} className="btn btn-outline text-xs font-bold"><Download className="mr-2 h-4 w-4" />Print / Save PDF</button>
             <Link to="/order-tracking" className="btn btn-emerald text-xs font-bold"><Truck className="mr-2 h-4 w-4" />Track order</Link>
           </div>
         </header>

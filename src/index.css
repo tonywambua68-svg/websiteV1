@@ -1092,15 +1092,10 @@
 
 /* ===== PRINT STYLES FOR INVOICE / PROFORMA ===== */
 @media print {
-  /* Hide everything except the invoice document */
-  body > *:not(.invoice-doc):not(.invoice-print-root) {
-    display: none !important;
-  }
-
   /* Reset page */
   html, body {
-    background: white !important;
-    color: #0A192F !important;
+    background: #FFFFFF !important;
+    color: #111827 !important;
     font-size: 10.5pt !important;
     line-height: 1.4 !important;
     margin: 0 !important;
@@ -1109,8 +1104,7 @@
     print-color-adjust: exact !important;
   }
 
-  /* Invoice document as the only content */
-  .invoice-doc,
+  /* Invoice root container */
   .invoice-print-root {
     display: block !important;
     position: static !important;
@@ -1120,194 +1114,25 @@
     padding: 0 !important;
     box-shadow: none !important;
     border: none !important;
-    page-break-inside: auto;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
-
-  /* ===== HEADER BANNER ===== */
-  .invoice-print-header {
-    display: flex !important;
-    flex-direction: column !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-    background: #0A192F !important;
-    color: #ffffff !important;
-    page-break-after: avoid !important;
-    page-break-inside: avoid !important;
-    border-bottom: 3px solid #1674E8 !important;
-  }
-
-  .invoice-print-header > div {
-    display: flex !important;
-    align-items: center !important;
-    gap: 16px !important;
-  }
-
-  .invoice-print-header img {
-    display: block !important;
-    width: 48px !important;
-    height: 48px !important;
-    flex-shrink: 0 !important;
-  }
-
-  .invoice-print-header .text-right {
-    text-align: right !important;
-    margin-top: auto !important;
-  }
-
-  .invoice-print-title {
-    color: #ffffff !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-    margin: 0 !important;
-  }
-
-  /* Status badge - force colors */
-  .invoice-print-header span[class*="bg-"],
-  .invoice-print-header span[class*="bg-"] {
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-    page-break-inside: avoid !important;
-  }
-
-  /* ===== BILLING & ORDER META GRID ===== */
-  .invoice-print-parties {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-    gap: 24px !important;
-    page-break-inside: avoid !important;
-    border-bottom: 1px solid #e5eeeb !important;
-  }
-
-  .invoice-print-parties > div {
-    page-break-inside: avoid !important;
-    display: block !important;
-  }
-
-  .invoice-print-parties .space-y-3 > *,
-  .invoice-print-parties .space-y-2 > * {
-    page-break-inside: avoid !important;
-  }
-
-  .invoice-print-parties .flex.justify-between,
-  .invoice-print-parties .flex > div {
-    display: flex !important;
-    justify-content: space-between !important;
-    page-break-inside: avoid !important;
-  }
-
-  /* ===== LINE ITEMS TABLE ===== */
-  .invoice-print-table {
     page-break-inside: auto !important;
-    width: 100% !important;
-    border-collapse: collapse !important;
-    table-layout: fixed !important;
-  }
-
-  .invoice-print-table table {
-    width: 100% !important;
-    border-collapse: collapse !important;
-    table-layout: fixed !important;
-  }
-
-  .invoice-print-table thead {
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-    background: #f5f7fa !important;
-    color: #58716a !important;
-    display: table-header-group !important;
-  }
-
-  .invoice-print-table thead tr {
-    display: table-row !important;
-    page-break-inside: avoid !important;
-  }
-
-  .invoice-print-table thead th {
-    display: table-cell !important;
-    border-bottom: 1px solid #e5eeeb !important;
-    color: #58716a !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
-  .invoice-print-table tbody {
-    display: table-row-group !important;
-  }
-
-  .invoice-print-table tbody tr {
-    display: table-row !important;
-    page-break-inside: avoid !important;
-    border-bottom: 1px solid #e5eeeb !important;
-  }
-
-  .invoice-print-table tbody tr td {
-    display: table-cell !important;
-    border-bottom: 1px solid #e5eeeb !important;
-    page-break-inside: avoid !important;
-  }
-
-  .invoice-print-table tbody tr:nth-child(even) {
+  /* Force color adjustment on all invoice elements */
+  .invoice-print-root * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
-    background: #f8fafc !important;
   }
 
-  /* Money cells - never wrap, right-aligned */
-  .invoice-print-money {
-    white-space: nowrap !important;
-    text-align: right !important;
+  /* Hide interactive elements */
+  button, [role="button"], .btn, .no-print {
+    display: none !important;
   }
 
-  /* ===== TOTALS & PAYMENT SUMMARY ===== */
-  .invoice-print-totals {
-    page-break-inside: avoid !important;
-    display: block !important;
-  }
-
-  .invoice-print-totals .flex.justify-between,
-  .invoice-print-totals .flex > div {
-    display: flex !important;
-    justify-content: space-between !important;
-    page-break-inside: avoid !important;
-  }
-
-  .invoice-print-totals .w-96,
-  .invoice-print-totals .w-full {
-    display: block !important;
-    page-break-inside: avoid !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-    background: #f8fafc !important;
-    border: 1px solid #e5eeeb !important;
-  }
-
-  /* ===== FOOTER ===== */
-  .invoice-print-footer {
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-    background: #f5f7fa !important;
-    color: #58716a !important;
-    border-top: 1px solid #e5eeeb !important;
-    page-break-before: auto !important;
-    page-break-inside: avoid !important;
-  }
-
-  .invoice-print-footer .flex.justify-between {
-    display: flex !important;
-    justify-content: space-between !important;
-    page-break-inside: avoid !important;
-  }
-
-  /* Force print color adjustment on all invoice elements */
-  .invoice-print-header *,
-  .invoice-print-parties *,
-  .invoice-print-table *,
-  .invoice-print-totals *,
-  .invoice-print-footer * {
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
+  /* Ensure links don't show URLs */
+  a[href]::after {
+    content: '' !important;
   }
 
   /* Page margins */
@@ -1316,26 +1141,22 @@
     size: A4 portrait !important;
   }
 
-  /* Ensure links don't show URLs */
-  a[href]::after {
-    content: '' !important;
+  /* Prevent tables/rows from splitting awkwardly */
+  table {
+    border-collapse: collapse !important;
+    table-layout: fixed !important;
   }
-
-  /* Prevent buttons/interactive elements from printing */
-  button, [role="button"], .btn {
-    display: none !important;
+  tr {
+    page-break-inside: avoid !important;
+  }
+  thead {
+    display: table-header-group !important;
   }
 }
 
 /* Screen styles for the invoice (non-print) */
 .invoice-doc {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-}
-
-/* Ensure money doesn't wrap on screen either */
-.invoice-doc td:last-child,
-.invoice-doc td:nth-last-child(2) {
-  white-space: nowrap;
 }
 
 /* Keep table rows together on screen */
