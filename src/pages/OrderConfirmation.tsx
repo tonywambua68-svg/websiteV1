@@ -219,7 +219,7 @@ export default function OrderConfirmation() {
     : '—'
 
   return (
-    <main className="wrap max-w-4xl py-8 md:py-12">
+    <main className="wrap max-w-4xl py-8 md:py-12 invoice-print-root">
       <section className="order-document rounded-xl border border-line bg-card p-5 shadow-md md:p-9">
         <header className="flex flex-col gap-5 border-b border-line pb-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
