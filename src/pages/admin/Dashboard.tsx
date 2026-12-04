@@ -56,8 +56,9 @@ type OrderRow = {
 type DonutSlice = { label: string; value: number; color: string }
 type TopProduct = { id: string; name: string; image: string | null; qty: number; revenue: number }
 
-function greeting(): string {
-  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Nairobi', hour: '2-digit', hour12: false }).format(new Date()))
+function greeting(now?: Date): string {
+  const d = now ?? new Date()
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Nairobi', hour: '2-digit', hour12: false }).format(d))
   if (hour < 12) return 'Good Morning'
   if (hour < 17) return 'Good Afternoon'
   return 'Good Evening'
@@ -537,8 +538,8 @@ export default function AdminDashboard() {
         }
       })
 
-      // Order items for the current period (top products + category donut).
-      const periodOrders = orders.filter((o) => isCounted(o) && new Date(o.created_at) >= periodStart)
+      // Order items for the current period (top products + category donut) — verified sales only.
+      const periodOrders = orders.filter((o) => isPaid(o) && new Date(o.created_at) >= periodStart)
       const periodIds = periodOrders.map((o) => o.id)
       let items: Array<{ product_id: string | null; product_name: string; quantity: number; line_total: number }> = []
       if (periodIds.length) {
