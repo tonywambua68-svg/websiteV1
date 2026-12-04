@@ -12,6 +12,8 @@ import {
   Wallet,
   ArrowUpRight,
   ArrowDownRight,
+  BarChart3,
+  Boxes,
   Minus,
   Download,
   RefreshCw,
@@ -278,6 +280,17 @@ function Donut({ slices, centerValue, centerLabel }: { slices: DonutSlice[]; cen
   )
 }
 
+// Skeleton placeholders shown while data loads.
+function Skeleton({ className = '', style }: { className?: string; style?: React.CSSProperties }) {
+  return (
+    <div className={`animate-pulse rounded-lg bg-[#F0F3F8] ${className}`} style={style} />
+  )
+}
+
+function SkeletonLine({ className = '', w = '60%', h = '10' }: { className?: string; w?: string; h?: string }) {
+  return <Skeleton className={className} style={{ height: h, width: w }} />
+}
+
 function StatusBadge({ status }: { status: string }) {
   const map: Record<string, string> = {
     delivered: 'bg-[#16A34A]/10 text-[#16A34A]',
@@ -293,6 +306,100 @@ function StatusBadge({ status }: { status: string }) {
     failed: 'bg-[#DC2626]/10 text-[#DC2626]',
   }
   return <span className={`rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wide ${map[status] || 'bg-slate-100 text-slate-500'}`}>{status.replace(/_/g, ' ')}</span>
+}
+
+// Loading skeletons shown while dashboard data loads.
+function LoadingDashboard() {
+  return (
+    <div className="space-y-4">
+      {/* Greeting skeleton */}
+      <div className="min-w-0">
+        <SkeletonLine w="40%" />
+        <SkeletonLine w="70%" h="8" />
+      </div>
+
+      {/* KPI cards skeleton */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="rounded-xl border border-line bg-white p-3 shadow-sm">
+            <div className="flex items-center justify-between gap-1 mb-2">
+              <Skeleton style={{ height: 8, width: 8 }} className="rounded-full" />
+              <SkeletonLine w="30%" />
+            </div>
+            <SkeletonLine w="60%" className="mt-4" h="18" />
+            <div className="mt-6 flex items-end justify-between gap-2 pt-1">
+              <SkeletonLine w="40%" h="10" />
+              <Skeleton style={{ height: 28, width: 96 }} />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Chart + Activity skeleton */}
+      <div className="mt-3 grid gap-3 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <section className="min-w-0 rounded-xl border border-line bg-white p-3 shadow-sm">
+          <SkeletonLine w="100%" className="mb-2" />
+          <Skeleton style={{ height: 200, width: 'full' }} />
+        </section>
+        <section className="min-w-0 rounded-xl border border-line bg-white p-3 shadow-sm">
+          <SkeletonLine w="60%" className="mb-3" />
+          {[1, 2, 3, 4, 5, 6, 7].map((i) => (
+            <div key={i} className="flex items-center gap-3 rounded-lg px-2 py-1.5 bg-slate-50/50">
+              <Skeleton style={{ height: 8, width: 8 }} className="rounded-full" />
+              <div className="min-w-0 flex-1">
+                <SkeletonLine w="50%" />
+                <SkeletonLine w="80%" h="8" className="mt-1" />
+              </div>
+              <SkeletonLine w="20%" h="10" />
+            </div>
+          ))}
+        </section>
+      </div>
+
+      {/* Three cards row skeleton */}
+      <div className="mt-3 grid gap-3 lg:grid-cols-3">
+        {[1, 2, 3].map((i) => (
+          <section key={i} className="min-w-0 rounded-xl border border-line bg-white p-3 shadow-sm">
+            <SkeletonLine w="60%" className="mb-2" />
+            <Skeleton style={{ height: 120, width: 'full' }} />
+          </section>
+        ))}
+      </div>
+
+      {/* Goals + CTA + Recent Orders skeleton */}
+      <div className="mt-3 grid gap-3 lg:grid-cols-3">
+        <section className="min-w-0 rounded-xl border border-line bg-white p-3 shadow-sm lg:col-span-2">
+          <SkeletonLine w="60%" className="mb-3" />
+          {[1, 2].map((i) => (
+            <div key={i} className="mb-3">
+              <SkeletonLine w="70%" className="mb-1" />
+              <Skeleton style={{ height: 4, width: 'full' }} className="w-3/4" />
+            </div>
+          ))}
+        </section>
+        <section className="relative overflow-hidden rounded-xl bg-gradient-to-br from-[#1674E8] to-[#0958D9] p-4 text-white shadow-sm">
+          <Skeleton style={{ height: 64, width: 64 }} className="rounded-full" />
+          <SkeletonLine w="60%" className="mt-2" />
+          <SkeletonLine w="80%" h="8" className="mt-1 text-white/90" />
+          <SkeletonLine w="40%" h="36" className="mt-4" />
+        </section>
+        <section className="mt-4 rounded-xl border border-line bg-white p-3 shadow-sm">
+          <SkeletonLine w="50%" className="mb-3" />
+          {[1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="flex items-center gap-3 rounded-lg px-2 py-2 bg-slate-50/50">
+              <Skeleton style={{ height: 8, width: 8 }} className="rounded-lg" />
+              <div className="min-w-0 flex-1">
+                <SkeletonLine w="40%" />
+                <SkeletonLine w="70%" h="8" className="mt-1" />
+              </div>
+              <SkeletonLine w="20%" h="12" />
+              <SkeletonLine w="25%" h="10" />
+            </div>
+          ))}
+        </section>
+      </div>
+    </div>
+  )
 }
 
 export default function AdminDashboard() {
@@ -547,7 +654,7 @@ export default function AdminDashboard() {
     }
   }
 
-  return (
+    return (
     <AdminLayout
       title="Dashboard Overview"
       subtitle=""
@@ -559,18 +666,22 @@ export default function AdminDashboard() {
         </>
       }
     >
-      {message && (
-        <div className="mb-4 flex items-center justify-between rounded-lg border border-[#1674E8]/30 bg-[#1674E8]/10 p-3 text-xs font-bold text-[#1674E8]">
-          <span>{message}</span>
-          <button type="button" onClick={() => setMessage(null)} className="text-slate-400 hover:text-ink">✕</button>
-        </div>
-      )}
+      {loading ? (
+        <LoadingDashboard />
+      ) : (
+        <>
+          {message && (
+            <div className="mb-4 flex items-center justify-between rounded-lg border border-[#1674E8]/30 bg-[#1674E8]/10 p-3 text-xs font-bold text-[#1674E8]">
+              <span>{message}</span>
+              <button type="button" onClick={() => setMessage(null)} className="text-slate-400 hover:text-ink">✕</button>
+            </div>
+          )}
 
-      {/* Greeting */}
-      <div className="mb-4 min-w-0">
-        <h1 className="font-display text-2xl font-bold text-[#101828] tracking-tight">{greeting()}, {user?.full_name?.split(' ')[0] || 'Admin'}! <span role="img" aria-label="wave">👋</span></h1>
-        <p className="mt-1 text-[11px] text-muted">Here's what's happening with your store today.</p>
-      </div>
+          {/* Greeting */}
+          <div className="mb-4 min-w-0">
+            <h1 className="font-display text-2xl font-bold text-[#101828] tracking-tight">{greeting()}, {user?.full_name?.split(' ')[0] || 'Admin'}! <span role="img" aria-label="wave">👋</span></h1>
+            <p className="mt-1 text-[11px] text-muted">Here's what's happening with your store today.</p>
+          </div>
 
       {/* Four KPI cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -769,6 +880,48 @@ export default function AdminDashboard() {
         </div>
         {lastUpdated && <p className="mt-2 text-right text-[10px] text-slate-400">Last updated {lastUpdated.toLocaleTimeString('en-KE')}</p>}
       </section>
+
+      {/* Phone layout */}
+      <section className="sm:hidden space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <label className="text-[10px] font-bold text-muted">Last 30 Days</label>
+          <button type="button" onClick={() => setPeriod('30D')} className="rounded-md border border-line bg-white px-2 py-1 text-[10px] font-extrabold">30D</button>
+        </div>
+
+        {/* KPI cards 2x2 */}
+        <div className="grid grid-cols-2 gap-2.5">
+          <MetricCard title="Today's Sales" value={canViewSales ? formatKES(metrics.todaySales) : '—'} growthValue={canViewSales ? growth(metrics.todaySales, metrics.todaySalesPrev) : null} spark={sparks.a} color="#1674E8" icon={DollarSign} to="/admin/sales-insights" caption="vs yesterday" />
+          <MetricCard title="Today's Orders" value={canViewSales ? String(metrics.todayOrders) : '—'} growthValue={canViewSales ? growth(metrics.todayOrders, metrics.todayOrdersPrev) : null} spark={sparks.b} color="#16A34A" icon={ShoppingCart} to="/admin/orders" caption="vs yesterday" />
+          <MetricCard title="Month Sales" value={canViewSales ? formatKES(metrics.monthSales) : '—'} growthValue={canViewSales ? growth(metrics.monthSales, metrics.monthSalesPrev) : null} spark={sparks.c} color="#F59E0B" icon={CalendarDays} to="/admin/sales-insights" caption="vs last month" />
+          <MetricCard title="Net Sales" value={canViewSales ? formatKES(metrics.monthNetSales) : '—'} growthValue={canViewSales ? growth(metrics.monthNetSales, metrics.monthNetPrev) : null} spark={sparks.d} color="#8B5CF6" icon={Wallet} to="/admin/finance" caption="after discounts" />
+        </div>
+
+        {/* Sales trend chart */}
+        <section className="min-w-0 rounded-xl border border-line bg-white p-3 shadow-sm">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 className="font-display text-sm font-bold text-[#101828]">Sales Trend</h2>
+            <div className="flex shrink-0 items-center gap-0.5 rounded-lg bg-[#F5F7FB] p-0.5">
+              {(Object.keys(PERIOD_DAYS) as Period[]).map((p) => (
+                <button key={p} type="button" onClick={() => setPeriod(p)} className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold transition ${period === p ? 'bg-[#1674E8] text-white' : 'text-muted hover:text-ink'}`}>{p}</button>
+              ))}
+            </div>
+          </div>
+          <LineChart labels={series.labels} current={series.current} previous={series.previous} currentOrders={series.currentOrders} />
+        </section>
+
+        {/* Quick Actions */}
+        <section className="rounded-xl border border-line bg-white p-3 shadow-sm">
+          <h2 className="mb-3 font-display text-sm font-bold text-[#101828]">Quick Actions</h2>
+          <div className="grid grid-cols-2 gap-2">
+            <Link to="/admin/orders" className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-line bg-white p-2.5 text-xs font-bold text-[#101828] hover:bg-mist transition"><ShoppingCart className="h-4 w-4" /> View Orders</Link>
+            <Link to="/admin/products/new" className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-line bg-white p-2.5 text-xs font-bold text-[#101828] hover:bg-mist transition"><Plus className="h-4 w-4" /> Add Product</Link>
+            <Link to="/admin/inventory" className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-line bg-white p-2.5 text-xs font-bold text-[#101828] hover:bg-mist transition"><Boxes className="h-4 w-4" /> Check Stock</Link>
+            <Link to="/admin/sales-insights" className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-line bg-white p-2.5 text-xs font-bold text-[#101828] hover:bg-mist transition"><BarChart3 className="h-4 w-4" /> View Reports</Link>
+          </div>
+        </section>
+      </section>
+        </>
+      )}
     </AdminLayout>
   )
 }
