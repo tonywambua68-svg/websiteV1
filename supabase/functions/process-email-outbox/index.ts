@@ -714,9 +714,9 @@ serve(async (request) => {
         }
         const useHosted = Boolean(hostedId && variables)
 
-        // Payment confirmation / invoice: generate the real invoice PDF and attach it.
+        // Order confirmation / payment confirmation / invoice: generate the real invoice PDF and attach it.
         let attachments: Array<{ filename: string; contentBase64: string; contentType?: string }> | undefined
-        if ((row.template === 'payment_confirmation' || row.template === 'invoice') && row.meta?.order_id) {
+        if ((row.template === 'order_confirmation' || row.template === 'payment_confirmation' || row.template === 'invoice') && row.meta?.order_id) {
           try {
             const { data: order } = await service.from('orders').select('*').eq('id', row.meta.order_id).maybeSingle()
             if (order) {
