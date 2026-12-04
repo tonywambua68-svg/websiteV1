@@ -421,7 +421,7 @@ insert into public.email_templates (
   key, name, group_key, category, purpose, trigger_event, recipient_type,
   sender_identity, sender_email, config_status, is_enabled, subject_placeholder, required_fields
 ) values (
-  'support_reply', 'Support Reply', 'customer', 'support',
+  'support_reply', 'Support Reply', 'customer', 'customer',
   'Staff reply to a customer support inquiry, delivered by email.',
   'admin.send_support_reply', 'Customer', 'support', 'support@mail.oremitech.co.ke',
   'skeleton_ready', true,

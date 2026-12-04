@@ -494,6 +494,28 @@ async function renderOutboxEmail(
       }
     }
 
+    case 'cart_recovery': {
+      const cartUrl = `${siteUrl}/cart`
+      const checkoutUrl = `${siteUrl}/checkout`
+      const itemCount = Number(row.meta?.cart_item_count || 0)
+      const cartSubtotal = String(row.meta?.cart_subtotal || '0')
+      const bodyHtml = `
+        <p style="color:#58716a">You left <strong>${itemCount}</strong> item${itemCount !== 1 ? 's' : ''} in your OREMITECH cart.</p>
+        <p style="color:#58716a"><strong>Cart value:</strong> KSh ${Number(cartSubtotal).toLocaleString('en-KE', { maximumFractionDigits: 2 })}</p>
+        <p style="color:#58716a">Your items are still waiting. Complete your checkout before they sell out.</p>
+      `
+      return {
+        subject: row.subject || 'Complete your OREMITECH order',
+        html: renderEmailShell({
+          title: 'Complete your order',
+          bodyHtml,
+          ctaUrl: cartUrl,
+          ctaLabel: 'View my cart',
+          footerNote: 'If you did not add these items, you can safely ignore this email.',
+        }),
+      }
+    }
+
     default:
       throw new Error(`Unsupported email template: ${row.template}`)
   }
