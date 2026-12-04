@@ -175,8 +175,9 @@ end;
 $$;
 
 revoke all on function public.claim_outbox_row() from public;
+revoke all on function public.claim_outbox_row() from authenticated;
 -- Service role only: Edge Functions invoke via service key, not authenticated users
--- grant execute on function public.claim_outbox_row() to authenticated;  -- intentionally NOT granted
+grant execute on function public.claim_outbox_row() to service_role;
 
 -- ---------------------------------------------------------------------------
 -- 5. RPC: send_support_reply (staff queues a reply email)
