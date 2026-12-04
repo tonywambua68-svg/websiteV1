@@ -171,6 +171,8 @@ export default function Checkout() {
   const [codEligible, setCodEligible] = useState(false)
   const [deliveryMethod, setDeliveryMethod] = useState<string | null>(null)
   const [feeCalculating, setFeeCalculating] = useState(false)
+  const [customerConfirmsDeliveryFee, setCustomerConfirmsDeliveryFee] = useState(false)
+  const [isOutsideNairobi, setIsOutsideNairobi] = useState(false)
 
   const [deliveryInfo, setDeliveryInfo] = useState<{
     supported: boolean
@@ -274,6 +276,32 @@ export default function Checkout() {
       setCodEligible(false)
       setDeliveryMethod(null)
       setDeliveryInfo(null)
+      setIsOutsideNairobi(false)
+      setCustomerConfirmsDeliveryFee(false)
+      return
+    }
+
+    const isNairobi = formData.county === 'Nairobi'
+    setIsOutsideNairobi(!isNairobi)
+
+    // Nairobi: delivery fee is TBD — confirmed by admin after order. No rate lookup required.
+    if (isNairobi) {
+      setDeliverySupported(true)
+      setDeliveryZone('Nairobi Metro')
+      setDeliveryZoneId('nairobi-tbd')
+      setDeliveryFee(0)
+      setDeliveryMessage('Delivery fee will be confirmed after order placement.')
+      setCodEligible(false)
+      setDeliveryMethod('standard')
+      setDeliveryInfo({
+        supported: true,
+        fee: 0,
+        zone: 'Nairobi Metro',
+        message: 'Delivery fee will be confirmed after order placement.',
+        cod: false,
+        method: 'standard',
+      })
+      setCustomerConfirmsDeliveryFee(false)
       return
     }
 
@@ -470,8 +498,15 @@ export default function Checkout() {
       return
     }
     if (feeCalculating || !deliverySupported || !deliveryZoneId) {
-      setErrorMessage(deliveryMessage || 'Wait for a supported delivery fee before placing your order.')
-      return
+      if (isNairobiCounty) {
+        if (!customerConfirmsDeliveryFee) {
+          setErrorMessage('Please confirm that you understand the delivery fee will be confirmed after order placement.')
+          return
+        }
+      } else {
+        setErrorMessage(deliveryMessage || 'Wait for a supported delivery fee before placing your order.')
+        return
+      }
     }
     if (!canSubmitOrder({ paybillEnabled, stkEnabled, codEligible }, selectedPaymentMode)) {
       setErrorMessage('Checkout is temporarily unavailable: no payment method is currently offered for your area. Please contact the store or try again later.')
@@ -551,8 +586,9 @@ export default function Checkout() {
           destination: fullDestination,
           instructions: formData.deliveryNotes.trim(),
           payment_method: selectedPaymentMode === 'mpesa' ? 'mpesa_paybill' : 'cash_on_delivery',
-          delivery_zone_id: deliveryZoneId,
+          delivery_zone_id: isNairobiCounty ? null : deliveryZoneId,
           delivery_method: deliveryMethod,
+          is_outside_nairobi: isOutsideNairobi,
         })
         const checkoutToken = getCheckoutAttemptToken(orderFingerprint)
         const { data, error } = await supabase.rpc('place_order', {
@@ -568,9 +604,10 @@ export default function Checkout() {
             payment_method: selectedPaymentMode === 'mpesa' ? 'mpesa_paybill' : 'cash_on_delivery',
             payment_reference: null,
             checkout_token: checkoutToken,
-            delivery_zone_name: deliveryZone ?? null,
-            delivery_zone_id: deliveryZoneId ?? null,
+            delivery_zone_name: isNairobiCounty ? 'Nairobi Metro' : (deliveryZone ?? null),
+            delivery_zone_id: isNairobiCounty ? null : (deliveryZoneId ?? null),
             delivery_method: deliveryMethod ?? null,
+            is_outside_nairobi: isOutsideNairobi,
             items: checkoutItems.map((item) => ({
               product_id: item.product_id,
               variant_id: null,
@@ -1046,8 +1083,29 @@ export default function Checkout() {
                     <Truck className="h-5 w-5 text-primary shrink-0" />
                     <div className="flex-1">
                       <p className="text-sm font-bold text-ink">Delivery to {deliveryZone}</p>
-                      <p className="text-xs text-muted">Fee: {formatKES(deliveryFee)} {deliveryFee === 0 ? '(Free)' : ''}</p>
+                      {isNairobiCounty ? (
+                        <p className="text-xs text-warning font-bold">Delivery fee will be confirmed after order placement.</p>
+                      ) : (
+                        <p className="text-xs text-muted">Fee: {formatKES(deliveryFee)} {deliveryFee === 0 ? '(Free)' : ''}</p>
+                      )}
                     </div>
+                  </div>
+                )}
+
+                {isNairobiCounty && !customerConfirmsDeliveryFee && (
+                  <div className="p-3 bg-warning/10 border border-warning/20 rounded-lg">
+                    <label className="flex items-start gap-3 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={customerConfirmsDeliveryFee}
+                        onChange={(e) => setCustomerConfirmsDeliveryFee(e.target.checked)}
+                        className="mt-1 h-4 w-4 text-primary focus:ring-primary"
+                      />
+                      <div className="flex-1 text-sm">
+                        <p className="font-bold text-warning">I understand the delivery fee will be confirmed after order placement.</p>
+                        <p className="text-xs text-muted mt-1">The final delivery fee (rider quotation + coordination fee) will be set by OREMITECH and confirmed with you before dispatch.</p>
+                      </div>
+                    </label>
                   </div>
                 )}
 
@@ -1280,7 +1338,11 @@ export default function Checkout() {
                 {deliverySupported && deliveryZone && (
                   <div className="flex justify-between">
                     <span className="text-muted">Delivery ({deliveryZone})</span>
-                    <span className="font-bold text-ink">{formatKES(deliveryFee)}</span>
+                    {isNairobiCounty ? (
+                      <span className="font-bold text-warning">TBD — confirmed after order</span>
+                    ) : (
+                      <span className="font-bold text-ink">{formatKES(deliveryFee)}</span>
+                    )}
                   </div>
                 )}
                 {!deliverySupported && deliveryMessage && (
@@ -1309,7 +1371,7 @@ export default function Checkout() {
               <button
                 type="button"
                 onClick={handleSubmit}
-                disabled={loading || submitting || feeCalculating || !deliverySupported || !deliveryZoneId || !canProceedFromAddress() || selectedPaymentMode === 'none'}
+                disabled={loading || submitting || feeCalculating || !canProceedFromAddress() || selectedPaymentMode === 'none' || (isNairobiCounty && !customerConfirmsDeliveryFee)}
                 className="btn btn-primary w-full gap-2 text-base !h-12"
               >
                 {loading || submitting ? 'Placing Order…' : 'Confirm Order'}
@@ -1338,12 +1400,12 @@ export default function Checkout() {
 
       {/* Mobile Sticky Bottom Bar */}
       <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-line shadow-lg p-3 z-50">
-        <button
-          type="button"
-          onClick={handleSubmit}
-          disabled={loading || submitting || feeCalculating || !deliverySupported || !deliveryZoneId || !canProceedFromAddress() || selectedPaymentMode === 'none'}
-          className="btn btn-primary w-full gap-2 text-base !h-12"
-        >
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={loading || submitting || feeCalculating || !canProceedFromAddress() || selectedPaymentMode === 'none' || (isNairobiCounty && !customerConfirmsDeliveryFee)}
+            className="btn btn-primary w-full gap-2 text-base !h-12"
+          >
           {loading || submitting ? 'Placing Order…' : `Confirm Order - ${formatKES(totalAmount)}`}
         </button>
       </div>

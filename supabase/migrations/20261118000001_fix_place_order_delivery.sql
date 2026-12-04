@@ -76,6 +76,7 @@ declare
   v_checkout_token text;
   v_county text;
   v_town text;
+  v_is_outside_nairobi boolean := false;
   v_delivery_fee numeric(12,2) := 0;
   v_rate_id uuid;
   v_cod_eligible boolean := false;
@@ -127,6 +128,7 @@ begin
   v_payment_reference := nullif(upper(trim(coalesce(payload->>'payment_reference', ''))), '');
   v_county := nullif(trim(coalesce(payload->>'county', '')), '');
   v_town := nullif(trim(coalesce(payload->>'town', '')), '');
+  v_is_outside_nairobi := coalesce((payload->>'is_outside_nairobi')::boolean, false);
 
   if v_name is null or char_length(v_name) < 2 then
     raise exception 'Enter the customer name';
@@ -286,11 +288,9 @@ begin
   end if;
 
   -- --- Server-side delivery fee validation ---
-  -- Never trust frontend-submitted delivery_fee. Look up the rate for this
-  -- zone and order subtotal from delivery_rates.
-  if v_delivery_zone_id is null then
-    raise exception 'Delivery zone is required';
-  end if;
+  -- Nairobi orders: delivery fee is TBD (set by admin later), skip zone/rate lookup.
+  -- Outside Nairobi: manual arrangements, skip zone/rate lookup.
+  -- All other locations: validate delivery fee server-side against delivery_rates.
   if v_county is null or v_town is null then
     raise exception 'County and town are required for delivery';
   end if;
@@ -301,27 +301,39 @@ begin
     raise exception 'Enter a valid M-PESA transaction code';
   end if;
 
-  select dr.id, dr.rate_kes, dr.cod_eligible, dz.name,
-         case when lower(dz.name) like '%nairobi%' then 'standard' else 'parcel' end
-  into v_rate_id, v_delivery_fee, v_cod_eligible, v_delivery_zone_name, v_delivery_method
-  from public.delivery_rates dr
-  join public.delivery_zones dz on dz.id = dr.zone_id and dz.is_active
-  where dr.zone_id = v_delivery_zone_id
-    and dr.is_active
-    and (
-      exists (select 1 from unnest(dz.counties) c where lower(trim(c)) = lower(v_county))
-      or exists (select 1 from unnest(dz.towns) t where lower(trim(t)) = lower(v_town))
-    )
-    and dr.min_order <= v_subtotal
-    and (dr.max_order is null or dr.max_order >= v_subtotal)
-  order by dr.min_order desc
-  limit 1;
+  if not v_is_outside_nairobi and lower(v_county) <> 'nairobi' then
+    if v_delivery_zone_id is null then
+      raise exception 'Delivery zone is required';
+    end if;
 
-  if not found then
-    raise exception 'Delivery is not available for this location and order amount';
-  end if;
-  if v_payment_method = 'cash_on_delivery' and not v_cod_eligible then
-    raise exception 'Cash on delivery is not available for this delivery zone';
+    select dr.id, dr.rate_kes, dr.cod_eligible, dz.name,
+           case when lower(dz.name) like '%nairobi%' then 'standard' else 'parcel' end
+    into v_rate_id, v_delivery_fee, v_cod_eligible, v_delivery_zone_name, v_delivery_method
+    from public.delivery_rates dr
+    join public.delivery_zones dz on dz.id = dr.zone_id and dz.is_active
+    where dr.zone_id = v_delivery_zone_id
+      and dr.is_active
+      and (
+        exists (select 1 from unnest(dz.counties) c where lower(trim(c)) = lower(v_county))
+        or exists (select 1 from unnest(dz.towns) t where lower(trim(t)) = lower(v_town))
+      )
+      and dr.min_order <= v_subtotal
+      and (dr.max_order is null or dr.max_order >= v_subtotal)
+    order by dr.min_order desc
+    limit 1;
+
+    if not found then
+      raise exception 'Delivery is not available for this location and order amount';
+    end if;
+    if v_payment_method = 'cash_on_delivery' and not v_cod_eligible then
+      raise exception 'Cash on delivery is not available for this delivery zone';
+    end if;
+  else
+    -- Nairobi TBD or outside Nairobi: no system delivery fee at order time.
+    v_delivery_fee := 0;
+    v_delivery_zone_name := coalesce(v_delivery_zone_name, case when v_is_outside_nairobi then 'Manual Arrangement' else 'Nairobi Metro' end);
+    v_delivery_method := case when v_is_outside_nairobi then 'manual' else 'standard' end;
+    v_cod_eligible := false;
   end if;
 
   v_total := v_subtotal - v_discount + v_delivery_fee;
@@ -337,12 +349,17 @@ begin
     order_number, customer_id, user_id, guest_name, guest_phone, guest_email,
     delivery_location, delivery_instructions, status, subtotal, discount, total,
     coupon_code, requires_supplier_confirmation,
-    delivery_fee, payment_method, delivery_zone_id, delivery_zone_name, delivery_method, checkout_token
+    delivery_fee, payment_method, delivery_zone_id, delivery_zone_name, delivery_method, checkout_token,
+    is_outside_nairobi, coordination_fee_kes
   ) values (
     v_number, v_customer_id, v_user, v_name, v_phone, v_email,
     v_location, v_instructions, v_status, v_subtotal, v_discount, v_total,
     v_coupon, v_supplier,
-    v_delivery_fee, v_payment_method, v_delivery_zone_id, v_delivery_zone_name, v_delivery_method, v_checkout_token
+    v_delivery_fee, v_payment_method, v_delivery_zone_id, v_delivery_zone_name, v_delivery_method, v_checkout_token,
+    v_is_outside_nairobi,
+    case when lower(v_county) = 'nairobi' then
+      coalesce((select value from public.business_settings where key = 'delivery_coordination_fee_default_kes'), '50')::numeric
+    else 0 end
   ) returning id into v_order_id;
 
   insert into public.order_items (
@@ -420,6 +437,7 @@ begin
     'total', v_total,
     'currency', 'KES',
     'delivery_fee', v_delivery_fee,
+    'is_outside_nairobi', v_is_outside_nairobi,
     'requires_supplier_confirmation', v_supplier
   );
 end;

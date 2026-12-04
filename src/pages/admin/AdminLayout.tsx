@@ -41,6 +41,7 @@ import {
   Home,
   Bell,
   Activity,
+  MapPin,
 } from 'lucide-react'
 
 interface AdminLayoutProps {
@@ -127,6 +128,7 @@ const NAV_GROUPS: NavGroup[] = [
       { label: 'Store Settings', to: '/admin/settings', icon: Store, ownerOnly: true },
       { label: 'Payment Settings', to: '/admin/payment-settings', icon: Wallet },
       { label: 'Delivery Settings', to: '/admin/delivery-zones', icon: Truck },
+      { label: 'Delivery Management', to: '/admin/delivery-management', icon: MapPin },
       { label: 'Email Settings', to: '/admin/email-log', icon: Mail },
     ],
   },

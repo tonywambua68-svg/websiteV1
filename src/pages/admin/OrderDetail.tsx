@@ -737,17 +737,61 @@ export default function OrderDetail() {
                   <p className="text-[#172033] text-sm">{customer.deliveryLocation !== '—' ? customer.deliveryLocation : 'Not specified'}</p>
                 </div>
                 <div className="flex items-start gap-2">
-                  <span className="flex-shrink-0 text-[#64748B] text-[10px]">County</span>
-                  <p className="text-[#172033] text-sm">Nairobi</p>
+                  <span className="flex-shrink-0 text-[#64748B] text-[10px]">Zone</span>
+                  <p className="text-[#172033] text-sm">{order.delivery_zone_name || '—'}</p>
                 </div>
                 <div className="flex items-start gap-2">
                   <span className="flex-shrink-0 text-[#64748B] text-[10px]">Delivery Method</span>
-                  <p className="text-[#172033] text-sm">{order.payment_method === 'cash_on_delivery' ? 'Cash on Delivery' : 'Standard Delivery'}</p>
+                  <p className="text-[#172033] text-sm">{order.delivery_method || (order.payment_method === 'cash_on_delivery' ? 'Cash on Delivery' : 'Standard Delivery')}</p>
                 </div>
-                <div className="flex items-start gap-2">
+                {order.is_outside_nairobi && (
+                  <div className="flex items-start gap-2">
+                    <span className="flex-shrink-0 text-[#64748B] text-[10px]">Coverage</span>
+                    <p className="text-[#172033] text-sm font-bold text-[#B91C1C]">Outside Nairobi — Manual Arrangement</p>
+                  </div>
+                )}
+                <div className="flex items-start gap-2 border-t border-[#E5EAF2] pt-3">
                   <span className="flex-shrink-0 text-[#64748B] text-[10px]">Delivery Fee</span>
                   <p className="text-[#172033] text-sm font-bold">{formatKES(deliveryFee)}</p>
                 </div>
+                {order.rider_quotation_kes !== null && order.rider_quotation_kes !== undefined && order.rider_quotation_kes > 0 && (
+                  <div className="flex items-start gap-2">
+                    <span className="flex-shrink-0 text-[#64748B] text-[10px]">Rider Quotation</span>
+                    <p className="text-[#172033] text-sm">{formatKES(order.rider_quotation_kes)}</p>
+                  </div>
+                )}
+                {order.coordination_fee_kes && order.coordination_fee_kes > 0 && (
+                  <div className="flex items-start gap-2">
+                    <span className="flex-shrink-0 text-[#64748B] text-[10px]">Coordination Fee</span>
+                    <p className="text-[#172033] text-sm">{formatKES(order.coordination_fee_kes)}</p>
+                  </div>
+                )}
+                {order.delivery_fee_override_kes !== null && order.delivery_fee_override_kes !== undefined && (
+                  <div className="flex items-start gap-2">
+                    <span className="flex-shrink-0 text-[#64748B] text-[10px]">Manual Override</span>
+                    <p className="text-[#172033] text-sm font-bold text-[#B91C1C]">{formatKES(order.delivery_fee_override_kes)}</p>
+                  </div>
+                )}
+                <div className="flex items-start gap-2">
+                  <span className="flex-shrink-0 text-[#64748B] text-[10px]">Fee Confirmed</span>
+                  <p className={`text-[#172033] text-sm font-bold ${order.delivery_fee_confirmed_by_customer ? 'text-[#15803D]' : 'text-[#B91C1C]'}`}>
+                    {order.delivery_fee_confirmed_by_customer ? 'Yes — ' + formatNairobi(order.delivery_confirmed_at) : 'No'}
+                  </p>
+                </div>
+                {order.delivery_status && (
+                  <div className="flex items-start gap-2">
+                    <span className="flex-shrink-0 text-[#64748B] text-[10px]">Delivery Status</span>
+                    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${order.delivery_status === 'delivered' ? 'bg-[#D1FAE5] text-[#15803D]' : order.delivery_status === 'dispatched' ? 'bg-[#DBEAFE] text-[#1E40AF]' : 'bg-[#F3F4F6] text-[#64748B]'} text-[10px] font-bold`}>
+                      {order.delivery_status.replace(/_/g, ' ')}
+                    </span>
+                  </div>
+                )}
+                {order.delivery_notes && (
+                  <div className="flex items-start gap-2">
+                    <span className="flex-shrink-0 text-[#64748B] text-[10px]">Delivery Notes</span>
+                    <p className="text-[#172033] text-sm">{order.delivery_notes}</p>
+                  </div>
+                )}
               </div>
             </section>
 

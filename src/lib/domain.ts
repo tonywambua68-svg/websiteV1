@@ -148,6 +148,23 @@ export interface DeliveryRate {
   updated_at: string
 }
 
+export interface DeliveryManagementSettings {
+  coordination_fee_enabled: boolean
+  coordination_fee_default_kes: number
+  outside_nairobi_manual_only: boolean
+}
+
+export interface OrderDeliveryFields {
+  rider_quotation_kes: number | null
+  coordination_fee_kes: number
+  delivery_fee_override_kes: number | null
+  delivery_fee_confirmed_by_customer: boolean
+  delivery_confirmed_at: string | null
+  delivery_notes: string | null
+  delivery_status: string | null
+  is_outside_nairobi: boolean
+}
+
 export interface ShopQuery {
   q?: string
   category?: string
