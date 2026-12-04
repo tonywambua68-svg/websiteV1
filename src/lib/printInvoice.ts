@@ -25,15 +25,6 @@ function methodLabel(method?: string): string {
   return (method || '').replace(/_/g, ' ') || '—'
 }
 
-function deliveryMethodLabel(deliveryMethod?: string): string {
-  if (!deliveryMethod) return 'Door Delivery'
-  const m = deliveryMethod.toLowerCase()
-  if (m.includes('door') || m.includes('delivery')) return 'Door Delivery'
-  if (m.includes('pickup') || m.includes('station')) return 'Pickup Station'
-  if (m.includes('parcel')) return 'Parcel Delivery'
-  return deliveryMethod.replace(/_/g, ' ')
-}
-
 function formatKES(amount: number): string {
   return new Intl.NumberFormat('en-KE', {
     style: 'currency',
@@ -43,7 +34,7 @@ function formatKES(amount: number): string {
   }).format(amount)
 }
 
-const LOGO_DATA_URI = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iNTYiIHZpZXdCb3g9IjAgMCAyMDAgNTYiIGZpbGw9Im5vbmUiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0ibG9nb0dyYWQiIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjAlIj48c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjMEExOTJGIi8+PHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMTY3NEU4Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTIsIDYpIj48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iNDQiIGhlaWdodD0iNDQiIHJ4PSI4IiBmaWxsPSIjMEExOTJGIi8+PHBhdGggZD0iTTYgNiBMNiAzOCBNNiAyMiBMMjIgNiBNMjIgNiBMMjIgMzggTTIyIDIyIEwzOCA2IE0zOCA2IEwzOCAzOCIgc3Ryb2tlPSIjMTY3NEU4IiBzdHJva2Utd2lkdGg9IjMuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPjx0ZXh0IHg9IjY0IiB5PSIzNiIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBSb2JvdG8sIHN5c3RlbS11aSwgLWFwcGxlLXN5c3RlbSwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxOCIgZm9udC13ZWlnaHQ9IjkwMCIgZmlsbD0iIzBBMTkyRiIgbGV0dGVyLXNwYWNpbmc9IjAuNSI+T1JFTUlURUNIPC90ZXh0Pjwvc3ZnPg=='
+const LOGO_DATA_URI = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iNTYiIHZpZXdCb3g9IjAgMCAyMDAgNTYiIGZpbGw9Im5vbmUiPjxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIyMDAiIGhlaWdodD0iNTYiIGZpbGw9IndoaXRlIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTIsIDYpIj48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iNDQiIGhlaWdodD0iNDQiIHJ4PSI4IiBmaWxsPSIjMEExOTJGIi8+PHBhdGggZD0iTTYgNiBMNiAzOCBNNiAyMiBMMjIgNiBNMjIgNiBMMjIgMzggTTIyIDIyIEwzOCA2IE0zOCA2IEwzOCAzOCIgc3Ryb2tlPSIjMTY3NEU4IiBzdHJva2Utd2lkdGg9IjMuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPjwvc3ZnPg=='
 
 const BUSINESS_NAME = 'OREMITECH'
 const BUSINESS_WEBSITE = 'oremitech.co.ke'
@@ -64,10 +55,12 @@ export function printInvoice(view: InvoiceView & { isProforma?: boolean }): void
   const docTitle = paid ? 'TAX INVOICE / RECEIPT' : 'PROFORMA INVOICE'
   const statusLabel = paid ? 'PAID' : 'PENDING'
   const statusColor = paid ? '#16a34a' : '#f59e0b'
+  const statusBg = paid ? '#DCFCE7' : '#FEF3C7'
   const statusTextColor = paid ? '#FFFFFF' : '#0A192F'
   const headerBg = isProforma ? '#FFFFFF' : '#0A192F'
   const headerColor = isProforma ? '#111827' : '#FFFFFF'
   const contactColor = isProforma ? '#4B5563' : '#94a3b8'
+  const borderColor = isProforma ? '#D1D5DB' : '#1674E8'
 
   const invoiceNumber = view.invoiceNumber
   const invoiceDate = dateLabel(view.issuedAt)
@@ -77,7 +70,7 @@ export function printInvoice(view: InvoiceView & { isProforma?: boolean }): void
   const customerAddress = view.customer.deliveryAddress || view.customer.billingAddress || '—'
   const orderRef = view.orderNumber || '—'
   const paymentMethod = methodLabel(view.payment.method)
-  const deliveryMethod = deliveryMethodLabel(view.deliveryMethod) || 'Door Delivery'
+  const deliveryMethod = 'Door Delivery'
   const paymentStatusText = paid ? 'PAID' : 'PENDING'
   const paymentStatusColor = paid ? '#16a34a' : '#f59e0b'
   const amountPaid = paid ? (view.amountPaid ?? view.total) : 0
@@ -109,7 +102,7 @@ export function printInvoice(view: InvoiceView & { isProforma?: boolean }): void
 
   const invoiceHtml = `
     <article style="font-family:'Inter','Roboto',system-ui,-apple-system,sans-serif; color:#111827; max-width:820px; margin:0 auto; background:#FFFFFF;">
-      <header style="display:flex; flex-direction:column; md:flex-direction:row; gap:16px; padding:32px; border-bottom:${isProforma ? '1px solid #D1D5DB' : '3px solid #1674E8'}; background:${headerBg}; color:${headerColor};">
+      <header style="display:flex; flex-direction:column; gap:16px; padding:32px; border-bottom:3px solid ${borderColor}; background:${headerBg}; color:${headerColor};">
         <div style="display:flex; align-items:flex-start; gap:12px;">
           <img src="${LOGO_DATA_URI}" alt="OREMITECH" style="width:48px;height:48px;" />
           <div style="display:flex; flex-direction:column;">
@@ -124,9 +117,9 @@ export function printInvoice(view: InvoiceView & { isProforma?: boolean }): void
         </div>
         <div style="text-align:right;">
           <div style="font-weight:900; font-size:24px; letter-spacing:0.5px; line-height:1.2;">${docTitle}</div>
-          <div style="display:inline-block; padding:4px 10px; border-radius:4px; font-size:10px; font-weight:bold; text-transform:uppercase; margin-top:8px; background:${statusColor === '#f59e0b' ? '#FEF3C7' : '#DCFCE7'}; color:${statusTextColor}; border:1px solid ${statusColor};">${statusLabel}</div>
+          <div style="display:inline-block; padding:4px 10px; border-radius:4px; font-size:10px; font-weight:bold; text-transform:uppercase; margin-top:8px; background:${statusBg}; color:${statusTextColor}; border:1px solid ${statusColor};">${statusLabel}</div>
           <div style="margin-top:12px; font-size:10px; font-weight:bold;">
-            <div>Invoice #: INV-${invoiceNumber}</div>
+            <div>Invoice #: ${invoiceNumber}</div>
             <div>Invoice Date: ${invoiceDate}</div>
           </div>
         </div>
@@ -175,31 +168,32 @@ export function printInvoice(view: InvoiceView & { isProforma?: boolean }): void
           <div style="font-size:10px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:#4B5563;">GRAND TOTAL</div>
         </div>
         <table style="width:100%; margin-top:16px; font-size:13px; border-collapse:collapse;">
-          <tr><td style="padding:6px 0; color:#4B5563;">Subtotal</td><td style="text-align:right; font-weight:bold; color:#111827; white-space:nowrap;">${formatKES(view.subtotal)}</td></tr>
-          ${Number(view.discount) > 0 ? '<tr><td style="padding:6px 0; color:#4B5563;">Discount</td><td style="text-align:right; font-weight:bold; color:#111827; white-space:nowrap;">−' + formatKES(view.discount) + '</td></tr>' : ''}
-          <tr><td style="padding:6px 0; color:#4B5563;">Delivery Fee</td><td style="text-align:right; font-weight:bold; color:#111827; white-space:nowrap;">${formatKES(view.deliveryFee)}</td></tr>
-          <tr><td style="padding:6px 0; color:#4B5563;">Amount Paid</td><td style="text-align:right; font-weight:bold; color:${paid ? '#16a34a' : '#111827'}; white-space:nowrap;">${formatKES(amountPaid)}</td></tr>
-          <tr><td style="padding:6px 0; font-size:10px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:#4B5563;">Balance Due</td><td style="text-align:right; font-weight:bold; color:${balanceColor}; white-space:nowrap;">${formatKES(balanceDue)}</td></tr>
+          <tr><td style="padding:6px 0; color:#4B5563;">Subtotal:</td><td style="text-align:right; font-weight:bold; color:#111827; white-space:nowrap;">${formatKES(view.subtotal)}</td></tr>
+          ${Number(view.discount) > 0 ? '<tr><td style="padding:6px 0; color:#4B5563;">Discount:</td><td style="text-align:right; font-weight:bold; color:#111827; white-space:nowrap;">−' + formatKES(view.discount) + '</td></tr>' : ''}
+          <tr><td style="padding:6px 0; color:#4B5563;">Delivery Fee:</td><td style="text-align:right; font-weight:bold; color:#111827; white-space:nowrap;">${formatKES(view.deliveryFee)}</td></tr>
+          <tr><td style="padding:6px 0; color:#4B5563;">Amount Paid:</td><td style="text-align:right; font-weight:bold; color:' + (paid ? '#16a34a' : '#111827') + '; white-space:nowrap;">${formatKES(amountPaid)}</td></tr>
+          <tr><td style="padding:6px 0; font-size:10px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:#4B5563;">Balance Due:</td><td style="text-align:right; font-weight:bold; color:' + balanceColor + '; white-space:nowrap;">${formatKES(balanceDue)}</td></tr>
         </table>
         ${paid && view.payment.reference ? '<div style="margin-top:16px; padding-top:16px; border-top:1px solid #D1D5DB; font-size:10px; color:#4B5563;">Transaction reference: ' + escapeHtml(view.payment.reference) + '</div>' : ''}
       </div>
 
       <footer style="padding:24px 32px; border-top:1px solid #D1D5DB; page-break-inside:avoid;">
-        <div style="background:#F1F5F9; border-radius:6px; padding:16px; margin-bottom:20px;">
+        <div style="background:#F1F5F9; border-radius:6px; padding:16px; margin-bottom:24px;">
           <p style="font-size:10px; color:#4B5563; line-height:1.6; margin:0;">
             Thank you for your purchase. This OREMITECH invoice represents our commitment to quality. For your convenience,
             returns are accepted within 30 days with the original receipt. Warranty covers defects in materials and workmanship
             for 1 year. Please retain this document for your records. For support, contact us at the details below.
           </p>
         </div>
-        <div style="display:flex; justify-content:center; align-items:center; gap:12px; font-size:10px; color:#4B5563; border-top:1px solid #D1D5DB; padding-top:12px;">
-          <span>${BUSINESS_WEBSITE}</span>
-          <span style="width:1px;height:10px;background:#D1D5DB;display:inline-block;margin:0 4px;"></span>
-          <span>${BUSINESS_EMAIL}</span>
-          <span style="width:1px;height:10px;background:#D1D5DB;display:inline-block;margin:0 4px;"></span>
-          <span>${BUSINESS_PHONE}</span>
-          <span style="width:1px;height:10px;background:#D1D5DB;display:inline-block;margin:0 4px;"></span>
-          <span>${BUSINESS_LOCATION}</span>
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; font-size:10px; color:#4B5563; border-top:1px solid #D1D5DB; padding-top:12px; flex-wrap:wrap;">
+          <div style="display:flex; flex-direction:column; gap:2px;">
+            <span>${BUSINESS_WEBSITE}</span>
+            <span>${BUSINESS_EMAIL}</span>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:2px;">
+            <span>${BUSINESS_PHONE}</span>
+            <span>${BUSINESS_LOCATION}</span>
+          </div>
         </div>
       </footer>
     </article>

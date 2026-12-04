@@ -110,11 +110,16 @@ export default function InvoiceDocument({ view }: { view: InvoiceView }) {
   const businessPhone = view.business.phone || '+254 143 198 930'
   const businessLocation = view.business.location || 'Nairobi, Kenya'
 
+  const headerBg = isProforma ? '#FFFFFF' : '#0A192F'
+  const headerColor = isProforma ? '#111827' : '#FFFFFF'
+  const contactColor = isProforma ? '#4B5563' : '#94a3b8'
+  const borderColor = isProforma ? '#D1D5DB' : '#1674E8'
+
   return (
     <article className="invoice-print-root mx-auto w-full max-w-[820px] bg-white text-[#111827] print:max-w-none print:shadow-none print:border-0" style={{ fontFamily: 'Inter, Roboto, system-ui, -apple-system, sans-serif', color: '#111827' }}>
       {/* ============ SPLIT TOP HEADER ============ */}
       <header className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 px-8 py-8 print:px-8 invoice-print-header page-break-inside-avoid"
-              style={{ background: isProforma ? '#FFFFFF' : '#0A192F', color: isProforma ? '#111827' : '#FFFFFF', borderBottom: isProforma ? '1px solid #D1D5DB' : '3px solid #1674E8' }}>
+              style={{ background: headerBg, color: headerColor, borderBottom: `3px solid ${borderColor}` }}>
         {/* Left Column: Logo + company details */}
         <div className="flex items-start gap-4">
           <div className="flex items-center gap-3">
@@ -138,17 +143,17 @@ export default function InvoiceDocument({ view }: { view: InvoiceView }) {
           </div>
         </div>
 
-        {/* Right Column: Navy banner block */}
+        {/* Right Column: Title + status badge + invoice meta */}
         <div className={`text-right ${isProforma ? 'flex-1' : ''} page-break-inside-avoid`}>
           <p className="font-display text-2xl font-black tracking-wide leading-tight invoice-print-title"
-             style={{ color: isProforma ? '#0A192F' : '#FFFFFF' }}>
+             style={{ color: headerColor }}>
             {docTitle}
           </p>
           <span className={`mt-1.5 inline-block px-3 py-1 rounded text-[10px] font-bold uppercase ${statusColor}`}>
             {statusLabel}
           </span>
           <div className="mt-3 space-y-1 text-right">
-            <p className={`text-xs font-bold ${isProforma ? 'text-[#4B5563]' : 'text-[#94a3b8]'}`}>Invoice #: INV-{invoiceNumber}</p>
+            <p className={`text-xs font-bold ${isProforma ? 'text-[#4B5563]' : 'text-[#94a3b8]'}`}>Invoice #: {invoiceNumber}</p>
             <p className={`text-xs font-bold ${isProforma ? 'text-[#4B5563]' : 'text-[#94a3b8]'}`}>Invoice Date: {invoiceDate}</p>
           </div>
         </div>
@@ -246,25 +251,25 @@ export default function InvoiceDocument({ view }: { view: InvoiceView }) {
               <span className="text-xl font-black text-[#0A192F]">{formatKES(view.total)}</span>
             </div>
             <div className="flex justify-between text-sm mb-1">
-              <span className="text-[#4B5563]">Subtotal</span>
+              <span className="text-[#4B5563]">Subtotal:</span>
               <span className="font-semibold text-[#111827]">{formatKES(view.subtotal)}</span>
             </div>
             {Number(view.discount) > 0 && (
               <div className="flex justify-between text-sm mb-1">
-                <span className="text-[#4B5563]">Discount</span>
+                <span className="text-[#4B5563]">Discount:</span>
                 <span className="font-semibold text-[#111827]">−{formatKES(view.discount)}</span>
               </div>
             )}
             <div className="flex justify-between text-sm mb-3">
-              <span className="text-[#4B5563]">Delivery Fee</span>
+              <span className="text-[#4B5563]">Delivery Fee:</span>
               <span className="font-semibold text-[#111827]">{formatKES(view.deliveryFee)}</span>
             </div>
             <div className="flex justify-between text-sm mb-1">
-              <span className="text-[#4B5563]">Amount Paid</span>
+              <span className="text-[#4B5563]">Amount Paid:</span>
               <span className={`font-semibold ${paid ? 'text-[#16a34a]' : 'text-[#111827]'}`}>{formatKES(amountPaid)}</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#4B5563]">Balance Due</span>
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#4B5563]">Balance Due:</span>
               <span className={`font-bold ${balanceDue > 0 ? 'text-[#b45309]' : 'text-[#16a34a]'}`}>{formatKES(balanceDue)}</span>
             </div>
             {paid && view.payment.reference && (
@@ -278,21 +283,22 @@ export default function InvoiceDocument({ view }: { view: InvoiceView }) {
 
       {/* ============ FOOTER POLICY BOX & CONTACT BAR ============ */}
       <footer className="border-t border-[#D1D5DB] px-8 py-6 invoice-print-footer page-break-inside-avoid">
-        <div className="bg-[#F1F5F9] rounded-lg p-5 mb-5">
+        <div className="bg-[#F1F5F9] rounded-lg p-5 mb-6">
           <p className="text-[10px] text-[#4B5563] leading-relaxed">
             Thank you for your purchase. This OREMITECH invoice represents our commitment to quality. For your convenience,
             returns are accepted within 30 days with the original receipt. Warranty covers defects in materials and workmanship
             for 1 year. Please retain this document for your records. For support, contact us at the details below.
           </p>
         </div>
-        <div className="flex justify-center items-center gap-4 text-[10px] text-[#4B5563] border-t border-[#D1D5DB] pt-4">
-          <span>{businessWebsite}</span>
-          <span className="w-px h-3 bg-[#D1D5DB] mx-1" />
-          <span>{businessEmail}</span>
-          <span className="w-px h-3 bg-[#D1D5DB] mx-1" />
-          <span>{businessPhone}</span>
-          <span className="w-px h-3 bg-[#D1D5DB] mx-1" />
-          <span>{businessLocation}</span>
+        <div className="flex justify-between items-center gap-4 text-[10px] text-[#4B5563] border-t border-[#D1D5DB] pt-4 flex-wrap">
+          <div className="space-y-1">
+            <span>{businessWebsite}</span>
+            <span>{businessEmail}</span>
+          </div>
+          <div className="space-y-1">
+            <span>{businessPhone}</span>
+            <span>{businessLocation}</span>
+          </div>
         </div>
       </footer>
     </article>

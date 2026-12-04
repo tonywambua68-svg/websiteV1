@@ -10,7 +10,7 @@ import { trackActivity } from '@/lib/activity'
 import { triggerEmailOutbox } from '@/lib/emailTrigger'
 import { requestInvoice, openInvoiceDownload } from '@/lib/invoice'
 import { printInvoice } from '@/lib/printInvoice'
-import type { InvoiceView } from '@/components/invoice/InvoiceDocument'
+import type { InvoiceView, InvoiceViewItem } from '@/components/invoice/InvoiceDocument'
 
 type OrderItem = { name: string; quantity: number; unit_price: number; line_total: number; fulfilment: string }
 type OrderReceipt = {
@@ -299,7 +299,7 @@ export default function OrderConfirmation() {
               </button>
             )}
             <button type="button" onClick={() => {
-              const phone = initial.phone || sessionStorage.getItem(`${STK_PERSIST_KEY}_phone`)
+              const phone = (initial.phone || sessionStorage.getItem(`${STK_PERSIST_KEY}_phone`)) || undefined
               const inv = buildInvoiceView(order, phone)
               if (inv) printInvoice(inv)
             }} className="btn btn-outline text-xs font-bold"><Download className="mr-2 h-4 w-4" />Print / Save PDF</button>
