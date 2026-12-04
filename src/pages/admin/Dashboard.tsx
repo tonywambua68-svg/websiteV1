@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import AdminLayout from './AdminLayout'
 import { getSupabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { formatKES, formatNairobi } from '@/lib/commerce'
 import { downloadCsv } from '@/lib/csv'
+import { NavButton } from '@/components/admin/NavButton'
 import {
   DollarSign,
   ShoppingCart,
@@ -141,7 +142,7 @@ function MetricCard({ title, value, growthValue, spark, color, icon: Icon, to, c
   icon: LucideIcon; to: string; caption?: string;
 }) {
   return (
-    <Link to={to} className="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-white p-3 shadow-sm transition hover:shadow-md">
+    <div className="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-white p-3 shadow-sm transition hover:shadow-md">
       <div className="flex items-center justify-between gap-1">
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ backgroundColor: `${color}1A` }}>
           <Icon className="h-4 w-4" style={{ color }} />
@@ -154,7 +155,8 @@ function MetricCard({ title, value, growthValue, spark, color, icon: Icon, to, c
         <span className="min-w-0 truncate text-[9px] text-slate-400">{caption}</span>
         <span className="shrink-0"><Sparkline data={spark} color={color} /></span>
       </div>
-    </Link>
+      <NavButton label={`Open ${title}`} to={to} variant="ghost" size="sm" className="mt-2 w-full" />
+    </div>
   )
 }
 
@@ -406,11 +408,27 @@ export default function AdminDashboard() {
   const { user } = useAuthStore()
   const isOwner = user?.role === 'owner'
   const canViewSales = user?.role === 'owner' || user?.role === 'manager' || user?.role === 'sales_assistant'
+  const navigate = useNavigate()
+  const navigateTo = (to: string) => navigate(to)
 
   const [period, setPeriod] = useState<Period>('30D')
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState<string | null>(null)
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
+  const [currentGreeting, setCurrentGreeting] = useState(greeting())
+  const [currentDate, setCurrentDate] = useState(() => {
+    const d = new Date()
+    return new Intl.DateTimeFormat('en-KE', { timeZone: 'Africa/Nairobi', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d)
+  })
+
+  // Keep the greeting and date current even if the dashboard stays open across time boundaries.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentGreeting(greeting())
+      setCurrentDate(new Intl.DateTimeFormat('en-KE', { timeZone: 'Africa/Nairobi', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()))
+    }, 60000)
+    return () => clearInterval(timer)
+  }, [])
 
   const [metrics, setMetrics] = useState({
     todaySales: 0, todayOrders: 0, monthSales: 0, monthNetSales: 0, completedOrders: 0,
@@ -677,11 +695,11 @@ export default function AdminDashboard() {
             </div>
           )}
 
-          {/* Greeting */}
-          <div className="mb-4 min-w-0">
-            <h1 className="font-display text-2xl font-bold text-[#101828] tracking-tight">{greeting()}, {user?.full_name?.split(' ')[0] || 'Admin'}! <span role="img" aria-label="wave">👋</span></h1>
-            <p className="mt-1 text-[11px] text-muted">Here's what's happening with your store today.</p>
-          </div>
+      {/* Greeting */}
+      <div className="mb-4 min-w-0">
+        <h1 className="font-display text-2xl font-bold text-[#101828] tracking-tight">{currentGreeting}, {user?.full_name?.split(' ')[0] || 'Admin'}! <span role="img" aria-label="wave">👋</span></h1>
+        <p className="mt-1 text-[11px] text-muted">{currentDate} · Here's what's happening with your store today.</p>
+      </div>
 
       {/* Four KPI cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -720,14 +738,19 @@ export default function AdminDashboard() {
               { label: 'Bulk Enquiries', sub: 'New requests', count: activity.bulk, color: '#EAB308', icon: Package, to: '/admin/business-enquiries' },
               { label: 'Returns & Refunds', sub: 'Needs review', count: activity.returns, color: '#6B7280', icon: RotateCcw, to: '/admin/returns' },
             ].map((row) => (
-              <Link key={row.label} to={row.to} className={`flex items-center gap-3 rounded-lg px-2 py-1.5 transition ${row.count === 0 ? 'text-slate-400 bg-slate-50/50' : 'hover:bg-mist'}`}>
+              <button
+                key={row.label}
+                type="button"
+                onClick={() => navigateTo(row.to)}
+                className={`flex w-full items-center gap-3 rounded-lg px-2 py-1.5 transition ${row.count === 0 ? 'text-slate-400 bg-slate-50/50' : 'hover:bg-mist'}`}
+              >
                 <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${row.count === 0 ? 'bg-slate-100' : `${row.color}1A`}`}><row.icon className={`h-4 w-4 ${row.count === 0 ? 'text-slate-400' : ''}`} style={{ color: row.count === 0 ? undefined : row.color }} /></span>
                 <div className="min-w-0 flex-1">
                   <p className={`truncate text-xs font-bold ${row.count === 0 ? 'text-slate-400' : 'text-[#101828]'}`}>{row.label}</p>
                   <p className={`truncate text-[10px] ${row.count === 0 ? 'text-slate-400' : 'text-slate-400'}`}>{row.sub}</p>
                 </div>
                 <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${row.count === 0 ? 'text-slate-400 bg-slate-200' : 'text-white'}`} style={{ backgroundColor: row.count === 0 ? '#E5E7EB' : row.color }}>{row.count}</span>
-              </Link>
+              </button>
             ))}
           </div>
         </section>
@@ -738,7 +761,7 @@ export default function AdminDashboard() {
         <section className="min-w-0 rounded-xl border border-line bg-white p-3 shadow-sm">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="font-display text-sm font-bold text-[#101828]">Top Products</h2>
-            <Link to="/admin/product-reports" className="text-[10px] font-bold text-[#1674E8] hover:underline">View all</Link>
+            <NavButton label="View all products" to="/admin/product-reports" variant="ghost" size="sm" />
           </div>
           <div className="space-y-2">
             {topProducts.length === 0 ? (
@@ -764,7 +787,7 @@ export default function AdminDashboard() {
         <section className="min-w-0 rounded-xl border border-line bg-white p-3 shadow-sm">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="font-display text-sm font-bold text-[#101828]">Sales by Category</h2>
-            <Link to="/admin/sales-insights" className="text-[10px] font-bold text-[#1674E8] hover:underline">View all</Link>
+            <NavButton label="View category reports" to="/admin/sales-insights" variant="ghost" size="sm" />
           </div>
           <Donut slices={categorySlices} centerLabel="Total" centerValue={formatKES(categorySlices.reduce((s, d) => s + d.value, 0))} />
         </section>
@@ -772,7 +795,7 @@ export default function AdminDashboard() {
         <section className="min-w-0 rounded-xl border border-line bg-white p-3 shadow-sm">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="font-display text-sm font-bold text-[#101828]">Payment Methods</h2>
-            <Link to="/admin/orders" className="text-[10px] font-bold text-[#1674E8] hover:underline">View all</Link>
+            <NavButton label="View payments" to="/admin/orders" variant="ghost" size="sm" />
           </div>
           <Donut slices={paymentSlices} centerLabel="Online" centerValue={`${paymentOnlinePct}%`} />
         </section>
@@ -851,9 +874,9 @@ export default function AdminDashboard() {
               <p className="mt-1 text-xs text-white/90">Set a monthly revenue goal to track your progress.</p>
             )}
           </div>
-          <Link to="/admin/sales-insights" className="relative mt-4 inline-flex items-center justify-center gap-1.5 rounded-lg bg-white px-3 py-2 text-xs font-extrabold text-[#1674E8] hover:bg-white/90">
+          <button type="button" onClick={() => navigateTo('/admin/sales-insights')} className="relative mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-white px-3 py-2 text-xs font-extrabold text-[#1674E8] hover:bg-white/90 transition-colors">
             View Detailed Reports <ChevronRight className="h-4 w-4" />
-          </Link>
+          </button>
         </section>
       </div>
 
@@ -861,13 +884,18 @@ export default function AdminDashboard() {
       <section className="mt-4 rounded-xl border border-line bg-white p-3 shadow-sm">
         <div className="mb-2 flex items-center justify-between">
           <h2 className="font-display text-sm font-bold text-[#101828]">Recent Orders</h2>
-          <Link to="/admin/orders" className="text-[10px] font-bold text-[#1674E8] hover:underline">View all</Link>
+          <NavButton label="View all orders" to="/admin/orders" variant="ghost" size="sm" />
         </div>
         <div className="space-y-1.5">
           {recentOrders.length === 0 ? (
             <p className="text-xs text-slate-400">No orders yet.</p>
           ) : recentOrders.map((o) => (
-            <Link key={o.id} to="/admin/orders" className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-mist">
+            <button
+              key={o.id}
+              type="button"
+              onClick={() => void navigateTo('/admin/orders')}
+              className="flex w-full items-center gap-3 rounded-lg px-2 py-2 hover:bg-mist transition-colors"
+            >
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#1674E8]/10 text-[#1674E8]"><Receipt className="h-4 w-4" /></span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-bold text-[#101828]">#{o.order_number}</p>
@@ -875,7 +903,7 @@ export default function AdminDashboard() {
               </div>
               <span className="shrink-0 text-xs font-extrabold text-[#101828]">{formatKES(o.total)}</span>
               <StatusBadge status={o.status} />
-            </Link>
+            </button>
           ))}
         </div>
         {lastUpdated && <p className="mt-2 text-right text-[10px] text-slate-400">Last updated {lastUpdated.toLocaleTimeString('en-KE')}</p>}
@@ -913,10 +941,10 @@ export default function AdminDashboard() {
         <section className="rounded-xl border border-line bg-white p-3 shadow-sm">
           <h2 className="mb-3 font-display text-sm font-bold text-[#101828]">Quick Actions</h2>
           <div className="grid grid-cols-2 gap-2">
-            <Link to="/admin/orders" className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-line bg-white p-2.5 text-xs font-bold text-[#101828] hover:bg-mist transition"><ShoppingCart className="h-4 w-4" /> View Orders</Link>
-            <Link to="/admin/products/new" className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-line bg-white p-2.5 text-xs font-bold text-[#101828] hover:bg-mist transition"><Plus className="h-4 w-4" /> Add Product</Link>
-            <Link to="/admin/inventory" className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-line bg-white p-2.5 text-xs font-bold text-[#101828] hover:bg-mist transition"><Boxes className="h-4 w-4" /> Check Stock</Link>
-            <Link to="/admin/sales-insights" className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-line bg-white p-2.5 text-xs font-bold text-[#101828] hover:bg-mist transition"><BarChart3 className="h-4 w-4" /> View Reports</Link>
+            <button type="button" onClick={() => navigateTo('/admin/orders')} className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-line bg-white p-2.5 text-xs font-bold text-[#101828] hover:bg-mist transition-colors"><ShoppingCart className="h-4 w-4" /> View Orders</button>
+            <button type="button" onClick={() => navigateTo('/admin/products/new')} className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-line bg-white p-2.5 text-xs font-bold text-[#101828] hover:bg-mist transition-colors"><Plus className="h-4 w-4" /> Add Product</button>
+            <button type="button" onClick={() => navigateTo('/admin/inventory')} className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-line bg-white p-2.5 text-xs font-bold text-[#101828] hover:bg-mist transition-colors"><Boxes className="h-4 w-4" /> Check Stock</button>
+            <button type="button" onClick={() => navigateTo('/admin/sales-insights')} className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-line bg-white p-2.5 text-xs font-bold text-[#101828] hover:bg-mist transition-colors"><BarChart3 className="h-4 w-4" /> View Reports</button>
           </div>
         </section>
       </section>

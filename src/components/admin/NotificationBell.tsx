@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { Bell, X, Mail, RotateCcw, AlertTriangle, Package, CreditCard, MessageSquare, Users, Zap, Check, ChevronRight } from 'lucide-react'
 import { useAdminNotifications } from '@/hooks/useAdminNotifications'
 import { formatNairobi } from '@/lib/commerce'
+import { useNavigate } from 'react-router-dom'
 
 const CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   order: Package,
@@ -33,6 +34,7 @@ export default function NotificationBell() {
   const [filter, setFilter] = useState<'all' | 'unread'>('all')
   const bellRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+  const navigate = useNavigate()
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -141,7 +143,7 @@ export default function NotificationBell() {
                       <button
                         type="button"
                         onClick={() => {
-                          if (n.href) window.location.href = n.href
+                          if (n.href) navigate(n.href)
                           if (!n.read_at) markAsRead(n.id)
                           setOpen(false)
                         }}
@@ -186,7 +188,7 @@ export default function NotificationBell() {
           <div className="border-t border-line px-4 py-3">
             <button
               type="button"
-              onClick={() => { window.location.href = '/admin/activity-centre'; setOpen(false); }}
+              onClick={() => { navigate('/admin/orders'); setOpen(false); }}
               className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-bold text-white bg-primary rounded-lg hover:bg-primary/90 transition-colors"
             >
               <Mail className="h-4 w-4" />
