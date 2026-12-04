@@ -337,6 +337,11 @@ export default function OrderDetail() {
           </div>
         </div>
         <div className="mt-3 flex gap-2">
+          {order?.customer_id && (
+            <button type="button" onClick={() => navigate(`/admin/customers/${order.customer_id}`)} className="flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-2 text-xs font-bold text-ink hover:bg-mist transition-colors">
+              <User className="h-3.5 w-3.5" /> View Customer Profile
+            </button>
+          )}
           {customer.phone !== '—' && (
             <button type="button" onClick={() => window.location.href = `tel:${customer.phone}`} className="flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-2 text-xs font-bold text-ink hover:bg-mist transition-colors">
               <Phone className="h-3.5 w-3.5" /> Call Customer
