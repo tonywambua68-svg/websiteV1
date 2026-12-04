@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router-dom'
 import AdminLayout from './AdminLayout'
 import { getSupabase } from '@/lib/supabase'
 import { triggerEmailOutbox } from '@/lib/emailTrigger'
@@ -94,6 +95,7 @@ export default function AdminOrders() {
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize] = useState(20)
   const [openMenu, setOpenMenu] = useState<{ id: string; top: number; left: number } | null>(null)
+  const navigate = useNavigate()
 
   useEffect(() => {
     if (!openMenu) return
@@ -259,7 +261,7 @@ export default function AdminOrders() {
           {/* View Order */}
           <button
             type="button"
-            onClick={() => setSelectedOrder(ord)}
+            onClick={() => navigate(`/admin/orders/${ord.id}`)}
             className="inline-flex items-center justify-center rounded-lg p-1.5 text-muted hover:text-teal transition-colors"
             title="View order details"
           >
