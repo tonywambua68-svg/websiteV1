@@ -84,8 +84,7 @@ begin
     and not exists (
       select 1 from public.abandoned_carts ac
       where ac.cart_id = c.id and ac.status = 'active'
-    )
-  on conflict do nothing;
+    );
 
   get diagnostics v_count = row_count;
 
