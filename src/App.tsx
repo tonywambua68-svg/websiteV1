@@ -46,6 +46,7 @@ const AdminResearch = lazy(() => import('@/pages/admin/Research'))
 const AdminSuppliers = lazy(() => import('@/pages/admin/Suppliers'))
 const AdminEmployees = lazy(() => import('@/pages/admin/Employees'))
 const AdminCustomers = lazy(() => import('@/pages/admin/Customers'))
+const AdminCustomerDetail = lazy(() => import('@/pages/admin/CustomerDetail'))
 const AdminFinance = lazy(() => import('@/pages/admin/Finance'))
 const AdminSettings = lazy(() => import('@/pages/admin/Settings'))
 const AdminDeliveryZones = lazy(() => import('@/pages/admin/DeliveryZones'))
@@ -139,6 +140,7 @@ function App() {
         <Route path="admin/suppliers" element={<AdminSuppliers />} />
         <Route path="admin/employees" element={<AdminEmployees />} />
         <Route path="admin/customers" element={<AdminCustomers />} />
+        <Route path="admin/customers/:id" element={<AdminCustomerDetail />} />
         <Route path="admin/finance" element={<AdminFinance />} />
         <Route path="admin/settings" element={<AdminSettings />} />
         <Route path="admin/delivery-zones" element={<AdminDeliveryZones />} />

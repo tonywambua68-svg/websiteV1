@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Search, Users, ShoppingBag, MessageSquare, Mail, Phone, Calendar } from 'lucide-react'
 import AdminLayout from '@/pages/admin/AdminLayout'
 import { getSupabase } from '@/lib/supabase'
@@ -42,6 +42,7 @@ export default function AdminCustomers() {
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [activeId, setActiveId] = useState<string | null>(null)
+  const navigate = useNavigate()
 
   useEffect(() => {
     const supabase = getSupabase()
@@ -116,7 +117,7 @@ export default function AdminCustomers() {
                 {rows.map((r) => (
                   <tr
                     key={r.cust.id}
-                    onClick={() => setActiveId(r.cust.id)}
+                    onClick={() => navigate(`/admin/customers/${r.cust.id}`)}
                     className={`cursor-pointer border-t border-line hover:bg-blue-50/50 ${activeId === r.cust.id ? 'bg-blue-50/60' : ''}`}
                   >
                     <td className="px-4 py-2.5 font-bold text-ink">{r.cust.full_name}</td>
