@@ -67,6 +67,7 @@ const AdminNewsletter = lazy(() => import('@/pages/admin/Newsletter'))
 const AdminEmailLog = lazy(() => import('@/pages/admin/EmailLog'))
 const AdminInvoices = lazy(() => import('@/pages/admin/Invoices'))
 const AdminSupport = lazy(() => import('@/pages/admin/Support'))
+const AdminActivityCentre = lazy(() => import('@/pages/admin/ActivityCentre'))
 
 const AdminFallback = (
   <div className="grid min-h-[50vh] place-items-center text-sm text-muted">Loading…</div>
@@ -158,6 +159,7 @@ function App() {
         <Route path="admin/email-log" element={<AdminEmailLog />} />
         <Route path="admin/invoices" element={<AdminInvoices />} />
         <Route path="admin/support" element={<AdminSupport />} />
+        <Route path="admin/activity-centre" element={<AdminActivityCentre />} />
 
         {/* Employee routes — protected by Guard inside EmployeeLayout */}
         <Route path="employee" element={<EmployeeLayout />} />

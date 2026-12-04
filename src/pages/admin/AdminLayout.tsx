@@ -192,17 +192,17 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                   const Icon = item.icon
                   const active = isActive(item.to)
                   return (
-                    <Link
+                    <button
                       key={item.label}
-                      to={item.to}
-                      onClick={() => setMobileOpen(false)}
-                      className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-bold transition ${
+                      type="button"
+                      onClick={() => { navigate(item.to); setMobileOpen(false) }}
+                      className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-bold transition ${
                         active ? 'bg-[#1674E8] text-white shadow-sm' : 'text-slate-400 hover:bg-white/5 hover:text-white'
                       }`}
                     >
                       <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
                       <span className="truncate">{item.label}</span>
-                    </Link>
+                    </button>
                   )
                 })}
               </div>
@@ -263,7 +263,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setProfileOpen(false)} />
                     <div className="absolute right-0 top-full z-50 mt-1 w-48 rounded-lg border border-line bg-white py-1 shadow-xl">
-                      <Link to="/account" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-ink hover:bg-mist"><Users className="h-3.5 w-3.5" /> My Account</Link>
+                      <button type="button" onClick={() => { navigate('/account'); setProfileOpen(false) }} className="flex w-full items-center gap-2 px-3 py-2 text-xs font-bold text-ink hover:bg-mist"><Users className="h-3.5 w-3.5" /> My Account</button>
                       <button type="button" onClick={() => logout().then(() => navigate('/login'))} className="flex w-full items-center gap-2 px-3 py-2 text-xs font-bold text-[#DC2626] hover:bg-mist"><LogOut className="h-3.5 w-3.5" /> Log out</button>
                     </div>
                   </>
@@ -302,9 +302,9 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
               <Icon className="h-5 w-5" /> {item.label}
             </button>
           ) : (
-            <Link key={item.label} to={item.to} className={`flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-bold ${active ? 'text-[#1674E8]' : 'text-slate-500'}`}>
+            <button key={item.label} type="button" onClick={() => navigate(item.to)} className={`flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-bold ${active ? 'text-[#1674E8]' : 'text-slate-500'}`}>
               <Icon className="h-5 w-5" /> {item.label}
-            </Link>
+            </button>
           )
         })}
       </nav>

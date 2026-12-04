@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import AdminLayout from './AdminLayout'
 import { getSupabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
@@ -680,7 +680,7 @@ export default function AdminDashboard() {
         <>
           {canViewSales && <button type="button" onClick={exportCsv} className="btn btn-outline !h-9 gap-1.5 text-xs font-bold"><Download className="h-3.5 w-3.5" /> Export</button>}
           <button type="button" onClick={() => void load()} disabled={loading} className="btn btn-outline !h-9 gap-1.5 text-xs font-bold disabled:opacity-50"><RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh</button>
-          <Link to="/admin/products/new" className="btn btn-primary !h-9 text-xs font-bold"><Plus className="h-4 w-4" /> Add Product</Link>
+          <button type="button" onClick={() => navigate('/admin/products/new')} className="btn btn-primary !h-9 text-xs font-bold"><Plus className="h-4 w-4" /> Add Product</button>
         </>
       }
     >

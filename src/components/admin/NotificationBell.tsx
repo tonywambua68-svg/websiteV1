@@ -188,11 +188,11 @@ export default function NotificationBell() {
           <div className="border-t border-line px-4 py-3">
             <button
               type="button"
-              onClick={() => { navigate('/admin/orders'); setOpen(false); }}
+              onClick={() => { navigate('/admin/activity-centre'); setOpen(false); }}
               className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-bold text-white bg-primary rounded-lg hover:bg-primary/90 transition-colors"
             >
               <Mail className="h-4 w-4" />
-              View all activity
+              View All Notifications
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
