@@ -92,6 +92,7 @@ export type EmailEvent =
   | 'ORDER_PROCESSING' | 'ORDER_PACKED' | 'ORDER_DISPATCHED' | 'ORDER_DELIVERED'
   | 'ORDER_CANCELLED' | 'REFUND_CONFIRMATION' | 'WELCOME' | 'ADMIN_NEW_ORDER'
   | 'ADMIN_PAYMENT_NOTIFICATION' | 'BUSINESS_QUOTATION' | 'NEWSLETTER_WELCOME'
+  | 'SUPPORT_REPLY'
 
 export type SenderCategory = 'orders' | 'support' | 'updates'
 
@@ -113,6 +114,7 @@ export const RESEND_TEMPLATE_IDS: Record<EmailEvent, string | null> = {
   ADMIN_PAYMENT_NOTIFICATION: 'f0ddbcad-d1a4-4456-8fe4-dbfc5e16f554',
   BUSINESS_QUOTATION: null,
   NEWSLETTER_WELCOME: '780057f5-472b-497d-9cd4-e505cd57c530',
+  SUPPORT_REPLY: null,
 }
 
 interface EventConfig { envKey: string; sender: SenderCategory; subject: string }
@@ -133,6 +135,7 @@ export const EMAIL_EVENTS: Record<EmailEvent, EventConfig> = {
   ADMIN_PAYMENT_NOTIFICATION: { envKey: 'RESEND_ADMIN_PAYMENT_TEMPLATE_ID', sender: 'orders', subject: 'Payment received {{order_number}}' },
   BUSINESS_QUOTATION: { envKey: 'RESEND_BUSINESS_QUOTATION_TEMPLATE_ID', sender: 'support', subject: 'OREMITECH quotation {{reference}}' },
   NEWSLETTER_WELCOME: { envKey: 'RESEND_NEWSLETTER_WELCOME_TEMPLATE_ID', sender: 'updates', subject: 'Welcome to OREMITECH updates' },
+  SUPPORT_REPLY: { envKey: 'RESEND_SUPPORT_REPLY_TEMPLATE_ID', sender: 'support', subject: 'OREMITECH Support: Re: {{reference}}' },
 }
 
 export function senderFor(category: SenderCategory): string {
@@ -167,6 +170,7 @@ export function eventForTemplate(template: string): EmailEvent | null {
     case 'order_cancelled': return 'ORDER_CANCELLED'
     case 'order_processing': return 'ORDER_PROCESSING'
     case 'order_packed': return 'ORDER_PACKED'
+    case 'support_reply': return 'SUPPORT_REPLY'
     default: return null
   }
 }
@@ -249,5 +253,14 @@ export function buildVariables(event: EmailEvent, ctx: TemplateContext): Record<
   base.BUSINESS_NAME = String(s.business_name || BRAND.name)
   if (event === 'INVOICE') base.INVOICE_NUMBER = `INV-${orderNumber}`
   if (event === 'BUSINESS_QUOTATION') base.REFERENCE = String(ctx.meta?.reference || '')
+  if (event === 'SUPPORT_REPLY') {
+    base.CUSTOMER_NAME = String(ctx.meta?.customer_name || '')
+    base.CUSTOMER_EMAIL = String(ctx.meta?.customer_email || '')
+    base.SENDER_NAME = String(ctx.meta?.sender_name || '')
+    base.REPLY_BODY = String(ctx.meta?.reply_body || '')
+    base.INQUIRY_REFERENCE = String(ctx.meta?.inquiry_reference || '')
+    base.SUPPORT_EMAIL = 'support@mail.oremitech.co.ke'
+    base.SUPPORT_PHONE = String(s.store_phone || s.whatsapp_e164 || '0143198930')
+  }
   return base
 }

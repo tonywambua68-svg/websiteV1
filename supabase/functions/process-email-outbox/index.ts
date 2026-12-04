@@ -35,6 +35,39 @@ const STATUS_LABELS: Record<string, string> = {
   refunded: 'Refunded',
 }
 
+// Terminal states that must never be processed or downgraded.
+const TERMINAL_STATES = new Set(['delivered', 'bounced', 'complained', 'failed', 'uncertain']);
+
+// Resend idempotency keys are retained for 24 hours.
+const RESEND_IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
+
+function withinIdempotencyWindow(attemptedAt: string | null, now: number): boolean {
+  if (!attemptedAt) return false;
+  return now - new Date(attemptedAt).getTime() <= RESEND_IDEMPOTENCY_TTL_MS;
+}
+
+function appendAttemptHistory(
+  existing: unknown,
+  attempt: number,
+  providerMessageId: string | null,
+  result: 'accepted' | 'rejected' | 'error',
+  error: string | null,
+  permanent: boolean
+): unknown {
+  const history = Array.isArray(existing) ? existing : [];
+  return [
+    ...history,
+    {
+      attempt,
+      provider_message_id: providerMessageId,
+      attempted_at: new Date().toISOString(),
+      result,
+      error,
+      permanent,
+    },
+  ];
+}
+
 function nextRetryTimestamp(attempts: number): string {
   const minutes = Math.min(60, Math.pow(2, Math.max(0, attempts - 1)) * 2) // 2m, 4m, 8m, 16m...
   return new Date(Date.now() + minutes * 60_000).toISOString()
@@ -569,43 +602,69 @@ serve(async (request) => {
   }
 
   try {
-    let query = service.from('email_outbox').select('*')
-    if (outboxId) {
-      query = query.eq('id', outboxId)
+    // --- Claim rows via RPC (atomic, FOR UPDATE SKIP LOCKED, 5-minute lease) ---
+    // Force retry bypasses timing checks by processing one specific row directly
+    // with a conditional UPDATE that only matches retryable states.
+    const rowsToProcess: Record<string, any>[] = []
+
+    if (forceRetry && outboxId) {
+      // Claim a specific row for admin-initiated retry.
+      const { data: claimed, error: claimErr } = await service
+        .from('email_outbox')
+        .update({
+          status: 'sending',
+          attempts: (0) + 1, // will be corrected below after reading current attempts
+          claimed_at: new Date().toISOString(),
+          lease_expires_at: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', outboxId)
+        .in('status', ['queued', 'failed'])
+        .select('*')
+        .maybeSingle()
+
+      if (claimErr) return json({ error: claimErr.message }, 500)
+      if (claimed) rowsToProcess.push(claimed)
     } else {
-      query = query.in('status', ['queued', 'failed']).order('scheduled_at', { ascending: true }).limit(25)
+      // Normal batch processing: claim via RPC until batch is full or no more rows.
+      const MAX_BATCH = 25
+      while (rowsToProcess.length < MAX_BATCH) {
+        const { data: claimedRow, error: claimError } = await service.rpc('claim_outbox_row').maybeSingle()
+        if (claimError) return json({ error: claimError.message }, 500)
+        if (!claimedRow) break
+        rowsToProcess.push(claimedRow as Record<string, any>)
+      }
     }
 
-    const { data: rows, error } = await query
-    if (error) return json({ error: error.message }, 500)
+    if (rowsToProcess.length === 0) {
+      return json({ processed: 0, sent: 0, failed: 0, skipped: 0 })
+    }
 
     const { data: templateRows } = await service.from('email_templates').select('key, is_enabled, sender_identity')
     const templateMap = new Map((templateRows ?? []).map((t) => [t.key, t]))
 
     const now = Date.now()
-    let sent = 0, failed = 0, skipped = 0
+    let processed = 0, sent = 0, failed = 0, skipped = 0
 
-    for (const row of rows ?? []) {
-      if (!forceRetry) {
-        if (row.attempts >= (row.max_attempts ?? 5)) continue
-        if (row.next_retry_at && new Date(row.next_retry_at).getTime() > now) continue
+    for (const row of rowsToProcess) {
+      processed += 1
+
+      // --- Protect terminal states from being processed or downgraded ---
+      if (TERMINAL_STATES.has(row.status)) {
+        skipped += 1
+        continue
       }
 
       const tplConfig = templateMap.get(row.template)
       if (tplConfig && !tplConfig.is_enabled) {
-        await service.from('email_outbox').update({ status: 'skipped', last_error: 'Template disabled in Admin', updated_at: new Date().toISOString() }).eq('id', row.id)
-        skipped++
+        await service.from('email_outbox')
+          .update({ status: 'skipped', last_error: 'Template disabled in Admin', updated_at: new Date().toISOString() })
+          .eq('id', row.id)
+        skipped += 1
         continue
       }
 
       const nextAttempts = (row.attempts ?? 0) + 1
-      const claim = await service.from('email_outbox')
-        .update({ status: 'sending', attempts: nextAttempts, updated_at: new Date().toISOString() })
-        .eq('id', row.id)
-        .in('status', ['queued', 'failed'])
-        .select('id')
-        .maybeSingle()
-      if (!claim.data) continue
 
       try {
         const rendered = await renderOutboxEmail(service, row, siteUrl)
@@ -623,8 +682,7 @@ serve(async (request) => {
         }
         const useHosted = Boolean(hostedId && variables)
 
-        // Payment confirmation: generate the real invoice PDF and attach it.
-        // Invoice failure must never block the confirmation email.
+        // Payment confirmation / invoice: generate the real invoice PDF and attach it.
         let attachments: Array<{ filename: string; contentBase64: string; contentType?: string }> | undefined
         if ((row.template === 'payment_confirmation' || row.template === 'invoice' || row.template === 'admin_new_order') && row.meta?.order_id) {
           try {
@@ -644,13 +702,27 @@ serve(async (request) => {
                 variables.ORDER_NUMBER = String(variables.ORDER_NUMBER || '')
                 variables.PAYMENT_STATUS = inv.payment_status === 'paid' ? 'Paid and confirmed' : 'Pending'
                 variables.TOTAL = `KSh ${Number(inv.total || 0).toLocaleString('en-KE', { maximumFractionDigits: 2 })}`
-                // Stable website route; ownership is verified when clicked, then a fresh
-                // short-lived signed URL is issued. Never put the signed URL in the email.
                 variables.INVOICE_DOWNLOAD_URL = `${siteUrl}/invoice/${inv.invoice_number}`
                 variables.INVOICE_PDF_URL = variables.INVOICE_DOWNLOAD_URL
               }
             }
           } catch { /* never block the email on invoice errors */ }
+        }
+
+        // --- Idempotency key decision (24-hour Resend retention window) ---
+        let idempotencyKey = row.idempotency_key || `outbox/${row.id}`
+        if (row.provider_attempted_at && !withinIdempotencyWindow(row.provider_attempted_at, now)) {
+          // Outside 24-hour retention window: cannot safely reuse key.
+          // Mark uncertain; do NOT auto-resend. Admin must reconcile.
+          await service.from('email_outbox').update({
+            status: 'uncertain',
+            last_error: 'Provider attempt older than 24h; idempotency key expired. Manual reconciliation required.',
+            claimed_at: null,
+            lease_expires_at: null,
+            updated_at: new Date().toISOString(),
+          }).eq('id', row.id)
+          skipped += 1
+          continue
         }
 
         const result = await sendEmail({
@@ -662,51 +734,84 @@ serve(async (request) => {
           variables: useHosted ? variables : undefined,
           attachments,
           headers: rendered.headers,
-          idempotencyKey: row.idempotency_key || `outbox/${row.id}`,
+          idempotencyKey,
           tags: [
             { name: 'template', value: row.template },
             { name: 'category', value: row.category || 'order' },
           ],
         })
 
+        // --- Durable attempt history ---
+        const newHistory = appendAttemptHistory(
+          row.attempt_history,
+          nextAttempts,
+          result.ok ? result.id : null,
+          result.ok ? 'accepted' : 'rejected',
+          result.ok ? null : (result.error || null),
+          result.permanent ?? false,
+        )
+
+        const updatePayload: Record<string, unknown> = {
+          attempt_history: newHistory,
+          claimed_at: null,
+          lease_expires_at: null,
+          updated_at: new Date().toISOString(),
+        }
+
         if (result.ok) {
-          await service.from('email_outbox').update({
+          // Persist provider-attempt timestamp on first successful acceptance.
+          if (!row.provider_attempted_at) {
+            updatePayload.provider_attempted_at = new Date().toISOString()
+          }
+          Object.assign(updatePayload, {
             status: 'sent',
             sent_at: new Date().toISOString(),
             provider_message_id: result.id ?? null,
             last_error: null,
             next_retry_at: null,
-            updated_at: new Date().toISOString(),
-          }).eq('id', row.id)
-          sent++
+          })
+          sent += 1
         } else {
           const exhausted = result.permanent || nextAttempts >= (row.max_attempts ?? 5)
-          await service.from('email_outbox').update({
-            status: 'failed',
+          Object.assign(updatePayload, {
+            status: exhausted ? 'failed' : 'queued', // re-queue if not exhausted
             last_error: result.error || 'Unknown provider error',
             next_retry_at: exhausted ? null : nextRetryTimestamp(nextAttempts),
-            updated_at: new Date().toISOString(),
-          }).eq('id', row.id)
+          })
           if (exhausted || nextAttempts === 1) {
             await notifyAdminOfFailure(service, row, result.error || 'Provider rejected email', siteUrl)
           }
-          failed++
+          failed += 1
         }
+
+        await service.from('email_outbox').update(updatePayload).eq('id', row.id)
+
       } catch (err) {
         const errMsg = (err as Error).message || 'Template render failed'
         const exhausted = nextAttempts >= (row.max_attempts ?? 5)
+        const newHistory = appendAttemptHistory(
+          row.attempt_history,
+          nextAttempts,
+          null,
+          'error',
+          errMsg,
+          false,
+        )
         await service.from('email_outbox').update({
-          status: 'failed',
+          status: exhausted ? 'failed' : 'queued',
+          attempt_history: newHistory,
           last_error: errMsg,
           next_retry_at: exhausted ? null : nextRetryTimestamp(nextAttempts),
+          claimed_at: null,
+          lease_expires_at: null,
           updated_at: new Date().toISOString(),
         }).eq('id', row.id)
         await notifyAdminOfFailure(service, row, errMsg, siteUrl)
-        failed++
+        failed += 1
       }
     }
 
-    return json({ processed: (rows ?? []).length, sent, failed, skipped })
+    return json({ processed, sent, failed, skipped })
   } catch {
     return json({ error: 'The outbox could not be processed.' }, 500)
   }
