@@ -1,6 +1,6 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { DEFAULT_SUPPORT_CONTACT_EMAIL, sendEmail } from '../_shared/email.ts'
+import { ADMIN_NOTIFICATION_EMAIL, sendEmail } from '../_shared/email.ts'
 import { esc, renderEmailShell } from '../_shared/templates.ts'
 
 const json = (body: Record<string, unknown>, status = 200) =>
@@ -238,7 +238,7 @@ serve(async (request) => {
       const { data: setting } = await service.from('business_settings').select('value').eq('key', 'admin_notification_email').maybeSingle()
       const adminEmail = setting?.value && !String(setting.value).toLowerCase().includes('@mail.oremitech.co.ke')
         ? String(setting.value).trim()
-        : DEFAULT_SUPPORT_CONTACT_EMAIL
+        : ADMIN_NOTIFICATION_EMAIL
       const idempKey = `admin_email_failure/webhook/${row.id}`
       const subject = `[Admin] Email ${eventStatus}: ${row.template}`
       const bodyHtml = `<p style="color:#58716a">Resend reported a ${esc(eventStatus)} event.</p>

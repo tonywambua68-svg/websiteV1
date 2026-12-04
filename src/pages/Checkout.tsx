@@ -6,6 +6,7 @@ import { useSettingsStore } from '@/store/settingsStore'
 import { getSupabase } from '@/lib/supabase'
 import { isProductUuid } from '@/lib/productIds'
 import { getCheckoutAttemptToken } from '@/lib/checkoutAttempt'
+import { trackActivity } from '@/lib/activity'
 import { triggerEmailOutbox, triggerPushDispatch } from '@/lib/emailTrigger'
 import {
   CheckCircle2,
@@ -135,6 +136,14 @@ export default function Checkout() {
       }
     })
   }, [])
+
+  useEffect(() => {
+    if (items.length === 0) return
+    void trackActivity({
+      eventType: 'checkout_started',
+      metadata: { item_count: items.length, subtotal },
+    })
+  }, [items, subtotal])
   const paybillNumber = paybill.number
   const paybillEnabled = paybill.enabled && !!paybill.number
   const mpesaAvailable = paybillEnabled || stkEnabled

@@ -4,6 +4,7 @@ import { getSupabase } from '@/lib/supabase'
 import { asCatalogue, type CatalogueProduct } from '@/lib/domain'
 import { availableUnits, clampQuantity, lineTotal } from '@/lib/commerce'
 import { isProductUuid } from '@/lib/productIds'
+import { trackActivity } from '@/lib/activity'
 
 
 export interface CartLine {
@@ -79,6 +80,12 @@ export const useCartStore = create<CartState>()(
           lastAddedItem: line,
         })
         await get().syncToServer()
+        void trackActivity({
+          eventType: 'cart_updated',
+          productId: product.id,
+          cartId: get().items.length ? undefined : undefined,
+          metadata: { action: 'add', product_name: product.name, quantity: nextQty },
+        })
         return true
       },
 
@@ -96,16 +103,30 @@ export const useCartStore = create<CartState>()(
           items: get().items.map((item) => (item.product_id === productId ? { ...item, quantity: safe } : item)),
         })
         await get().syncToServer()
+        void trackActivity({
+          eventType: 'cart_updated',
+          productId,
+          metadata: { action: 'update', quantity: safe },
+        })
       },
 
       removeItem: async (productId) => {
         set({ items: get().items.filter((item) => item.product_id !== productId), error: null })
         await get().syncToServer()
+        void trackActivity({
+          eventType: 'cart_updated',
+          productId,
+          metadata: { action: 'remove' },
+        })
       },
 
       clearCart: async () => {
         set({ items: [], error: null })
         await get().syncToServer()
+        void trackActivity({
+          eventType: 'cart_updated',
+          metadata: { action: 'clear' },
+        })
       },
 
       totals: () => {

@@ -92,16 +92,16 @@ export type EmailEvent =
   | 'ORDER_PROCESSING' | 'ORDER_PACKED' | 'ORDER_DISPATCHED' | 'ORDER_DELIVERED'
   | 'ORDER_CANCELLED' | 'REFUND_CONFIRMATION' | 'WELCOME' | 'ADMIN_NEW_ORDER'
   | 'ADMIN_PAYMENT_NOTIFICATION' | 'BUSINESS_QUOTATION' | 'NEWSLETTER_WELCOME'
-  | 'SUPPORT_REPLY'
+  | 'SUPPORT_REPLY' | 'CART_RECOVERY'
 
 export type SenderCategory = 'orders' | 'support' | 'updates'
 
 // Approved OREMITECH Resend template IDs (mapped by purpose, not list order).
 // Events without a supplied hosted template stay null (HTML fallback is used).
 export const RESEND_TEMPLATE_IDS: Record<EmailEvent, string | null> = {
-  ORDER_CONFIRMATION: null,
+  ORDER_CONFIRMATION: 'f0ddbcad-d1a4-4456-8fe4-dbfc5e16f554',
   PAYMENT_INSTRUCTIONS: null,
-  PAYMENT_CONFIRMATION: null,
+  PAYMENT_CONFIRMATION: 'f1364938-25b6-4fb0-862d-6c1cf4f014e1',
   INVOICE: '27dbc36a-8cf5-4beb-8e37-ea0de22b9e20',
   ORDER_PROCESSING: '9a5bc082-5df4-4e7e-97cc-88c6f3bec7db',
   ORDER_PACKED: null,
@@ -110,11 +110,12 @@ export const RESEND_TEMPLATE_IDS: Record<EmailEvent, string | null> = {
   ORDER_CANCELLED: 'fd17ce74-0fd3-4a34-a805-d068c00537ff',
   REFUND_CONFIRMATION: '99ba4dea-f5de-49c8-a00d-4d15a91ca920',
   WELCOME: '0be6c2b4-55c8-45ee-92f6-32630d6b7347',
-  ADMIN_NEW_ORDER: 'f1364938-25b6-4fb0-862d-6c1cf4f014e1',
-  ADMIN_PAYMENT_NOTIFICATION: 'f0ddbcad-d1a4-4456-8fe4-dbfc5e16f554',
+  ADMIN_NEW_ORDER: '164d17fa-23ac-4979-86bd-190d01bcf708',
+  ADMIN_PAYMENT_NOTIFICATION: 'fa8249e1-4836-499c-b495-ab6af3433fc1',
   BUSINESS_QUOTATION: null,
   NEWSLETTER_WELCOME: '780057f5-472b-497d-9cd4-e505cd57c530',
   SUPPORT_REPLY: null,
+  CART_RECOVERY: null,
 }
 
 interface EventConfig { envKey: string; sender: SenderCategory; subject: string }
@@ -136,6 +137,7 @@ export const EMAIL_EVENTS: Record<EmailEvent, EventConfig> = {
   BUSINESS_QUOTATION: { envKey: 'RESEND_BUSINESS_QUOTATION_TEMPLATE_ID', sender: 'support', subject: 'OREMITECH quotation {{reference}}' },
   NEWSLETTER_WELCOME: { envKey: 'RESEND_NEWSLETTER_WELCOME_TEMPLATE_ID', sender: 'updates', subject: 'Welcome to OREMITECH updates' },
   SUPPORT_REPLY: { envKey: 'RESEND_SUPPORT_REPLY_TEMPLATE_ID', sender: 'support', subject: 'OREMITECH Support: Re: {{reference}}' },
+  CART_RECOVERY: { envKey: 'RESEND_CART_RECOVERY_TEMPLATE_ID', sender: 'orders', subject: 'Complete your OREMITECH order {{order_number}}' },
 }
 
 export function senderFor(category: SenderCategory): string {
@@ -171,6 +173,7 @@ export function eventForTemplate(template: string): EmailEvent | null {
     case 'order_processing': return 'ORDER_PROCESSING'
     case 'order_packed': return 'ORDER_PACKED'
     case 'support_reply': return 'SUPPORT_REPLY'
+    case 'cart_recovery': return 'CART_RECOVERY'
     default: return null
   }
 }
@@ -261,6 +264,13 @@ export function buildVariables(event: EmailEvent, ctx: TemplateContext): Record<
     base.INQUIRY_REFERENCE = String(ctx.meta?.inquiry_reference || '')
     base.SUPPORT_EMAIL = 'support@mail.oremitech.co.ke'
     base.SUPPORT_PHONE = String(s.store_phone || s.whatsapp_e164 || '0143198930')
+  }
+  if (event === 'CART_RECOVERY') {
+    base.CART_URL = `${ctx.siteUrl}/cart`
+    base.CHECKOUT_URL = `${ctx.siteUrl}/checkout`
+    base.CART_ITEM_COUNT = String(ctx.meta?.cart_item_count ?? 0)
+    base.CART_SUBTOTAL = String(ctx.meta?.cart_subtotal ?? '0')
+    base.CART_ITEMS_HTML = String(ctx.meta?.cart_items_html ?? '')
   }
   return base
 }

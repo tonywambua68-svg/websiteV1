@@ -15,6 +15,29 @@ create index if not exists email_outbox_claim_idx
   on public.email_outbox (status, next_retry_at, lease_expires_at)
   where status in ('queued','failed','sending');
 
+do $$ begin
+  alter table public.email_outbox drop constraint if exists email_outbox_status_check;
+  alter table public.email_outbox add constraint email_outbox_status_check check (status in (
+    'queued','sending','sent','delivered','bounced','complained','failed','skipped','uncertain'
+  ));
+exception when others then null; end $$;
+
+do $$ begin
+  alter table public.email_outbox drop constraint if exists email_outbox_template_check;
+  alter table public.email_outbox add constraint email_outbox_template_check check (template in (
+    'order_confirmation','mpesa_payment_instructions','payment_confirmation','invoice',
+    'order_processing','order_packed','order_dispatched','order_delivered','order_cancelled',
+    'refund_completed','order_status',
+    'admin_new_order','admin_payment_submitted','admin_payment_verified',
+    'admin_new_quote_request','admin_new_contact_enquiry','admin_new_return_request','admin_email_failure',
+    'customer_registration','password_reset',
+    'business_quote_submitted','business_quote_sent',
+    'newsletter_subscribed','newsletter_unsubscribed','newsletter_campaign',
+    'system_test',
+    'support_reply'
+  ));
+exception when others then null; end $$;
+
 -- ---------------------------------------------------------------------------
 -- 2. Support conversations (one per customer inquiry, backfilled for existing)
 -- ---------------------------------------------------------------------------
@@ -161,8 +184,7 @@ revoke all on function public.claim_outbox_row() from public;
 -- ---------------------------------------------------------------------------
 create or replace function public.send_support_reply(
   p_conversation_id uuid,
-  p_body text,
-  p_sender_id uuid
+  p_body text
 )
 returns jsonb
 language plpgsql
@@ -177,7 +199,12 @@ declare
   v_outbox_id uuid;
   v_idempotency_key text;
   v_meta jsonb;
+  v_sender_id uuid := auth.uid();
 begin
+  if v_sender_id is null then
+    raise exception 'Authentication required';
+  end if;
+
   if public.current_profile_role() not in ('owner','manager','sales_assistant') then
     raise exception 'Only support staff can send replies';
   end if;
@@ -192,7 +219,7 @@ begin
     raise exception 'Inquiry not found';
   end if;
 
-  select * into v_profile from public.profiles where id = p_sender_id;
+  select * into v_profile from public.profiles where id = v_sender_id;
   if not found then
     raise exception 'Sender profile not found';
   end if;
@@ -207,7 +234,7 @@ begin
     conversation_id, customer_inquiry_id, sender_id, sender_name, sender_email,
     body, status, idempotency_key, created_at, updated_at
   ) values (
-    p_conversation_id, v_inquiry.id, p_sender_id,
+    p_conversation_id, v_inquiry.id, v_sender_id,
     coalesce(v_profile.full_name, v_profile.email, 'Support Staff'),
     coalesce(v_profile.email, 'support@mail.oremitech.co.ke'),
     p_body,
@@ -271,8 +298,8 @@ begin
 end;
 $$;
 
-revoke all on function public.send_support_reply(uuid, text, uuid) from public;
-grant execute on function public.send_support_reply(uuid, text, uuid) to authenticated;
+revoke all on function public.send_support_reply(uuid, text) from public;
+grant execute on function public.send_support_reply(uuid, text) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 6. RPC: retry_support_reply_email (retry failed/uncertain reply)

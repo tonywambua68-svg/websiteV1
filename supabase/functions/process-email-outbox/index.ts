@@ -611,9 +611,19 @@ serve(async (request) => {
       // Claim a specific row for admin-initiated retry.
       const { data: claimed, error: claimErr } = await service
         .from('email_outbox')
+        .select('*')
+        .eq('id', outboxId)
+        .in('status', ['queued', 'failed'])
+        .maybeSingle()
+
+      if (claimErr) return json({ error: claimErr.message }, 500)
+      if (!claimed) return json({ error: 'Outbox row not found or not retryable.' }, 404)
+
+      const { data: claimedRow, error: claimLockErr } = await service
+        .from('email_outbox')
         .update({
           status: 'sending',
-          attempts: (0) + 1, // will be corrected below after reading current attempts
+          attempts: ((claimed.attempts ?? 0) + 1),
           claimed_at: new Date().toISOString(),
           lease_expires_at: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
           updated_at: new Date().toISOString(),
@@ -623,8 +633,8 @@ serve(async (request) => {
         .select('*')
         .maybeSingle()
 
-      if (claimErr) return json({ error: claimErr.message }, 500)
-      if (claimed) rowsToProcess.push(claimed)
+      if (claimLockErr) return json({ error: claimLockErr.message }, 500)
+      if (claimedRow) rowsToProcess.push(claimedRow)
     } else {
       // Normal batch processing: claim via RPC until batch is full or no more rows.
       const MAX_BATCH = 25
@@ -684,7 +694,7 @@ serve(async (request) => {
 
         // Payment confirmation / invoice: generate the real invoice PDF and attach it.
         let attachments: Array<{ filename: string; contentBase64: string; contentType?: string }> | undefined
-        if ((row.template === 'payment_confirmation' || row.template === 'invoice' || row.template === 'admin_new_order') && row.meta?.order_id) {
+        if ((row.template === 'payment_confirmation' || row.template === 'invoice') && row.meta?.order_id) {
           try {
             const { data: order } = await service.from('orders').select('*').eq('id', row.meta.order_id).maybeSingle()
             if (order) {

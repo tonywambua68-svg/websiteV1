@@ -8,6 +8,7 @@ import { usePageMeta } from '@/components/Analytics'
 import { useSettingsStore } from '@/store/settingsStore'
 import type { CatalogueProduct } from '@/lib/domain'
 import { getSupabase } from '@/lib/supabase'
+import { trackActivity } from '@/lib/activity'
 import ProductRow from '@/components/ProductRow/ProductRow'
 import type { ProductRowItem } from '@/components/ProductRow/ProductCard'
 import ImageGallery from '@/components/ImageGallery/ImageGallery'
@@ -257,6 +258,11 @@ export default function ProductDetail() {
       setProduct(found)
       if (found) {
         recordRecentlyViewed(found.id)
+        void trackActivity({
+          eventType: 'product_viewed',
+          productId: found.id,
+          metadata: { slug: found.slug, name: found.name },
+        })
         const supabase = getSupabase()
         if (supabase) {
           const nowIso = new Date().toISOString()
@@ -548,6 +554,11 @@ export default function ProductDetail() {
     if (success) {
       setFeedback(`Added ${quantity} item(s) to your cart!`)
       setTimeout(() => setFeedback(null), 3500)
+      void trackActivity({
+        eventType: 'product_added_to_cart',
+        productId: product!.id,
+        metadata: { name: product!.name, slug: product!.slug, quantity },
+      })
     } else {
       setFeedback('Unable to add item. Check available stock.')
     }
@@ -560,7 +571,14 @@ export default function ProductDetail() {
       return
     }
     const success = await addItem(product!, quantity)
-    if (success) navigate('/checkout')
+    if (success) {
+      void trackActivity({
+        eventType: 'product_added_to_cart',
+        productId: product!.id,
+        metadata: { name: product!.name, slug: product!.slug, buyNow: true, quantity },
+      })
+      navigate('/checkout')
+    }
   }
 
   const submitReport = async (e: React.FormEvent) => {

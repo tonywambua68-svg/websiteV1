@@ -40,6 +40,7 @@ import {
   ChevronDown,
   Home,
   Bell,
+  Activity,
 } from 'lucide-react'
 
 interface AdminLayoutProps {
@@ -63,15 +64,16 @@ interface NavGroup {
 
 const NAV_GROUPS: NavGroup[] = [
   { group: 'Overview', items: [{ label: 'Dashboard', to: '/admin', icon: LayoutDashboard }] },
-  {
-    group: 'Sales',
-    items: [
-      { label: 'Orders', to: '/admin/orders', icon: ShoppingCart },
-      { label: 'Payments', to: '/admin/orders', icon: CreditCard },
-      { label: 'Invoices', to: '/admin/invoices', icon: FileText },
-      { label: 'Returns & Refunds', to: '/admin/returns', icon: RotateCcw },
-    ],
-  },
+      {
+        group: 'Sales',
+        items: [
+          { label: 'Orders', to: '/admin/orders', icon: ShoppingCart },
+          { label: 'Cancellations', to: '/admin/cancellations', icon: X },
+          { label: 'Payments', to: '/admin/orders', icon: CreditCard },
+          { label: 'Invoices', to: '/admin/invoices', icon: FileText },
+          { label: 'Returns & Refunds', to: '/admin/returns', icon: RotateCcw },
+        ],
+      },
   {
     group: 'Catalogue',
     items: [
@@ -99,24 +101,26 @@ const NAV_GROUPS: NavGroup[] = [
       { label: 'Pricing', to: '/admin/pricing-rules', icon: Tags },
     ],
   },
-  {
-    group: 'Growth',
-    items: [
-      { label: 'Marketing', to: '/admin/marketing', icon: Megaphone },
-      { label: 'Coupons', to: '/admin/marketing', icon: Percent },
-      { label: 'Banners', to: '/admin/banners', icon: LayoutTemplate },
-      { label: 'Newsletter', to: '/admin/newsletter', icon: Mail },
-    ],
-  },
-  {
-    group: 'Analytics',
-    items: [
-      { label: 'Sales Analytics', to: '/admin/sales-insights', icon: BarChart3 },
-      { label: 'Product Performance', to: '/admin/product-reports', icon: LineChart },
-      { label: 'Customer Analytics', to: '/admin/customers', icon: Users },
-      { label: 'Financial Reports', to: '/admin/finance', icon: DollarSign, ownerOnly: true },
-    ],
-  },
+      {
+        group: 'Growth',
+        items: [
+          { label: 'Marketing', to: '/admin/marketing', icon: Megaphone },
+          { label: 'Coupons', to: '/admin/marketing', icon: Percent },
+          { label: 'Banners', to: '/admin/banners', icon: LayoutTemplate },
+          { label: 'Newsletter', to: '/admin/newsletter', icon: Mail },
+          { label: 'Abandoned Carts', to: '/admin/abandoned-carts', icon: ShoppingCart },
+        ],
+      },
+      {
+        group: 'Analytics',
+        items: [
+          { label: 'Sales Analytics', to: '/admin/sales-insights', icon: BarChart3 },
+          { label: 'Product Performance', to: '/admin/product-reports', icon: LineChart },
+          { label: 'Customer Analytics', to: '/admin/customers', icon: Users },
+          { label: 'Customer Insights', to: '/admin/customer-insights', icon: Activity },
+          { label: 'Financial Reports', to: '/admin/finance', icon: DollarSign, ownerOnly: true },
+        ],
+      },
   {
     group: 'Settings',
     items: [

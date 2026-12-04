@@ -6,6 +6,7 @@ import { formatKES, normalizePhone } from '@/lib/commerce'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useCartStore } from '@/store/cartStore'
 import { clearCheckoutAttempt } from '@/lib/checkoutAttempt'
+import { trackActivity } from '@/lib/activity'
 import { triggerEmailOutbox } from '@/lib/emailTrigger'
 import { requestInvoice, openInvoiceDownload } from '@/lib/invoice'
 
@@ -122,6 +123,11 @@ export default function OrderConfirmation() {
         setOrder(data as OrderReceipt)
         setPaymentStatus(String(data.payment_status || 'unpaid'))
         clearCheckoutAttempt()
+        void trackActivity({
+          eventType: 'order_placed',
+          orderId: data.order_id,
+          metadata: { order_number: data.order_number, total: data.total, customer_name: data.customer_name },
+        })
       }
       setLoading(false)
     }

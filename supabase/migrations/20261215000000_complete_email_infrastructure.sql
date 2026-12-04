@@ -6,7 +6,7 @@
 -- 1. Business setting for admin notification inbox (never uses send-only mail.*)
 -- ---------------------------------------------------------------------------
 insert into public.business_settings (key, value)
-values ('admin_notification_email', 'oremitechsolutions@gmail.com')
+values ('admin_notification_email', 'admin@oremitech.co.ke')
 on conflict (key) do nothing;
 
 -- ---------------------------------------------------------------------------
@@ -278,7 +278,7 @@ begin
 
   -- Never treat send-only mail.oremitech.co.ke addresses as an inbox.
   if v_email is null or v_email ilike '%@mail.oremitech.co.ke' then
-    return 'oremitechsolutions@gmail.com';
+    return 'admin@oremitech.co.ke';
   end if;
   return v_email;
 end;
@@ -602,17 +602,6 @@ begin
         'payment_records.confirmed'
       );
 
-      perform public.enqueue_email(
-        v_email,
-        'OREMITECH invoice ' || v_order.order_number,
-        'invoice',
-        'invoice/' || new.order_id,
-        jsonb_build_object('order_id', new.order_id, 'payment_id', new.id, 'reference', v_ref),
-        'invoice',
-        v_order.order_number,
-        v_order.order_number,
-        'payment_records.confirmed'
-      );
     end if;
 
     perform public.enqueue_email(

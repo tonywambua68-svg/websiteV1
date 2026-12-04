@@ -58,6 +58,27 @@ interface CustReturn {
   orders?: { order_number: string } | null
 }
 
+interface CustActivity {
+  id: string
+  event_type: string
+  event_source: string
+  product_id: string | null
+  order_id: string | null
+  cart_id: string | null
+  metadata: Record<string, unknown>
+  created_at: string
+}
+
+interface CustAbandonedCart {
+  id: string
+  cart_id: string
+  subtotal: number
+  item_count: number
+  status: string
+  recovery_email_sent: boolean
+  created_at: string
+}
+
 export default function CustomerDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -66,6 +87,8 @@ export default function CustomerDetail() {
   const [invoices, setInvoices] = useState<CustInvoice[]>([])
   const [inquiries, setInquiries] = useState<CustInquiry[]>([])
   const [returns, setReturns] = useState<CustReturn[]>([])
+  const [activities, setActivities] = useState<CustActivity[]>([])
+  const [abandonedCarts, setAbandonedCarts] = useState<CustAbandonedCart[]>([])
   const [tab, setTab] = useState<'overview' | 'orders' | 'invoices' | 'support' | 'returns' | 'activity'>('overview')
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState<string | null>(null)
@@ -127,6 +150,23 @@ export default function CustomerDetail() {
         orderIds.includes(ret.order_id)
       )
       setReturns(linkedReturns)
+
+      // Customer activities for this customer
+      const { data: allActivities } = await supabase
+        .from('customer_activities')
+        .select('id, event_type, event_source, product_id, order_id, cart_id, metadata, created_at')
+        .eq('customer_id', id)
+        .order('created_at', { ascending: false })
+        .limit(100)
+      setActivities((allActivities || []) as CustActivity[])
+
+      // Abandoned carts for this customer
+      const { data: allAbandoned } = await supabase
+        .from('abandoned_carts')
+        .select('id, cart_id, subtotal, item_count, status, recovery_email_sent, created_at')
+        .eq('customer_id', id)
+        .order('created_at', { ascending: false })
+      setAbandonedCarts((allAbandoned || []) as CustAbandonedCart[])
     } catch (err: any) {
       setMessage(`Could not load customer: ${err.message || 'check the database connection.'}`)
     } finally {
@@ -210,6 +250,10 @@ export default function CustomerDetail() {
             <div className="rounded-xl border border-line bg-card p-3">
               <p className="text-[10px] font-bold uppercase tracking-wider text-muted">Outstanding</p>
               <p className="font-display text-xl font-bold text-ink">{formatKES(outstanding)}</p>
+            </div>
+            <div className="rounded-xl border border-line bg-card p-3">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-muted">Abandoned Carts</p>
+              <p className="font-display text-xl font-bold text-ink">{abandonedCarts.filter((c) => c.status === 'active').length}</p>
             </div>
           </div>
         </div>
@@ -420,48 +464,73 @@ export default function CustomerDetail() {
       )}
 
       {tab === 'activity' && (
-        <div className="rounded-xl border border-line bg-card p-4">
-          <h2 className="font-display text-sm font-bold text-ink mb-3">Activity History</h2>
-          <div className="space-y-3">
-            {orders.length === 0 && inquiries.length === 0 && returns.length === 0 ? (
-              <p className="text-xs text-muted text-center py-4">No activity recorded.</p>
-            ) : (
-              <>
-                {orders.map((o) => (
-                  <div key={`order-${o.id}`} className="flex gap-3">
-                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-blue/10 text-[10px] font-bold text-blue-600">
-                      <ShoppingBag className="h-3 w-3" />
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-sm font-bold text-ink">Order #{o.order_number}</p>
-                      <p className="text-[10px] text-muted">{o.status} · {formatNairobi(o.created_at)}</p>
-                    </div>
-                  </div>
-                ))}
-                {inquiries.map((inq) => (
-                  <div key={`inq-${inq.id}`} className="flex gap-3">
-                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo/10 text-[10px] font-bold text-indigo-600">
-                      <MessageSquare className="h-3 w-3" />
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-sm font-bold text-ink">Support Inquiry</p>
-                      <p className="text-[10px] text-muted">{inq.status} · {formatNairobi(inq.created_at)}</p>
-                    </div>
-                  </div>
-                ))}
-                {returns.map((ret) => (
-                  <div key={`ret-${ret.id}`} className="flex gap-3">
-                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-purple/10 text-[10px] font-bold text-purple-600">
-                      <RotateCcw className="h-3 w-3" />
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-sm font-bold text-ink">Return {ret.reference}</p>
-                      <p className="text-[10px] text-muted">{ret.status} · {formatNairobi(ret.created_at)}</p>
-                    </div>
-                  </div>
-                ))}
-              </>
-            )}
+        <div className="space-y-6">
+          <div className="rounded-xl border border-line bg-card overflow-hidden">
+            <div className="border-b border-line bg-mist p-3">
+              <h2 className="font-display text-sm font-bold text-ink">Customer Activity History ({activities.length})</h2>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-mist text-[10px] uppercase tracking-wide text-muted">
+                  <tr>
+                    <th className="px-4 py-2.5">Event</th>
+                    <th className="px-4 py-2.5">Source</th>
+                    <th className="px-4 py-2.5 text-right">Reference</th>
+                    <th className="px-4 py-2.5">Date</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {activities.length === 0 ? (
+                    <tr><td colSpan={4} className="px-4 py-6 text-center text-muted">No customer activity recorded.</td></tr>
+                  ) : activities.map((a) => (
+                    <tr key={a.id} className="hover:bg-mist/40">
+                      <td className="px-4 py-3"><span className="text-xs font-bold text-ink capitalize">{a.event_type.replace(/_/g, ' ')}</span></td>
+                      <td className="px-4 py-3 text-muted">{a.event_source}</td>
+                      <td className="px-4 py-3 text-right text-[10px] text-muted font-mono">
+                        {a.order_id ? `order ${a.order_id.slice(-8)}` : a.product_id ? `product ${a.product_id.slice(-8)}` : a.cart_id ? `cart ${a.cart_id.slice(-8)}` : '—'}
+                      </td>
+                      <td className="px-4 py-3 text-muted">{formatNairobi(a.created_at)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-line bg-card overflow-hidden">
+            <div className="border-b border-line bg-mist p-3">
+              <h2 className="font-display text-sm font-bold text-ink">Abandoned Carts ({abandonedCarts.filter((c) => c.status === 'active').length} active)</h2>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-mist text-[10px] uppercase tracking-wide text-muted">
+                  <tr>
+                    <th className="px-4 py-2.5">Items</th>
+                    <th className="px-4 py-2.5 text-right">Subtotal</th>
+                    <th className="px-4 py-2.5">Status</th>
+                    <th className="px-4 py-2.5">Recovery Email</th>
+                    <th className="px-4 py-2.5">Detected</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {abandonedCarts.length === 0 ? (
+                    <tr><td colSpan={5} className="px-4 py-6 text-center text-muted">No abandoned carts.</td></tr>
+                  ) : abandonedCarts.map((c) => (
+                    <tr key={c.id} className="hover:bg-mist/40">
+                      <td className="px-4 py-3 font-bold">{c.item_count}</td>
+                      <td className="px-4 py-3 text-right font-bold text-ink">{formatKES(c.subtotal)}</td>
+                      <td className="px-4 py-3"><span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${c.status === 'active' ? 'bg-amber/10 text-amber-700' : 'bg-emerald/10 text-emerald'}`}>
+                        {c.status.replace(/_/g, ' ')}
+                      </span></td>
+                      <td className="px-4 py-3"><span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${c.recovery_email_sent ? 'bg-emerald/10 text-emerald' : 'bg-mist text-slate-500'}`}>
+                        {c.recovery_email_sent ? 'Sent' : 'Pending'}
+                      </span></td>
+                      <td className="px-4 py-3 text-muted">{formatNairobi(c.created_at)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}

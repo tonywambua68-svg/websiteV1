@@ -101,7 +101,7 @@ set search_path = public
 as $$
   select coalesce(
     nullif((select value from public.business_settings where key = 'admin_notification_email'), ''),
-    'oremitechsolutions@gmail.com'
+    'admin@oremitech.co.ke'
   )
 $$;
 
