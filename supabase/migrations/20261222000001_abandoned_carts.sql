@@ -57,28 +57,23 @@ declare
 begin
   insert into public.abandoned_carts
     (cart_id, customer_id, session_id, subtotal, item_count, status, created_at, updated_at)
-  select
+   select
     c.id,
-    c.user_id,
-    coalesce(ci.session_id, c.user_id::text),
+    cust.id,
+    c.user_id::text,
     coalesce(sub.total, 0),
     coalesce(sub.item_count, 0),
     'active',
     now(),
     now()
   from public.carts c
+  left join public.customers cust on cust.user_id = c.user_id
   left join lateral (
-    select sum(oi.quantity * p.selling_price) as total, sum(oi.quantity) as item_count
+    select sum(ci2.quantity * p.selling_price) as total, sum(ci2.quantity) as item_count
     from public.cart_items ci2
     join public.products p on p.id = ci2.product_id
     where ci2.cart_id = c.id
   ) sub on true
-  left join lateral (
-    select ci.session_id
-    from public.cart_items ci
-    where ci.cart_id = c.id
-    limit 1
-  ) ci on true
   where c.updated_at <= now() - (p_threshold_hours || ' hours')::interval
     and sub.item_count > 0
     and not exists (
@@ -110,7 +105,6 @@ begin
   where ac.status = 'active'
     and ac.created_at <= now() - interval '30 days';
 
-  get diagnostics v_count = row_count;
   return v_count;
 end;
 $$;
