@@ -229,7 +229,7 @@ export default function OrderConfirmation() {
                   if (!order || !initial.phone) return
                   setInvoiceBusy(true)
                   try {
-                    const result = await requestInvoice({ orderNumber: order.order_number, phone: normalizePhone(initial.phone) })
+                    const result = await requestInvoice({ order_number: order.order_number, phone: normalizePhone(initial.phone) })
                     openInvoiceDownload(result)
                   } catch (err) {
                     setEmailMessage((err as Error).message || 'The invoice could not be downloaded right now.')

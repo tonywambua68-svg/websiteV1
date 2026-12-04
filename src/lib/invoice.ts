@@ -1,9 +1,9 @@
 import { getSupabase } from '@/lib/supabase'
 
 export interface InvoiceRequest {
-  orderId?: string
-  orderNumber?: string
-  invoiceNumber?: string
+  order_id?: string
+  order_number?: string
+  invoice_number?: string
   phone?: string
 }
 

@@ -21,7 +21,7 @@ export default function InvoiceDownload() {
       if (session) {
         setBusy(true)
         try {
-          const res = await requestInvoice({ invoiceNumber })
+          const res = await requestInvoice({ invoice_number: invoiceNumber })
           if (res.download_url) window.location.replace(res.download_url)
           else setError('The invoice is not ready yet. Please try again shortly.')
         } catch (err) {
@@ -42,7 +42,7 @@ export default function InvoiceDownload() {
     if (!phone.trim()) { setError('Enter the phone number used on the order.'); return }
     setBusy(true); setError(null)
     try {
-      const res = await requestInvoice({ invoiceNumber, phone: normalizePhone(phone) })
+      const res = await requestInvoice({ invoice_number: invoiceNumber, phone: normalizePhone(phone) })
       if (res.download_url) window.location.replace(res.download_url)
       else setError('The invoice is not ready yet. Please try again shortly.')
     } catch (err) {

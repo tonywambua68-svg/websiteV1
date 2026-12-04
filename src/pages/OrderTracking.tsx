@@ -218,7 +218,7 @@ export default function OrderTracking() {
               </div>
               <div className="flex items-center gap-2">
                 {order.payment_status === 'confirmed' && searchPhone && (
-                  <button type="button" onClick={async () => { try { const r = await requestInvoice({ orderNumber: order.order_number, phone: searchPhone }); openInvoiceDownload(r) } catch (err) { setError((err as Error).message || 'Invoice unavailable.') } }} className="btn btn-primary !h-9 text-xs font-bold"><Download className="mr-1.5 h-4 w-4" />Invoice</button>
+                  <button type="button" onClick={async () => { try { const r = await requestInvoice({ order_number: order.order_number, phone: searchPhone }); openInvoiceDownload(r) } catch (err) { setError((err as Error).message || 'Invoice unavailable.') } }} className="btn btn-primary !h-9 text-xs font-bold"><Download className="mr-1.5 h-4 w-4" />Invoice</button>
                 )}
                 <div className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold ${ORDER_STATUS_TONE[order.status || 'pending'] || 'bg-gray-100 text-gray-800'}`}>
                   <StatusIcon status={order.status || 'pending'} />

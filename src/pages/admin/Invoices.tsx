@@ -81,7 +81,7 @@ export default function Invoices() {
   const download = async (row: InvoiceRow) => {
     setBusy(row.id); setMessage('')
     try {
-      const res = await requestInvoice({ orderId: row.order_id })
+      const res = await requestInvoice({ order_id: row.order_id })
       openInvoiceDownload(res)
     } catch (err) {
       setMessage((err as Error).message || 'Invoice download failed.')

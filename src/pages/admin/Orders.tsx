@@ -221,7 +221,7 @@ export default function AdminOrders() {
     const phone = order.guest_phone || order.customer_phone
     if (!phone) { setMessage('No phone number on this order.'); return }
     try {
-      const res = await requestInvoice({ orderId: order.id, phone })
+      const res = await requestInvoice({ order_id: order.id, phone })
       openInvoiceDownload(res)
     } catch (err: any) {
       setMessage(err.message || 'Invoice unavailable.')

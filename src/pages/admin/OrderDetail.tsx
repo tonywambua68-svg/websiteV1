@@ -225,7 +225,7 @@ export default function OrderDetail() {
   const handleDownloadInvoice = async () => {
     if (!order) return
     try {
-      const res = await requestInvoice({ orderId: order.id, phone: order.guest_phone })
+      const res = await requestInvoice({ order_id: order.id, phone: order.guest_phone })
       openInvoiceDownload(res)
     } catch (err: any) {
       setMessage(err.message || 'Invoice download unavailable.')
