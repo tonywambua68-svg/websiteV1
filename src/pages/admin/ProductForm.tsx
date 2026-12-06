@@ -6,6 +6,7 @@ import { useAuthStore } from '@/store/authStore'
 import { slugify } from '@/lib/commerce'
 import { generateProductSeo } from '@/lib/productSeo'
 import { classifyProduct, COLLECTION_LABELS } from '@/lib/classification'
+import { inferCategorySlug } from '@/lib/categories'
 import { LEGACY_CATEGORY_MAP, normalizeCategorySlug } from '@/lib/categories'
 import {
   ArrowLeft,
@@ -289,14 +290,10 @@ export default function AdminProductForm() {
   const [categoryManual, setCategoryManual] = useState(false)
 
   const handleNameChange = (nameVal: string) => {
-    const suggestion = classifyProduct({ name: nameVal, model: form.model, description: form.description, categorySlug: form.category_slug, processor: form.processor_model, ram: form.ram, graphics: form.graphics })
     setForm((prev) => ({
       ...prev,
       name: nameVal,
       slug: isEdit ? prev.slug : slugify(nameVal),
-      category_slug: !isEdit && !categoryManual && categories.some((c) => c.slug === suggestion.categorySlug)
-        ? suggestion.categorySlug
-        : prev.category_slug,
     }))
   }
 
@@ -321,6 +318,25 @@ export default function AdminProductForm() {
       updated[index] = { ...updated[index], url: val }
       return { ...prev, images: updated }
     })
+    const isValid = isValidImageUrl(val)
+    setImageErrors((prev) => {
+      const next = { ...prev }
+      if (isValid) delete next[index]
+      else next[index] = 'Invalid image URL'
+      return next
+    })
+  }
+
+  const handleImageLoad = (index: number) => {
+    setImageErrors((prev) => {
+      const next = { ...prev }
+      delete next[index]
+      return next
+    })
+  }
+
+  const handleImageError = (index: number) => {
+    setImageErrors((prev) => ({ ...prev, [index]: 'Image could not load' }))
   }
 
   const updateImageAlt = (index: number, val: string) => {
@@ -338,6 +354,18 @@ export default function AdminProductForm() {
         updated.push({ url: '/images/products/laptop-placeholder.svg', alt: 'Product image' })
       }
       return { ...prev, images: updated }
+    })
+    setImageErrors((prev) => {
+      const next = { ...prev }
+      delete next[index]
+      // Shift down errors for images after removed one
+      const shifted: Record<number, string> = {}
+      Object.entries(next).forEach(([key, val]) => {
+        const k = Number(key)
+        if (k > index) shifted[k - 1] = val
+        else if (k < index) shifted[k] = val
+      })
+      return shifted
     })
   }
 
@@ -386,7 +414,7 @@ export default function AdminProductForm() {
 
       setForm((prev) => ({
         ...prev,
-        images: [...uploaded, ...prev.images.filter((img) => img.url && img.url.startsWith('http'))],
+        images: [...uploaded, ...prev.images.filter((img) => isValidImageUrl(img.url))],
         imageUploading: false,
       }))
       e.target.value = ''
@@ -418,6 +446,13 @@ export default function AdminProductForm() {
       const matchedCat = categories.find((c) => c.slug === form.category_slug)
       if (!matchedCat) throw new Error('Choose a valid product category before saving.')
       const matchedBrand = brands.find((b) => b.name.toLowerCase() === form.brand_name.toLowerCase())
+      
+      // Validate all image URLs
+      const invalidImages = form.images.filter((img, idx) => img.url && !isValidImageUrl(img.url))
+      if (invalidImages.length > 0) {
+        throw new Error('Please fix invalid image URLs before saving.')
+      }
+      
       const seo = withSeoDefaults(form)
 
       if (isEdit && id) {
@@ -458,17 +493,58 @@ export default function AdminProductForm() {
               seo_social_title: seo.seo_social_title,
               seo_social_description: seo.seo_social_description,
               extra_specs: form.extra_specs || {},
-              purchase_cost: form.purchase_cost ? Number(form.purchase_cost) : null,
             })
             .eq('id', id)
 
           if (updErr) throw updErr
 
+          // Save purchase cost to product_costs table (separate from products table)
+          const costValue = form.purchase_cost ? Number(form.purchase_cost) : null
+          if (costValue !== null) {
+            const { error: costError } = await supabase.from('product_costs').upsert({
+              product_id: id,
+              purchase_cost: costValue,
+              updated_at: new Date().toISOString(),
+              updated_by: user?.id || null,
+            })
+            if (costError) throw new Error(`Product updated, but purchase cost was not saved: ${costError.message}`)
+          }
+
+          // Update stock on existing product via adjust_stock RPC (delta from current balance)
+          const newStock = Number(form.initial_stock) || 0
+          const { data: currentInv } = await supabase
+            .from('inventory_balances')
+            .select('owned_qty')
+            .eq('product_id', id)
+            .maybeSingle()
+          if (!currentInv) {
+            const { error: invError } = await supabase.from('inventory_balances').insert({
+              product_id: id,
+              owned_qty: 0,
+              supplier_qty: 0,
+              reserved_qty: 0,
+              damaged_qty: 0,
+              awaiting_verification_qty: 0,
+            })
+            if (invError) throw new Error(`Product updated, but inventory was not initialized: ${invError.message}`)
+          }
+          const currentStock = currentInv?.owned_qty ?? 0
+          const stockDelta = newStock - currentStock
+          if (stockDelta !== 0) {
+            const { error: stockError } = await supabase.rpc('adjust_stock', {
+              p_product_id: id,
+              p_bucket: 'owned',
+              p_delta: stockDelta,
+              p_notes: `Stock updated from ${currentStock} to ${newStock}`,
+            })
+            if (stockError) throw new Error(`Product updated, but stock was not adjusted: ${stockError.message}`)
+          }
+
           // Replace all product images (existing + new uploads)
           const { error: deleteImagesError } = await supabase.from('product_images').delete().eq('product_id', id)
           if (deleteImagesError) throw deleteImagesError
           const imageRows = form.images
-            .filter((img) => img.url && img.url.startsWith('http'))
+            .filter((img) => isValidImageUrl(img.url))
             .map((img, idx) => ({
               product_id: id,
               url: img.url,
@@ -522,7 +598,6 @@ export default function AdminProductForm() {
               seo_social_title: seo.seo_social_title,
               seo_social_description: seo.seo_social_description,
               extra_specs: form.extra_specs || {},
-              purchase_cost: form.purchase_cost ? Number(form.purchase_cost) : null,
             })
             .select('id')
             .single()
@@ -532,8 +607,31 @@ export default function AdminProductForm() {
           if (newProd) {
             setNewProdId(newProd.id)
 
-            // Save initial stock via the adjust_stock RPC (updates balance + records movement)
+            // Save purchase cost to product_costs table
+            const costValue = form.purchase_cost ? Number(form.purchase_cost) : null
+            if (costValue !== null) {
+              const { error: costError } = await supabase.from('product_costs').insert({
+                product_id: newProd.id,
+                purchase_cost: costValue,
+                updated_at: new Date().toISOString(),
+                updated_by: user?.id || null,
+              })
+              if (costError) throw new Error(`Product saved as draft, but purchase cost was not saved: ${costError.message}`)
+            }
+
+            // Always ensure inventory_balances row exists (catalogue_products INNER JOINs this table)
             const stockQty = Number(form.initial_stock) || 0
+            const { error: invError } = await supabase.from('inventory_balances').insert({
+              product_id: newProd.id,
+              owned_qty: 0,
+              supplier_qty: 0,
+              reserved_qty: 0,
+              damaged_qty: 0,
+              awaiting_verification_qty: 0,
+            })
+            if (invError) throw new Error(`Product saved as draft, but inventory was not initialized: ${invError.message}`)
+
+            // Record initial stock movement if stock > 0
             if (stockQty > 0) {
               const { error: stockError } = await supabase.rpc('adjust_stock', {
                 p_product_id: newProd.id,
@@ -541,12 +639,12 @@ export default function AdminProductForm() {
                 p_delta: stockQty,
                 p_notes: 'Initial inventory entry',
               })
-              if (stockError) throw new Error(`Product saved as a draft, but initial stock was not recorded: ${stockError.message}`)
+              if (stockError) throw new Error(`Product saved as draft, but initial stock movement was not recorded: ${stockError.message}`)
             }
 
             // Save images
             const imageRows = form.images
-              .filter((img) => img.url && img.url.startsWith('http'))
+              .filter((img) => isValidImageUrl(img.url))
               .map((img, idx) => ({
                 product_id: newProd.id,
                 url: img.url,
@@ -761,21 +859,23 @@ export default function AdminProductForm() {
                   </option>
                 ))}
               </select>
-              <div className="mt-2 rounded-lg border border-line bg-page/60 p-2.5">
-                <p className="text-[10px] font-extrabold uppercase tracking-wide text-muted">Automatic classification</p>
-                {(() => {
-                  const suggestion = classifyProduct({ name: form.name, model: form.model, description: form.description, categorySlug: form.category_slug, processor: form.processor_model, ram: form.ram, graphics: form.graphics })
-                  return (
-                    <div className="mt-1 text-[11px] text-muted">
-                      <p>Suggested category: <span className="font-bold text-ink">{suggestion.categorySlug}</span></p>
-                      <p>Collections: <span className="font-bold text-ink">{suggestion.collections.map((c) => COLLECTION_LABELS[c] || c).join(', ') || 'none'}</span></p>
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">
-                        <button type="button" onClick={() => setForm({ ...form, category_slug: suggestion.categorySlug })} className="rounded border border-line bg-white px-2 py-1 text-[10px] font-bold text-primary">Use suggested category</button>
-                        <button type="button" onClick={() => setCollections(null)} className="rounded border border-line bg-white px-2 py-1 text-[10px] font-bold text-primary">Use automatic collections</button>
+                <div className="mt-2 rounded-lg border border-line bg-page/60 p-2.5">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wide text-muted">Intelligent category detection</p>
+                  {(() => {
+                    const suggestedSlug = inferCategorySlug({ name: form.name, model: form.model, description: form.description, currentSlug: form.category_slug })
+                    const suggestedCat = categories.find((c) => c.slug === suggestedSlug)
+                    const suggestion = classifyProduct({ name: form.name, model: form.model, description: form.description, categorySlug: form.category_slug, processor: form.processor_model, ram: form.ram, graphics: form.graphics })
+                    return (
+                      <div className="mt-1 text-[11px] text-muted">
+                        <p>Suggested category: <span className="font-bold text-ink">{suggestedCat?.name || suggestedSlug}</span></p>
+                        <p>Collections: <span className="font-bold text-ink">{suggestion.collections.map((c) => COLLECTION_LABELS[c] || c).join(', ') || 'none'}</span></p>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          <button type="button" onClick={() => setForm({ ...form, category_slug: suggestedSlug })} className="rounded border border-line bg-white px-2 py-1 text-[10px] font-bold text-primary">Use suggested category</button>
+                          <button type="button" onClick={() => setCollections(null)} className="rounded border border-line bg-white px-2 py-1 text-[10px] font-bold text-primary">Use automatic collections</button>
+                        </div>
                       </div>
-                    </div>
-                  )
-                })()}
+                    )
+                  })()}
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {Object.entries(COLLECTION_LABELS).map(([slug, label]) => {
                     const active = collections?.includes(slug)
@@ -1034,16 +1134,21 @@ export default function AdminProductForm() {
                   src={img.url || PLACEHOLDER}
                   alt={img.alt || form.name}
                   className="w-16 h-16 object-cover rounded-md bg-white"
+                  onLoad={() => handleImageLoad(index)}
                   onError={(e) => {
+                    handleImageError(index)
                     ;(e.target as HTMLImageElement).src = PLACEHOLDER
                   }}
                 />
+                {imageErrors[index] && (
+                  <span className="text-[10px] text-error font-bold ml-1">{imageErrors[index]}</span>
+                )}
                 <input
                   type="text"
                   value={img.url}
                   onChange={(e) => updateImageUrl(index, e.target.value)}
                   placeholder="/images/products/hp-elitebook.svg or https://..."
-                  className="input !h-9 flex-1 text-xs"
+                  className={`input !h-9 flex-1 text-xs ${imageErrors[index] ? 'border-error' : ''}`}
                 />
                 <input
                   type="text"

@@ -17,9 +17,12 @@ const C = {
   pale: '#EAF2FF',
   neutral: '#F8FAFC',
   tint: '#E9EEF6',
-  navy: '#101820',
+  navy: '#101828',
   electric: '#087BFF',
   amber: '#F59E0B',
+  jumiaBg: '#F1F1F2',
+  jumiaCard: '#FFFFFF',
+  jumiaBorder: '#E0E0E0',
 }
 
 const TOP_BRANDS = [
@@ -32,6 +35,15 @@ const TOP_BRANDS = [
 ]
 
 const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
+
+const CATEGORY_CARDS = [
+  { slug: 'laptops', name: 'Laptops', desc: 'Business, student & gaming', to: '/shop?category=laptops', image: 'https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=600&h=400&fit=crop' },
+  { slug: 'desktops', name: 'Desktops & Workstations', desc: 'Towers & all-in-one PCs', to: '/shop?category=desktops', image: 'https://images.unsplash.com/photo-1526336618465-29325072796e?w=600&h=400&fit=crop' },
+  { slug: 'monitors', name: 'Monitors & Displays', desc: 'Full HD, QHD & 4K', to: '/shop?category=monitors', image: 'https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?w=600&h=400&fit=crop' },
+  { slug: 'storage-devices', name: 'Storage & SSDs', desc: 'NVMe, SATA & external', to: '/shop?category=storage-devices', image: 'https://images.unsplash.com/photo-1591447883140-5e24bf4d4383?w=600&h=400&fit=crop' },
+  { slug: 'computer-accessories', name: 'Accessories', desc: 'Chargers, bags & docks', to: '/shop?category=computer-accessories', image: 'https://images.unsplash.com/photo-1588977373148-f26929ba35cf?w=600&h=400&fit=crop' },
+  { slug: 'input-devices', name: 'Keyboards & Mice', desc: 'Wireless & mechanical', to: '/shop?category=input-devices', image: 'https://images.unsplash.com/photo-1587829741301-dc798b93a407?w=600&h=400&fit=crop' },
+]
 
 /**
  * Dedup filter: returns products not already seen, and adds new ones to the seen set.
@@ -399,15 +411,15 @@ export default function Home() {
             </Link>
           </div>
           <div className="grid grid-cols-2 gap-3 p-3 sm:grid-cols-3 sm:p-4 lg:grid-cols-6">
-            {CORE_CATEGORIES.slice(0, 6).map((cat) => (
+            {CATEGORY_CARDS.map((cat) => (
               <Link
                 key={cat.slug}
-                to={`/shop?category=${cat.slug}`}
+                to={cat.to}
                 className="group flex flex-col overflow-hidden rounded-xl border border-line bg-white text-left shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-primary hover:shadow-md"
               >
                 <div className="aspect-[4/3] w-full overflow-hidden border-b border-line bg-slate-50">
                   <img
-                    src={repImage(cat.slug)}
+                    src={cat.image}
                     alt={cat.name}
                     loading="lazy"
                     className="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-105"
@@ -418,7 +430,7 @@ export default function Home() {
                 </div>
                 <div className="p-3">
                   <p className="font-display text-xs font-bold text-ink group-hover:text-primary">{cat.name}</p>
-                  <p className="mt-0.5 text-[10px] text-muted line-clamp-1">{cat.description}</p>
+                  <p className="mt-0.5 text-[10px] text-muted line-clamp-1">{cat.desc}</p>
                 </div>
               </Link>
             ))}

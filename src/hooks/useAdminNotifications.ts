@@ -231,7 +231,7 @@ export function useAdminNotifications(): UseAdminNotificationsReturn {
           .map((n) => `${n.reference_type}:${n.reference_id}`),
       )
 
-      const liveAlerts = dbRows.length < 5 ? await buildLiveOperationalAlerts(existingRefs) : []
+      const liveAlerts = await buildLiveOperationalAlerts(existingRefs)
       const merged = [...dbRows, ...liveAlerts].sort(
         (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
       )

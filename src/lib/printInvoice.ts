@@ -172,8 +172,8 @@ export function printInvoice(view: InvoiceView & { isProforma?: boolean }): void
           <tr><td style="padding:4px 0; color:#6B7280;">Subtotal:</td><td style="text-align:right; font-weight:bold; color:#111827; white-space:nowrap;">${formatKES(view.subtotal)}</td></tr>
           ${Number(view.discount) > 0 ? '<tr><td style="padding:4px 0; color:#6B7280;">Discount:</td><td style="text-align:right; font-weight:bold; color:#111827; white-space:nowrap;">−' + formatKES(view.discount) + '</td></tr>' : ''}
           <tr><td style="padding:4px 0; color:#6B7280;">Delivery Fee:</td><td style="text-align:right; font-weight:bold; color:#111827; white-space:nowrap;">${formatKES(view.deliveryFee)}</td></tr>
-          <tr><td style="padding:4px 0; color:#6B7280;">Amount Paid:</td><td style="text-align:right; font-weight:bold; color:' + (paid ? '#16a34a' : '#111827') + '; white-space:nowrap;">${formatKES(amountPaid)}</td></tr>
-          <tr><td style="padding:4px 0; font-size:9px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:#6B7280;">Balance Due:</td><td style="text-align:right; font-weight:bold; color:' + balanceColor + '; white-space:nowrap;">${formatKES(balanceDue)}</td></tr>
+          <tr><td style="padding:4px 0; color:#6B7280;">Amount Paid:</td><td style="text-align:right; font-weight:bold; color:${paid ? '#16a34a' : '#111827'}; white-space:nowrap;">${formatKES(amountPaid)}</td></tr>
+          <tr><td style="padding:4px 0; font-size:9px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:#6B7280;">Balance Due:</td><td style="text-align:right; font-weight:bold; color:${balanceColor}; white-space:nowrap;">${formatKES(balanceDue)}</td></tr>
         </table>
         ${paid && view.payment.reference ? '<div style="margin-top:12px; padding-top:12px; border-top:1px solid #D1D5DB; font-size:9px; color:#6B7280;">Transaction reference: ' + escapeHtml(view.payment.reference) + '</div>' : ''}
       </div>

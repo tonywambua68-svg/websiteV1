@@ -82,6 +82,31 @@ const [csvFile, setCsvFile] = useState<File | null>(null)
 const [csvPreview, setCsvPreview] = useState<Array<Record<string, string>>>([])
 const [csvErrors, setCsvErrors] = useState<string[]>([])
 const [csvImporting, setCsvImporting] = useState(false)
+const [quickStockId, setQuickStockId] = useState<string | null>(null)
+const [quickStockDelta, setQuickStockDelta] = useState(0)
+
+const handleQuickStock = async (productId: string, delta: number) => {
+  const supabase = getSupabase()
+  if (!supabase) return
+  setLoading(true)
+  try {
+    const { error } = await supabase.rpc('adjust_stock', {
+      p_product_id: productId,
+      p_bucket: 'owned',
+      p_delta: delta,
+      p_notes: delta > 0 ? 'Quick stock add' : 'Quick stock remove',
+    })
+    if (error) throw error
+    setQuickStockId(null)
+    setQuickStockDelta(0)
+    await loadProducts()
+    setMessage(`Stock adjusted by ${delta > 0 ? '+' : ''}${delta}.`)
+  } catch (err: any) {
+    setMessage(`Stock adjustment failed: ${err.message}`)
+  } finally {
+    setLoading(false)
+  }
+}
 
 const loadProducts = async () => {
     const supabase = getSupabase()
@@ -984,7 +1009,28 @@ const handleCsvImport = async () => {
                       </td>
                       <td className="px-4 py-3 font-extrabold text-ink">{formatKES(product.selling_price)}</td>
                       <td className="px-4 py-3">
-                        <span className="font-bold text-ink">{product.owned_available} owned</span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleQuickStock(product.id, -1)}
+                            disabled={loading || Boolean(product.deleted_at)}
+                            className="rounded p-1 text-muted hover:text-error disabled:opacity-50"
+                            title="Remove 1 stock"
+                          >
+                            <span className="text-xs font-bold">−</span>
+                          </button>
+                          <span className="font-bold text-ink w-8 text-center">{product.owned_available}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleQuickStock(product.id, 1)}
+                            disabled={loading || Boolean(product.deleted_at)}
+                            className="rounded p-1 text-muted hover:text-teal disabled:opacity-50"
+                            title="Add 1 stock"
+                          >
+                            <span className="text-xs font-bold">+</span>
+                          </button>
+                          <span className="text-[10px] text-muted">owned</span>
+                        </div>
                         {product.supplier_available > 0 && (
                           <span className="block text-[10px] text-teal">+{product.supplier_available} supplier</span>
                         )}
