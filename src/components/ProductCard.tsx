@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom'
 import type { CatalogueProduct } from '@/lib/domain'
-import { conditionLabel, formatKES, specSummary } from '@/lib/commerce'
+import { availableUnits, conditionLabel, formatKES, specSummary } from '@/lib/commerce'
 import { useCartStore } from '@/store/cartStore'
 import { useWishlistStore } from '@/store/wishlistStore'
 import { useCompareStore } from '@/store/compareStore'
-import { Heart, Check, Scale, Plus } from 'lucide-react'
+import { Heart, Check, Scale, ShoppingCart } from 'lucide-react'
 import RatingStars from '@/components/RatingStars'
 import { useState } from 'react'
 
@@ -17,36 +17,37 @@ export default function ProductCard({ product, priority = false }: { product: Ca
   const inCompare = useCompareStore((state) => state.has(product.id))
   const toggleCompare = useCompareStore((state) => state.toggle)
   const [added, setAdded] = useState(false)
-  const available = product.owned_available + product.supplier_available > 0
-  const specs = specSummary([product.processor_model, product.ram, product.storage_capacity, product.screen_size])
 
-  // Calculate discount percentage if valid
+  const specs = specSummary([product.processor_model, product.ram, product.storage_capacity, product.screen_size])
+  const units = availableUnits(product.owned_available, product.supplier_available)
+  const isOut = product.availability === 'unavailable' && units <= 0
+
   const discountPercent =
     product.comparison_price && product.comparison_price > product.selling_price
       ? Math.round(((product.comparison_price - product.selling_price) / product.comparison_price) * 100)
       : null
 
-  // Genuine rating only — never fabricated. Rendered only when real fields exist.
-  const rating = (product as { rating?: number }).rating
-  const reviewCount = (product as { review_count?: number }).review_count
-  const hasRating = typeof rating === 'number' && rating > 0 && typeof reviewCount === 'number' && reviewCount > 0
+  const savings =
+    product.comparison_price && product.comparison_price > product.selling_price
+      ? product.comparison_price - product.selling_price
+      : 0
 
   const handleAddToCart = async (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    if (!available) return
+    if (isOut) return
     const ok = await addItem(product, 1)
     if (ok) {
       setAdded(true)
-      setTimeout(() => setAdded(false), 2000)
+      setTimeout(() => setAdded(false), 1800)
     }
   }
 
   return (
-    <article className="market-card group flex h-full flex-col bg-white border border-line rounded-xl overflow-hidden hover:border-primary/40 hover:shadow-lg transition-all duration-200">
+    <article className="market-card group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg">
       {/* Product Image & Badges */}
-      <div className="relative aspect-square w-full bg-white p-2.5 overflow-hidden border-b border-slate-100 flex items-center justify-center">
-        <Link to={`/product/${product.slug}`} className="block w-full h-full">
+      <div className="relative aspect-square w-full overflow-hidden border-b border-slate-100 bg-white p-3 flex items-center justify-center">
+        <Link to={`/product/${product.slug}`} className="block h-full w-full">
           <img
             src={product.image_url || PLACEHOLDER}
             alt={product.images[0]?.alt || product.name}
@@ -60,32 +61,36 @@ export default function ProductCard({ product, priority = false }: { product: Ca
           />
         </Link>
 
-        {/* Circular discount badge (genuine comparison price only) */}
+        {/* Discount or Featured Badge */}
         {discountPercent && discountPercent > 0 ? (
-          <span className="absolute left-2 top-2 grid h-11 w-11 place-items-center rounded-full bg-error text-[11px] font-extrabold leading-none text-white shadow-sm">
+          <span className="absolute left-2 top-2 rounded-md bg-error px-2 py-0.5 text-[11px] font-extrabold text-white shadow-xs">
             -{discountPercent}%
           </span>
         ) : product.featured ? (
-          <span className="absolute left-2 top-2 rounded-full bg-primary px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-white shadow-sm">
+          <span className="absolute left-2 top-2 rounded-md bg-primary px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white shadow-xs">
             Featured
           </span>
         ) : null}
 
-        {/* Condition Badge (if brand new or verified refurbished) */}
+        {/* Condition Badge */}
         {product.laptop_condition && (
-          <span className="absolute left-2 bottom-2 rounded bg-slate-900/80 backdrop-blur px-1.5 py-0.5 text-[9px] font-bold text-white uppercase tracking-wider">
+          <span className="absolute bottom-2 left-2 rounded bg-ink/80 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white backdrop-blur-xs">
             {conditionLabel(product.laptop_condition)}
           </span>
         )}
 
-        {/* Action icons: Wishlist & Compare (below the add-to-cart button) */}
-        <div className="absolute right-2 top-12 flex flex-col gap-1.5 z-10">
+        {/* Wishlist & Compare floating icons */}
+        <div className="absolute right-2 top-2 z-10 flex flex-col gap-1.5">
           <button
             type="button"
             aria-label={inWishlist ? 'Remove from wishlist' : 'Save product'}
-            onClick={() => toggleWishlist(product.id)}
-            className={`grid h-7 w-7 place-items-center rounded-full border border-slate-200 bg-white/95 shadow-sm transition-colors ${
-              inWishlist ? 'text-error border-error/30' : 'text-slate-400 hover:text-slate-700'
+            onClick={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              toggleWishlist(product.id)
+            }}
+            className={`grid h-8 w-8 place-items-center rounded-full border bg-white/95 shadow-xs transition-colors ${
+              inWishlist ? 'border-error/30 text-error' : 'border-slate-200 text-slate-400 hover:border-primary/40 hover:text-primary'
             }`}
           >
             <Heart className={`h-4 w-4 ${inWishlist ? 'fill-current' : ''}`} />
@@ -94,64 +99,95 @@ export default function ProductCard({ product, priority = false }: { product: Ca
           <button
             type="button"
             aria-label={inCompare ? 'Remove from comparison' : 'Compare product'}
-            onClick={() => toggleCompare(product.id)}
+            onClick={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              toggleCompare(product.id)
+            }}
             title={inCompare ? 'In Comparison' : 'Compare'}
-            className={`grid h-7 w-7 place-items-center rounded-full border border-slate-200 bg-white/95 shadow-sm transition-colors ${
-              inCompare ? 'text-primary border-primary/40 bg-blue-50' : 'text-slate-400 hover:text-slate-700'
+            className={`grid h-8 w-8 place-items-center rounded-full border bg-white/95 shadow-xs transition-colors ${
+              inCompare ? 'border-primary/40 bg-blue-50 text-primary' : 'border-slate-200 text-slate-400 hover:border-primary/40 hover:text-primary'
             }`}
           >
             <Scale className="h-3.5 w-3.5" />
           </button>
         </div>
-
-        {/* Compact plus add-to-cart (consistent across all product cards) */}
-        <button
-          type="button"
-          aria-label={`Add ${product.name} to cart`}
-          title={available ? 'Add to cart' : 'Out of stock'}
-          disabled={!available}
-          onClick={handleAddToCart}
-          className={`absolute right-2 top-2 z-10 grid h-9 w-9 place-items-center rounded-full text-white shadow-md transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${
-            added ? 'bg-success' : 'bg-ink hover:scale-105'
-          }`}
-        >
-          {added ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-        </button>
       </div>
 
       {/* Product Information */}
-      <div className="flex flex-1 flex-col p-2.5 sm:p-3 gap-1">
-        {/* Brand */}
-        <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
-          {product.brand_name || 'Generic'}
-        </p>
+      <div className="flex flex-1 flex-col gap-1.5 p-3">
+        {/* Brand + Category */}
+        <div className="flex items-center justify-between gap-1 text-[10px] font-extrabold uppercase tracking-wider text-muted">
+          <span className="truncate">{product.brand_name || 'Verified'}</span>
+          {product.category_name && (
+            <span className="truncate rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600">
+              {product.category_name}
+            </span>
+          )}
+        </div>
 
         {/* Title */}
-        <h3 className="line-clamp-2 text-xs sm:text-sm font-semibold text-ink leading-snug min-h-[2.5rem]">
-          <Link to={`/product/${product.slug}`} className="hover:text-primary transition-colors">
+        <h3 className="line-clamp-2 min-h-[2.5rem] text-xs font-semibold leading-snug text-ink sm:text-sm">
+          <Link to={`/product/${product.slug}`} className="transition-colors hover:text-primary">
             {product.name}
           </Link>
         </h3>
 
-        {/* Rating stars (always shown; grey + dash when no reviews yet) */}
+        {/* Rating stars */}
         <RatingStars rating={product.rating} count={product.review_count} starClass="h-3 w-3" />
 
         {/* Hardware Specifications Snippet */}
-        <p className="line-clamp-1 text-[11px] font-medium text-slate-500 bg-slate-50 px-2 py-1 rounded border border-slate-100">
-          {specs || product.category_name || 'Genuine Verified Specs'}
+        <p className="line-clamp-1 rounded border border-slate-100 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-600">
+          {specs || product.category_name || 'Genuine Verified Tech'}
         </p>
 
         {/* Pricing */}
-        <div className="mt-1 flex items-baseline gap-2 flex-wrap">
-          <span className="text-base sm:text-lg font-extrabold text-ink">
-            {formatKES(product.selling_price)}
-          </span>
-          {product.comparison_price && product.comparison_price > product.selling_price && (
-            <span className="text-xs font-semibold text-slate-400 line-through">
-              {formatKES(product.comparison_price)}
+        <div className="mt-auto pt-1">
+          <div className="flex flex-wrap items-baseline gap-1.5">
+            <span className="text-base font-extrabold text-ink tabular-nums sm:text-lg">
+              {formatKES(product.selling_price)}
             </span>
-          )}
+            {product.comparison_price && product.comparison_price > product.selling_price && (
+              <span className="text-xs font-medium text-slate-400 line-through tabular-nums">
+                {formatKES(product.comparison_price)}
+              </span>
+            )}
+          </div>
+          <div className="mt-0.5 flex items-center justify-between text-[10px]">
+            {savings > 0 ? (
+              <span className="font-bold text-error">Save {formatKES(savings)}</span>
+            ) : (
+              <span className={`inline-flex items-center gap-1 font-bold ${isOut ? 'text-error' : 'text-success'}`}>
+                <span className={`h-1.5 w-1.5 rounded-full ${isOut ? 'bg-error' : 'bg-success'}`} />
+                {isOut ? 'Out of stock' : product.owned_available > 0 ? 'In Stock' : 'Available'}
+              </span>
+            )}
+          </div>
         </div>
+
+        {/* Prominent Jumia/AliExpress Add to Cart CTA */}
+        <button
+          type="button"
+          onClick={handleAddToCart}
+          disabled={isOut}
+          className={`mt-1.5 flex h-9 w-full items-center justify-center gap-1.5 rounded-lg text-xs font-extrabold transition-all active:scale-[0.98] ${
+            isOut
+              ? 'cursor-not-allowed bg-slate-100 text-slate-400'
+              : added
+                ? 'bg-success text-white shadow-xs'
+                : 'bg-primary text-white shadow-xs hover:bg-primary-hover'
+          }`}
+        >
+          {added ? (
+            <>
+              <Check className="h-3.5 w-3.5" /> Added to Cart
+            </>
+          ) : (
+            <>
+              <ShoppingCart className="h-3.5 w-3.5" /> {isOut ? 'Unavailable' : 'Add to Cart'}
+            </>
+          )}
+        </button>
       </div>
     </article>
   )

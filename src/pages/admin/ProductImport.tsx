@@ -27,7 +27,7 @@ import {
 import { generateContent, generateSeo, computeCompleteness } from '@/lib/productContent'
 import { generateProductSeo } from '@/lib/productSeo'
 import { buildImageQuery, imageRelevanceLabel, relevanceTone } from '@/lib/imageRelevance'
-import { computePricing, DEFAULT_MARKUP_TIERS } from '@/lib/pricing'
+import { computePricing, DEFAULT_MARKUP_TIERS, DEFAULT_BASE_FEE_KES, DEFAULT_MARGIN_PCT } from '@/lib/pricing'
 import { formatKES } from '@/lib/commerce'
 import { classifyProduct } from '@/lib/classification'
 import { discoverProduct, discoveryConfigured } from '@/lib/discovery'
@@ -125,31 +125,16 @@ const SOURCE_KINDS = [
   { value: 'international', label: 'Other international' },
 ]
 
-export const CATEGORY_OPTIONS = [
-  { value: 'laptops', label: 'Laptops', name: 'Laptops' },
-  { value: 'desktops', label: 'Desktops & All-in-Ones', name: 'Desktops' },
-  { value: 'computer-accessories', label: 'Computer Accessories (Keyboards, Mice, Cables)', name: 'Computer accessories' },
-  { value: 'storage', label: 'Storage Devices (SSD, NVMe, HDD)', name: 'Storage devices' },
-  { value: 'memory', label: 'Memory (RAM Modules)', name: 'Memory' },
-  { value: 'monitors', label: 'Monitors & Displays', name: 'Monitors' },
-  { value: 'phones', label: 'Phones, Tablets & Gadgets', name: 'Phones & Gadgets' },
-  { value: 'other', label: 'Other Electronics', name: 'Other Electronics' },
-]
+import { getCategoryOptionsForSelect, getCategoryMeta, inferCategorySlug } from '@/lib/categories'
+
+export const CATEGORY_OPTIONS = getCategoryOptionsForSelect()
 
 function categoryName(slug: string): string {
-  return CATEGORY_OPTIONS.find((c) => c.value === slug)?.name || 'Product'
+  return getCategoryMeta(slug).name
 }
 
 function guessCategory(title: string): string {
-  const t = (title || '').toLowerCase()
-  if (/laptop|notebook|macbook|elitebook|thinkpad|latitude|zenbook|yoga|inspiron|vostro/.test(t)) return 'laptops'
-  if (/desktop|workstation|all-in-one|aio|tower|optiplex|thinkcentre/.test(t)) return 'desktops'
-  if (/ssd|hard disk|hdd|flash|memory card|usb drive|nvme|m\.2/.test(t)) return 'storage'
-  if (/\bram\b|memory module|ddr4|ddr5|sodimm/.test(t)) return 'memory'
-  if (/monitor|screen|display|24-inch|27-inch|32-inch/.test(t)) return 'monitors'
-  if (/phone|smartphone|iphone|galaxy|tablet|ipad/.test(t)) return 'phones'
-  if (/mouse|keyboard|charger|cable|bag|adapter|hub|dock|headset|earbuds/.test(t)) return 'computer-accessories'
-  return 'laptops'
+  return inferCategorySlug({ name: title })
 }
 
 async function deriveBundle(input: {
@@ -875,14 +860,15 @@ export default function AdminProductImport() {
       const fx = Number(editPriceForm.fx_rate_to_kes) || 1
       const sellPrice = editPriceForm.selling_price ? Number(editPriceForm.selling_price) : null
 
-      const tiers = await loadMarkupTiers().catch(() => DEFAULT_MARKUP_TIERS)
       const computed = computePricing({
         supplierPrice: suppPrice ?? 0,
         supplierCurrency: editPriceForm.supplier_currency,
         fxRateToKes: fx,
         costs: [],
         competitorPrice: editingRow.competitor_price,
-        tiers,
+        baseFeeKes: DEFAULT_BASE_FEE_KES,
+        marginPct: DEFAULT_MARGIN_PCT,
+        useTargetProfitFormula: true,
         manualSellingPrice: sellPrice,
       })
 

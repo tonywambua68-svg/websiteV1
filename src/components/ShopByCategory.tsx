@@ -2,58 +2,31 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import { getSupabase } from '@/lib/supabase'
+import { CORE_CATEGORIES, getCategoryMeta, normalizeCategorySlug } from '@/lib/categories'
 
 export interface ShopCategoryTile {
   slug: string
   name: string
   to: string
   image?: string | null
+  accentColor?: string
 }
 
-// Starter tiles for Step 2 (fake photos). Replaced by DB categories in Step 4.
-const STARTER_TILES: ShopCategoryTile[] = [
-  { slug: 'laptops', name: 'Laptops', to: '/shop?category=laptops' },
-  { slug: 'desktops', name: 'Desktops & Workstations', to: '/shop?category=desktops' },
-  { slug: 'monitors', name: 'Monitors & Displays', to: '/shop?category=monitors' },
-  { slug: 'storage-devices', name: 'Storage & SSDs', to: '/shop?category=storage-devices' },
-  { slug: 'laptop-bags', name: 'Laptop Bags', to: '/shop?category=laptop-bags' },
-  { slug: 'input-devices', name: 'Keyboards & Mice', to: '/shop?category=input-devices' },
-  { slug: 'networking', name: 'Networking', to: '/shop?category=networking' },
-  { slug: 'accessories', name: 'Accessories', to: '/shop?category=computer-accessories' },
-]
-
-// Deterministic navy/blue placeholder (data URL) so a category with no photo
-// still shows a clean branded tile with a neutral outline icon. The category
-// name is rendered once at the bottom of the tile (never inside the image).
 function placeholderIcon(name: string): string {
   const n = name.toLowerCase()
   if (n.includes('monitor') || n.includes('display') || n.includes('screen')) {
-    // Monitor outline
     return '<rect x="95" y="105" width="110" height="78" rx="6"/><line x1="150" y1="183" x2="150" y2="205"/><line x1="118" y1="205" x2="182" y2="205"/>'
   }
-  if (n.includes('storage') || n.includes('ssd') || n.includes('drive') || n.includes('bag') || n.includes('accessor') || n.includes('network') || n.includes('charger') || n.includes('keyboard') || n.includes('mouse')) {
-    // Box outline
+  if (n.includes('storage') || n.includes('ssd') || n.includes('drive') || n.includes('accessor') || n.includes('network') || n.includes('printer') || n.includes('audio') || n.includes('power')) {
     return '<path d="M150 100 L205 130 V190 L150 220 L95 190 V130 Z"/><path d="M95 130 L150 160 L205 130"/><line x1="150" y1="160" x2="150" y2="220"/>'
   }
-  // Laptop outline (default)
   return '<rect x="100" y="115" width="100" height="68" rx="5"/><path d="M85 195 H215 L228 210 H72 Z"/>'
 }
 
-function placeholderTile(name: string): string {
+function placeholderTile(name: string, accentColor = '#087BFF'): string {
   const icon = placeholderIcon(name)
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#101820"/><stop offset="1" stop-color="#087BFF"/></linearGradient></defs><rect width="300" height="300" fill="url(#g)"/><g fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${icon}</g></svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#101820"/><stop offset="1" stop-color="${accentColor}"/></linearGradient></defs><rect width="300" height="300" fill="url(#g)"/><g fill="none" stroke="#ffffff" stroke-opacity="0.65" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${icon}</g></svg>`
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
-}
-
-const FAKE_PHOTOS: Record<string, string> = {
-  laptops: placeholderTile('Laptops'),
-  desktops: placeholderTile('Desktops'),
-  monitors: placeholderTile('Monitors'),
-  'storage-devices': placeholderTile('Storage'),
-  'laptop-bags': placeholderTile('Laptop Bags'),
-  'input-devices': placeholderTile('Keyboards'),
-  networking: placeholderTile('Networking'),
-  accessories: placeholderTile('Accessories'),
 }
 
 export default function ShopByCategory({ tiles: tilesProp }: { tiles?: ShopCategoryTile[] }) {
@@ -63,51 +36,52 @@ export default function ShopByCategory({ tiles: tilesProp }: { tiles?: ShopCateg
   const [activePage, setActivePage] = useState(0)
   const [pages, setPages] = useState(1)
   const [catImages, setCatImages] = useState<Record<string, string>>({})
-  const [dbTiles, setDbTiles] = useState<ShopCategoryTile[] | null>(null)
+  const [dbImages, setDbImages] = useState<Record<string, string>>({})
 
-  // Load categories (with their uploaded image) from the database so the row
-  // always reflects what is configured in Admin → Categories.
   useEffect(() => {
     if (tilesProp) return
     const supabase = getSupabase()
     if (!supabase) return
+
     supabase
       .from('categories')
-      .select('slug, name, image_url, parent_id, sort_order')
+      .select('slug, image_url')
       .eq('is_active', true)
-      .order('sort_order', { ascending: true })
-      .then(({ data }) => {
-        const rows = (data || []) as Array<{ slug: string; name: string; image_url: string | null }>
-        if (rows.length > 0) {
-          setDbTiles(rows.map((c) => ({ slug: c.slug, name: c.name, to: `/category/${c.slug}`, image: c.image_url })))
-        }
-      })
-  }, [tilesProp])
-
-  const tiles = tilesProp ?? dbTiles ?? STARTER_TILES
-
-  // Pull a real product photo for each category so tiles are never blank.
-  useEffect(() => {
-    const supabase = getSupabase()
-    if (!supabase) return
-    const slugs = tiles.map((t) => t.slug)
-    if (slugs.length === 0) return
-    supabase
-      .from('catalogue_products')
-      .select('category_slug, image_url')
-      .in('category_slug', slugs)
-      .not('image_url', 'is', null)
-      .limit(1000)
       .then(({ data }) => {
         const map: Record<string, string> = {}
         for (const row of data || []) {
-          const slug = (row as { category_slug: string }).category_slug
-          const img = (row as { image_url: string | null }).image_url
-          if (slug && img && !map[slug]) map[slug] = img
+          const r = row as { slug: string; image_url: string | null }
+          const norm = normalizeCategorySlug(r.slug)
+          if (r.image_url && !map[norm]) map[norm] = r.image_url
+        }
+        setDbImages(map)
+      })
+
+    supabase
+      .from('catalogue_products')
+      .select('category_slug, image_url')
+      .not('image_url', 'is', null)
+      .limit(500)
+      .then(({ data }) => {
+        const map: Record<string, string> = {}
+        for (const row of data || []) {
+          const r = row as { category_slug: string; image_url: string | null }
+          const norm = normalizeCategorySlug(r.category_slug)
+          if (norm && r.image_url && !map[norm]) map[norm] = r.image_url
         }
         setCatImages(map)
       })
-  }, [tiles])
+  }, [tilesProp])
+
+  const tiles: ShopCategoryTile[] =
+    tilesProp ??
+    CORE_CATEGORIES.map((c) => ({
+      slug: c.slug,
+      name: c.shortName,
+      to: `/shop?category=${c.slug}`,
+      image: dbImages[c.slug] || catImages[c.slug] || null,
+      accentColor: c.accentColor,
+    }))
 
   const updateScroll = () => {
     const el = trackRef.current
@@ -149,16 +123,21 @@ export default function ShopByCategory({ tiles: tilesProp }: { tiles?: ShopCateg
   return (
     <section className="wrap mt-4">
       <div className="overflow-hidden rounded-xl border border-line bg-white shadow-xs">
-        {/* Header bar */}
-        <Link
-          to="/categories"
-          className="flex items-center justify-between bg-ink px-4 py-3 text-white transition-colors hover:bg-ink/90"
+        {/* Colored Header Bar */}
+        <div
+          className="flex items-center justify-between px-4 py-2.5 text-white"
+          style={{ background: 'linear-gradient(90deg, #101820 0%, #087BFF 100%)' }}
         >
-          <span className="flex items-center gap-2 font-display text-sm font-extrabold sm:text-base">
+          <span className="font-display text-sm font-extrabold tracking-tight sm:text-base">
             Shop by Category
-            <ArrowRight className="h-4 w-4" />
           </span>
-        </Link>
+          <Link
+            to="/categories"
+            className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold text-white transition-colors hover:bg-white/25"
+          >
+            See all <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
 
         {/* Tile row */}
         <div className="relative p-3 sm:p-4">
@@ -167,7 +146,7 @@ export default function ShopByCategory({ tiles: tilesProp }: { tiles?: ShopCateg
               type="button"
               onClick={() => scrollBy(-1)}
               aria-label="Scroll categories left"
-              className="absolute left-1 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-white text-ink shadow-md transition-colors hover:border-primary hover:text-primary"
+              className="absolute left-1 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-white text-ink shadow-md transition-colors hover:border-primary hover:text-primary sm:grid"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -177,7 +156,7 @@ export default function ShopByCategory({ tiles: tilesProp }: { tiles?: ShopCateg
               type="button"
               onClick={() => scrollBy(1)}
               aria-label="Scroll categories right"
-              className="absolute right-1 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-white text-ink shadow-md transition-colors hover:border-primary hover:text-primary"
+              className="absolute right-1 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-white text-ink shadow-md transition-colors hover:border-primary hover:text-primary sm:grid"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -187,43 +166,48 @@ export default function ShopByCategory({ tiles: tilesProp }: { tiles?: ShopCateg
             ref={trackRef}
             className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-1"
           >
-            {tiles.map((tile) => (
-              <Link
-                key={tile.slug}
-                to={`/category/${tile.slug}`}
-                className="group flex w-[calc(100%/3.25)] shrink-0 snap-start flex-col items-center gap-2 sm:w-[calc(100%/5.5)] lg:w-[132px]"
-                aria-label={tile.name}
-              >
-                <span className="aspect-square w-full overflow-hidden rounded-full border border-line bg-white transition-all duration-300 group-hover:border-primary group-hover:shadow-md">
-                  <img
-                    src={tile.image || catImages[tile.slug] || FAKE_PHOTOS[tile.slug] || placeholderTile(tile.name)}
-                    alt={tile.name}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
-                    onError={(e) => {
-                      const fb = FAKE_PHOTOS[tile.slug] || placeholderTile(tile.name)
-                      if (e.currentTarget.src !== fb) e.currentTarget.src = fb
-                    }}
-                  />
-                </span>
-                <span className="line-clamp-2 text-center text-[11px] font-bold text-ink group-hover:text-primary sm:text-xs">
-                  {tile.name}
-                </span>
-              </Link>
-            ))}
+            {tiles.map((tile) => {
+              const meta = getCategoryMeta(tile.slug)
+              const fb = placeholderTile(tile.name, tile.accentColor || meta.accentColor)
+              return (
+                <Link
+                  key={tile.slug}
+                  to={tile.to}
+                  className="group flex w-[calc(100%/3.6)] shrink-0 snap-start flex-col items-center gap-2 sm:w-[calc(100%/6)] lg:w-[116px]"
+                  aria-label={tile.name}
+                >
+                  <span
+                    className="aspect-square w-full overflow-hidden rounded-2xl border-2 border-slate-100 bg-slate-50 p-1.5 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:shadow-md"
+                    style={{ borderColor: undefined }}
+                  >
+                    <img
+                      src={tile.image || fb}
+                      alt={tile.name}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full rounded-xl object-contain transition-transform duration-300 group-hover:scale-105"
+                      onError={(e) => {
+                        if (e.currentTarget.src !== fb) e.currentTarget.src = fb
+                      }}
+                    />
+                  </span>
+                  <span className="line-clamp-2 text-center text-[11px] font-bold text-ink transition-colors group-hover:text-primary sm:text-xs">
+                    {tile.name}
+                  </span>
+                </Link>
+              )
+            })}
           </div>
 
-          {/* Dots */}
           {pages > 1 && (
-            <div className="mt-3 flex items-center justify-center gap-1.5">
+            <div className="mt-2.5 flex items-center justify-center gap-1.5">
               {Array.from({ length: pages }).map((_, i) => (
                 <button
                   key={i}
                   type="button"
                   onClick={() => goToPage(i)}
                   aria-label={`Go to category page ${i + 1}`}
-                  className={`h-2 rounded-full transition-all ${i === activePage ? 'w-5 bg-primary' : 'w-2 bg-line'}`}
+                  className={`h-1.5 rounded-full transition-all ${i === activePage ? 'w-5 bg-primary' : 'w-1.5 bg-line'}`}
                 />
               ))}
             </div>

@@ -1,4 +1,9 @@
-/** Deterministic tiered-markup pricing engine (Phase 4). No external services. */
+/** Deterministic pricing engine supporting two modes:
+ * 1. Target-profit formula: profit = base_fee + (margin_pct × total acquisition cost),
+ *    selling price = total acquisition cost + profit. (DEFAULT for OREMITECH)
+ * 2. Tiered markup: legacy markup percentage by cost bracket.
+ * No external services. Pricing config is injected from business_settings.
+ */
 
 export interface MarkupTier {
   id?: string
@@ -23,10 +28,15 @@ export interface PricingInput {
   fxRateToKes: number
   costs: AcquisitionCostInput[]
   competitorPrice?: number | null
-  tiers: MarkupTier[]
+  tiers?: MarkupTier[]
   minMarginPct?: number
   manualSellingPrice?: number | null
   overrideReason?: string | null
+  // Target-profit formula config (from business_settings). When provided,
+  // the tiered markup is ignored and profit = base_fee + margin_pct × cost.
+  baseFeeKes?: number | null
+  marginPct?: number | null
+  useTargetProfitFormula?: boolean
 }
 
 export interface PricingResult {
@@ -36,6 +46,9 @@ export interface PricingResult {
   hasEstimatedCosts: boolean
   markupPct: number
   tierLabel: string | null
+  baseFeeKes: number | null
+  marginPct: number | null
+  targetProfitKes: number | null
   suggestedSellingPrice: number
   appliedSellingPrice: number
   isManualOverride: boolean
@@ -56,6 +69,8 @@ export const DEFAULT_MARKUP_TIERS: MarkupTier[] = [
   { min_price: 60000.01, max_price: null, markup_pct: 12, label: 'Above KSh 60,000', sort_order: 6, is_active: true },
 ]
 
+export const DEFAULT_BASE_FEE_KES = 1000
+export const DEFAULT_MARGIN_PCT = 5
 export const DEFAULT_MIN_MARGIN_PCT = 10
 
 function round2(value: number): number {
@@ -74,7 +89,6 @@ export function pickTier(tiers: MarkupTier[], cost: number): MarkupTier | null {
     const max = tier.max_price == null ? null : Number(tier.max_price)
     if (cost >= min && (max == null || cost <= max)) return tier
   }
-  // Fall back to the highest tier for costs beyond the configured ranges.
   return active[active.length - 1]
 }
 
@@ -90,9 +104,31 @@ export function computePricing(input: PricingInput): PricingResult {
   const totalAcquisitionCost = round2(supplierCostKes + extraCostsKes)
   const hasEstimatedCosts = (input.costs || []).some((c) => c.is_estimated !== false)
 
-  const tier = pickTier(input.tiers, totalAcquisitionCost)
-  const markupPct = tier ? Number(tier.markup_pct) : 0
-  const suggestedSellingPrice = round2(totalAcquisitionCost * (1 + markupPct / 100))
+  const useTargetProfit =
+    input.useTargetProfitFormula !== false &&
+    (input.baseFeeKes != null || input.marginPct != null)
+
+  const baseFeeKes = useTargetProfit ? round2(input.baseFeeKes ?? DEFAULT_BASE_FEE_KES) : null
+  const marginPct = useTargetProfit ? Number(input.marginPct ?? DEFAULT_MARGIN_PCT) : null
+
+  let suggestedSellingPrice: number
+  let markupPct: number
+  let tierLabel: string | null
+  let targetProfitKes: number | null
+
+  if (useTargetProfit) {
+    // Target-profit formula: profit = base_fee + (margin_pct × total acquisition cost)
+    targetProfitKes = round2(baseFeeKes! + (marginPct! / 100) * totalAcquisitionCost)
+    suggestedSellingPrice = round2(totalAcquisitionCost + targetProfitKes)
+    markupPct = totalAcquisitionCost > 0 ? round2((targetProfitKes / totalAcquisitionCost) * 100) : 0
+    tierLabel = `Target-profit: KSh ${baseFeeKes!.toLocaleString('en-KE')} + ${marginPct!}% of cost`
+  } else {
+    const tier = pickTier(input.tiers ?? [], totalAcquisitionCost)
+    markupPct = tier ? Number(tier.markup_pct) : 0
+    suggestedSellingPrice = round2(totalAcquisitionCost * (1 + markupPct / 100))
+    tierLabel = tier?.label ?? null
+    targetProfitKes = null
+  }
 
   const manual = input.manualSellingPrice != null && Number(input.manualSellingPrice) > 0
   const appliedSellingPrice = manual ? round2(Number(input.manualSellingPrice)) : suggestedSellingPrice
@@ -136,7 +172,10 @@ export function computePricing(input: PricingInput): PricingResult {
     totalAcquisitionCost,
     hasEstimatedCosts,
     markupPct,
-    tierLabel: tier?.label ?? null,
+    tierLabel,
+    baseFeeKes,
+    marginPct,
+    targetProfitKes,
     suggestedSellingPrice,
     appliedSellingPrice,
     isManualOverride,

@@ -1,217 +1,183 @@
 import { useState, useRef, useEffect } from 'react'
-import { Bell, X, Mail, RotateCcw, AlertTriangle, Package, CreditCard, MessageSquare, Users, Zap, Check, ChevronRight } from 'lucide-react'
+import {
+  Bell,
+  ShoppingCart,
+  CheckCircle2,
+  AlertTriangle,
+  MessageSquare,
+  RotateCcw,
+  Users,
+  Zap,
+  ChevronRight,
+} from 'lucide-react'
 import { useAdminNotifications } from '@/hooks/useAdminNotifications'
-import { formatNairobi } from '@/lib/commerce'
 import { useNavigate } from 'react-router-dom'
 
-const CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  order: Package,
-  payment: CreditCard,
-  support: MessageSquare,
-  return: RotateCcw,
-  customer: Users,
-  product: Package,
-  system: Zap,
+const CATEGORY_STYLE: Record<
+  string,
+  { icon: React.ComponentType<{ className?: string }>; bg: string; fg: string; dot: string }
+> = {
+  order: { icon: ShoppingCart, bg: 'bg-emerald-50', fg: 'text-emerald-600', dot: 'bg-red-500' },
+  payment: { icon: CheckCircle2, bg: 'bg-blue-50', fg: 'text-blue-600', dot: 'bg-blue-500' },
+  product: { icon: AlertTriangle, bg: 'bg-amber-50', fg: 'text-amber-600', dot: 'bg-amber-500' },
+  support: { icon: MessageSquare, bg: 'bg-purple-50', fg: 'text-purple-600', dot: 'bg-purple-500' },
+  return: { icon: RotateCcw, bg: 'bg-orange-50', fg: 'text-orange-600', dot: 'bg-orange-500' },
+  customer: { icon: Users, bg: 'bg-indigo-50', fg: 'text-indigo-600', dot: 'bg-indigo-500' },
+  system: { icon: Zap, bg: 'bg-red-50', fg: 'text-red-600', dot: 'bg-red-500' },
 }
 
-const PRIORITY_COLORS: Record<string, string> = {
-  low: 'bg-slate-500',
-  normal: 'bg-blue-500',
-  high: 'bg-amber-500',
-  critical: 'bg-red-500',
-}
-
-const PRIORITY_LABELS: Record<string, string> = {
-  low: 'Low',
-  normal: 'Normal',
-  high: 'High',
-  critical: 'Critical',
-}
-
-export default function NotificationBell() {
-  const { notifications, unreadCount, loading, markAsRead, markAllAsRead, archive } = useAdminNotifications()
+export default function NotificationBell({ dark = false }: { dark?: boolean }) {
+  const { notifications, unreadCount, loading, markAsRead, markAllAsRead } = useAdminNotifications()
   const [open, setOpen] = useState(false)
-  const [filter, setFilter] = useState<'all' | 'unread'>('all')
-  const bellRef = useRef<HTMLButtonElement>(null)
-  const panelRef = useRef<HTMLDivElement>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
 
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (open && bellRef.current && !bellRef.current.contains(event.target as Node) && panelRef.current && !panelRef.current.contains(event.target as Node)) {
+    if (!open) return
+    function handleClickOutside(event: MouseEvent | TouchEvent) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setOpen(false)
       }
     }
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpen(false)
+    }
     document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
+    document.addEventListener('touchstart', handleClickOutside)
+    document.addEventListener('keydown', handleKey)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('touchstart', handleClickOutside)
+      document.removeEventListener('keydown', handleKey)
+    }
   }, [open])
 
-  const filteredNotifications = notifications.filter((n) => filter === 'all' || !n.read_at)
-
-  const getCategoryLabel = (cat: string) => cat.charAt(0).toUpperCase() + cat.slice(1)
-
-  if (loading) {
-    return (
-      <button type="button" ref={bellRef} className="relative p-2 text-slate-400 hover:text-white transition-colors" aria-label="Notifications (loading)">
-        <Bell className="h-5 w-5 animate-pulse" />
-      </button>
-    )
-  }
+  const previewItems = notifications.slice(0, 6)
 
   return (
-    <>
+    <div ref={containerRef} className="relative">
       <button
-        ref={bellRef}
         type="button"
-        onClick={() => setOpen(!open)}
-        className="relative p-2 text-slate-400 hover:text-white transition-colors"
-        aria-label={unreadCount > 0 ? `${unreadCount} unread notifications` : 'No new notifications'}
+        onClick={() => setOpen((v) => !v)}
+        className={`relative grid h-9 w-9 place-items-center rounded-lg transition-colors ${
+          dark
+            ? 'text-slate-200 hover:bg-white/10 hover:text-white'
+            : 'text-slate-600 hover:bg-slate-100 hover:text-ink'
+        }`}
+        aria-label={unreadCount > 0 ? `${unreadCount} unread notifications` : 'Notifications'}
         aria-expanded={open}
       >
-        <Bell className="h-5 w-5" />
+        <Bell className={`h-5 w-5 ${loading ? 'animate-pulse' : ''}`} />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-extrabold text-white">
-            {unreadCount > 9 ? '9+' : unreadCount}
+          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-extrabold leading-none text-white shadow-xs">
+            {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
       </button>
 
       {open && (
         <div
-          ref={panelRef}
-          className="fixed right-4 top-full z-50 mt-2 w-full max-w-sm sm:max-w-md lg:max-w-lg rounded-xl border border-line bg-card shadow-xl overflow-hidden"
+          className="fixed left-3 right-3 top-16 z-50 rounded-2xl border border-line bg-white shadow-2xl sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 overflow-hidden"
           role="dialog"
           aria-label="Notifications"
         >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <div className="flex items-center gap-2">
-              <Bell className="h-5 w-5 text-primary" />
-              <h3 className="font-display text-sm font-bold text-ink">Notifications</h3>
+              <h3 className="font-display text-sm font-extrabold text-ink">Notifications</h3>
               {unreadCount > 0 && (
-                <span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-extrabold text-white">{unreadCount}</span>
+                <span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-white">
+                  {unreadCount}
+                </span>
               )}
             </div>
-            <div className="flex items-center gap-2">
-              <select
-                value={filter}
-                onChange={(e) => setFilter(e.target.value as 'all' | 'unread')}
-                className="input !h-8 text-xs px-2"
-                aria-label="Filter notifications"
-              >
-                <option value="all">All</option>
-                <option value="unread">Unread only</option>
-              </select>
-              {unreadCount > 0 && (
-                <button
-                  type="button"
-                  onClick={markAllAsRead}
-                  className="btn btn-outline !h-8 text-[10px] font-bold px-2"
-                  title="Mark all as read"
-                >
-                  <Check className="h-3 w-3 mr-1" /> Mark all read
-                </button>
-              )}
+            {unreadCount > 0 && (
               <button
                 type="button"
-                onClick={() => setOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:text-white hover:bg-line transition-colors"
-                aria-label="Close notifications"
+                onClick={() => void markAllAsRead()}
+                className="inline-flex items-center gap-1 text-xs font-bold text-[#087BFF] hover:underline"
               >
-                <X className="h-4 w-4" />
+                Mark all as read <ChevronRight className="h-3.5 w-3.5" />
               </button>
-            </div>
+            )}
           </div>
 
           {/* List */}
-          <div className="max-h-[60vh] overflow-y-auto">
-            {filteredNotifications.length === 0 ? (
-              <div className="p-6 text-center text-slate-400">
-                <Bell className="mx-auto h-8 w-8 text-slate-600" />
-                <p className="mt-2 text-sm">No notifications</p>
-                <p className="text-[11px]">You're all caught up!</p>
+          <div className="max-h-[60vh] overflow-y-auto divide-y divide-slate-100">
+            {previewItems.length === 0 ? (
+              <div className="p-8 text-center">
+                <Bell className="mx-auto h-8 w-8 text-slate-300" />
+                <p className="mt-2 text-xs font-bold text-ink">You&rsquo;re all caught up!</p>
+                <p className="mt-0.5 text-[11px] text-muted">New orders, payments, and alerts will appear here.</p>
               </div>
             ) : (
-              <ul className="divide-y divide-line" role="list">
-                {filteredNotifications.map((n) => {
-                  const Icon = CATEGORY_ICONS[n.category] || Bell
-                  const priorityColor = PRIORITY_COLORS[n.priority]
-                  const timeAgo = formatRelativeTime(n.created_at)
-
-                  return (
-                    <li key={n.id} role="listitem">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (n.href) navigate(n.href)
-                          if (!n.read_at) markAsRead(n.id)
-                          setOpen(false)
-                        }}
-                        className={`w-full px-4 py-3 text-left transition-colors ${
-                          !n.read_at ? 'bg-blue-500/5' : 'hover:bg-mist/50'
-                        }`}
-                      >
-                        <div className="flex items-start gap-3">
-                          <div className={`flex shrink-0 items-center justify-center rounded-lg ${priorityColor} p-1.5`}>
-                            <Icon className="h-4 w-4 text-white" />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-start justify-between gap-2">
-                              <p className={`font-bold text-sm ${!n.read_at ? 'text-ink' : 'text-muted'}`}>
-                                {n.title}
-                              </p>
-                              <span className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase ${priorityColor}/10 text-white`}>
-                                {PRIORITY_LABELS[n.priority]}
-                              </span>
-                            </div>
-                            <p className="mt-1 text-[11px] text-muted line-clamp-2">{n.body}</p>
-                            <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-slate-500">
-                              <span className="flex items-center gap-1">
-                                <span className="rounded px-1 py-0.5 bg-slate-100 text-slate-600">{getCategoryLabel(n.category)}</span>
-                              </span>
-                              <span>{timeAgo}</span>
-                              {n.reference_code && (
-                                <span className="font-mono text-slate-400">{n.reference_code}</span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
+              previewItems.map((n) => {
+                const style = CATEGORY_STYLE[n.category] || CATEGORY_STYLE.system
+                const Icon = style.icon
+                const isUnread = !n.read_at
+                return (
+                  <button
+                    key={n.id}
+                    type="button"
+                    onClick={() => {
+                      if (!n.read_at) void markAsRead(n.id)
+                      if (n.href) navigate(n.href)
+                      setOpen(false)
+                    }}
+                    className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 ${
+                      isUnread ? 'bg-blue-50/35' : ''
+                    }`}
+                  >
+                    <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${style.bg} ${style.fg}`}>
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className={`truncate text-xs ${isUnread ? 'font-extrabold text-ink' : 'font-semibold text-slate-600'}`}>
+                        {n.title}
+                      </p>
+                      <p className="mt-0.5 line-clamp-2 text-[11px] text-muted">
+                        {n.body} · {formatRelativeTime(n.created_at)}
+                      </p>
+                    </div>
+                    {isUnread && (
+                      <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${style.dot}`} aria-label="Unread" />
+                    )}
+                  </button>
+                )
+              })
             )}
           </div>
 
           {/* Footer */}
-          <div className="border-t border-line px-4 py-3">
+          <div className="border-t border-line bg-slate-50/70 px-4 py-2.5 text-center">
             <button
               type="button"
-              onClick={() => { navigate('/admin/activity-centre'); setOpen(false); }}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-bold text-white bg-primary rounded-lg hover:bg-primary/90 transition-colors"
+              onClick={() => {
+                navigate('/admin/activity-centre')
+                setOpen(false)
+              }}
+              className="inline-flex items-center justify-center gap-1 text-xs font-bold text-[#087BFF] hover:underline"
             >
-              <Mail className="h-4 w-4" />
-              View All Notifications
-              <ChevronRight className="h-4 w-4" />
+              View All Notifications <ChevronRight className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
       )}
-    </>
+    </div>
   )
 }
 
 function formatRelativeTime(iso: string): string {
   const date = new Date(iso)
   const now = new Date()
+  if (isNaN(date.getTime())) return ''
   const diffMs = now.getTime() - date.getTime()
   const diffMins = Math.floor(diffMs / 60000)
   const diffHours = Math.floor(diffMs / 3600000)
   const diffDays = Math.floor(diffMs / 86400000)
 
   if (diffMins < 1) return 'Just now'
-  if (diffMins < 60) return `${diffMins}m ago`
+  if (diffMins < 60) return `${diffMins} min ago`
   if (diffHours < 24) return `${diffHours}h ago`
   if (diffDays < 7) return `${diffDays}d ago`
   return date.toLocaleDateString('en-KE', { day: 'numeric', month: 'short' })

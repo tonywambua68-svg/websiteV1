@@ -1,3 +1,5 @@
+import { inferCategorySlug, normalizeCategorySlug } from '@/lib/categories'
+
 export interface ClassifyInput {
   name?: string | null
   model?: string | null
@@ -42,45 +44,69 @@ export function classifyProduct(input: ClassifyInput): Classification {
   const name = `${input.name || ''} ${input.model || ''}`.toLowerCase()
   const description = `${input.description || ''} ${input.productType || ''}`.toLowerCase()
   const text = `${name} ${description}`
-  const category = (input.categorySlug || '').toLowerCase()
   const processor = `${input.processor || ''} ${input.processorManufacturer || ''}`.toLowerCase()
   const graphics = (input.graphics || '').toLowerCase()
   const ram = RAM_GB(input.ram)
-  const storage = (input.storage || '').toLowerCase()
-  const screen = (input.screenSize || '').toLowerCase()
 
-  let categorySlug = category || 'laptops'
-  if (has(text, ['television', ' tv', 'oled', 'qled', 'smart tv'])) categorySlug = 'tvs-displays'
-  else if (has(text, ['monitor', 'display', 'screen'])) categorySlug = 'monitors'
-  else if (has(text, ['ssd', 'nvme', 'hard drive', 'hdd', 'memory card', 'flash drive'])) categorySlug = 'storage-devices'
-  else if (has(text, ['router', 'switch', 'access point', 'network'])) categorySlug = 'networking-equipment'
-  else if (has(text, ['mouse', 'keyboard', 'headset', 'webcam', 'charger', 'adapter', 'printer', 'accessory'])) categorySlug = 'computer-accessories'
-  else if (has(text, ['workstation', 'precision', 'desktop', 'tower', 'thinkcentre'])) categorySlug = 'workstations'
-  else if (has(text, ['laptop', 'notebook', 'elitebook', 'thinkpad', 'latitude', 'probook', 'macbook'])) categorySlug = 'laptops'
+  const categorySlug = inferCategorySlug({
+    name: input.name,
+    model: input.model,
+    description: input.description,
+    productType: input.productType,
+    currentSlug: input.categorySlug ? normalizeCategorySlug(input.categorySlug) : null,
+  })
 
   const collections = new Set<string>()
   const reasons: string[] = []
-  const add = (slug: string, reason: string) => { collections.add(slug); reasons.push(reason) }
+  const add = (slug: string, reason: string) => {
+    collections.add(slug)
+    reasons.push(reason)
+  }
 
-  const isLaptop = categorySlug === 'laptops' || has(text, ['laptop', 'notebook'])
-  const isWorkstation = categorySlug === 'workstations' || has(text, ['workstation', 'precision', 'thinkpad p', 'xeon'])
-  const isGaming = has(text, ['gaming', 'gamer', 'rtx', 'gtx', 'rog', 'legion', 'raider', 'predator', 'omen', 'nitro', 'tuf'])
+  const isLaptop = categorySlug === 'laptops'
+  const isWorkstation =
+    has(text, ['workstation', 'precision', 'zbook', 'thinkpad p', 'thinkstation', 'xeon'])
+  const isGaming = has(text, [
+    'gaming',
+    'gamer',
+    'rtx',
+    'gtx',
+    'rog',
+    'legion',
+    'raider',
+    'predator',
+    'omen',
+    'nitro',
+    'tuf',
+    'victus',
+    'alienware',
+  ])
   const isBusiness = has(text, ['elitebook', 'thinkpad', 'latitude', 'probook', 'business', 'corporate'])
-  const isStudent = has(text, ['student', 'education', 'school', 'college'])
+  const isStudent = has(text, ['student', 'education', 'school', 'college', 'vivobook', 'ideapad', 'chromebook'])
 
   if (isGaming && isLaptop) add('gaming-laptops', 'Gaming hardware or branding detected')
   if (isWorkstation) add('workstations', 'Workstation-class product detected')
-  if (isBusiness) add('business-laptops', 'Business-class product detected')
-  if (isStudent) add('student-laptops', 'Student positioning detected')
-  else if (isLaptop && !isGaming && !isWorkstation && ram > 0 && ram <= 16) add('student-laptops', 'Everyday laptop specification supports student use')
+  if (isBusiness && isLaptop) add('business-laptops', 'Business-class product detected')
+  if (isStudent && isLaptop) add('student-laptops', 'Student positioning detected')
+  else if (isLaptop && !isGaming && !isWorkstation && ram > 0 && ram <= 16) {
+    add('student-laptops', 'Everyday laptop specification supports student use')
+  }
 
-  const isComputer = isLaptop || categorySlug === 'workstations' || categorySlug === 'laptops'
-  if (isComputer && (ram >= 16 || has(processor, ['i7', 'i9', 'ryzen 7', 'ryzen 9', 'xeon']))) add('programming-development', 'Sufficient memory/processor for development')
-  if (isComputer && (isGaming || isWorkstation || ram >= 32 || has(graphics, ['rtx', 'gtx', 'quadro', 'radeon']))) add('high-performance', 'High-performance component detected')
-  if (isComputer && (has(graphics, ['rtx', 'gtx', 'quadro', 'radeon']) || ram >= 16)) add('creative-work', 'Dedicated graphics or memory for creative work')
-  if (isLaptop && !isGaming && !isWorkstation && !isBusiness && !isStudent) add('everyday-computing', 'General-purpose laptop')
+  const isComputer = isLaptop || categorySlug === 'desktops'
+  if (isComputer && (ram >= 16 || has(processor, ['i7', 'i9', 'ryzen 7', 'ryzen 9', 'xeon']))) {
+    add('programming-development', 'Sufficient memory/processor for development')
+  }
+  if (isComputer && (isGaming || isWorkstation || ram >= 32 || has(graphics, ['rtx', 'gtx', 'quadro', 'radeon']))) {
+    add('high-performance', 'High-performance component detected')
+  }
+  if (isComputer && (has(graphics, ['rtx', 'gtx', 'quadro', 'radeon']) || ram >= 16)) {
+    add('creative-work', 'Dedicated graphics or memory for creative work')
+  }
+  if (isLaptop && !isGaming && !isWorkstation && !isBusiness && !isStudent) {
+    add('everyday-computing', 'General-purpose laptop')
+  }
 
-  if (collections.size === 0 && (isLaptop || categorySlug === 'workstations')) add('everyday-computing', 'General computing product')
+  if (collections.size === 0 && isComputer) add('everyday-computing', 'General computing product')
 
   return { categorySlug, collections: Array.from(collections), reasons }
 }

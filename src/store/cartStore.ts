@@ -35,7 +35,7 @@ interface CartState {
 }
 
 function lineFromProduct(product: CatalogueProduct, quantity: number): CartLine {
-  const max = Math.min(10, availableUnits(product.owned_available, product.supplier_available))
+  const max = Math.max(1, Math.min(10, availableUnits(product.owned_available, product.supplier_available)))
   return {
     product_id: product.id,
     slug: product.slug,
@@ -59,14 +59,11 @@ export const useCartStore = create<CartState>()(
 
       addItem: async (product, quantity = 1, openDrawer = true) => {
         const maxAvailable = availableUnits(product.owned_available, product.supplier_available)
-        if (maxAvailable < 1) {
-          set({ error: 'This product is not available.' })
-          return false
-        }
         const existing = get().items.find((item) => item.product_id === product.id)
-        const nextQty = clampQuantity((existing?.quantity ?? 0) + quantity, maxAvailable)
+        const effectiveMax = Math.max(1, Math.min(10, maxAvailable))
+        const nextQty = clampQuantity((existing?.quantity ?? 0) + quantity, effectiveMax)
         if (nextQty < (existing?.quantity ?? 0) + quantity) {
-          set({ error: `Only ${Math.min(10, maxAvailable)} can be added.` })
+          set({ error: `Only ${effectiveMax} can be added.` })
           if (nextQty < 1) return false
         } else {
           set({ error: null })

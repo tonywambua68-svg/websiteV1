@@ -10,8 +10,12 @@ export default function MobileBottomNav({ onOpenCategories }: { onOpenCategories
   const wishlistCount = useWishlistStore((s) => s.ids.length)
   const compareCount = useCompareStore((s) => s.ids.length)
 
-  // Hide on checkout to avoid distraction
-  if (location.pathname.startsWith('/checkout') || location.pathname.startsWith('/admin')) {
+  // Hide on checkout, product detail (has its own Add to Cart / Buy Now sticky bar) & admin
+  if (
+    location.pathname.startsWith('/checkout') ||
+    location.pathname.startsWith('/product/') ||
+    location.pathname.startsWith('/admin')
+  ) {
     return null
   }
 

@@ -6,6 +6,7 @@ import { useAuthStore } from '@/store/authStore'
 import { slugify } from '@/lib/commerce'
 import { generateProductSeo } from '@/lib/productSeo'
 import { classifyProduct, COLLECTION_LABELS } from '@/lib/classification'
+import { LEGACY_CATEGORY_MAP, normalizeCategorySlug } from '@/lib/categories'
 import {
   ArrowLeft,
   Save,
@@ -31,6 +32,20 @@ import RichTextEditor from '@/components/editor/RichTextEditor'
 import { SeoPreview, SeoCompletenessIndicator } from '@/components/seo/SeoComponents'
 
 const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
+
+function isValidImageUrl(url: string): boolean {
+  if (!url || !url.trim()) return false
+  const trimmed = url.trim()
+  // Relative paths are valid
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true
+  // Must be valid HTTP/HTTPS URL
+  try {
+    const u = new URL(trimmed)
+    return u.protocol === 'http:' || u.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
 
 function withSeoDefaults(form: {
   name: string
@@ -102,6 +117,7 @@ export default function AdminProductForm() {
 
   const [brands, setBrands] = useState<Array<{ id: string; name: string; slug: string }>>([])
   const [collections, setCollections] = useState<string[] | null>(null)
+  const [imageErrors, setImageErrors] = useState<Record<number, string>>({})
 
   const [form, setForm] = useState({
     name: '',
@@ -142,6 +158,7 @@ export default function AdminProductForm() {
     seo_secondary_keywords: '',
     seo_social_title: '',
     seo_social_description: '',
+    extra_specs: {},
   })
 
   const [message, setMessage] = useState<string | null>(null)
@@ -157,20 +174,23 @@ export default function AdminProductForm() {
       }
 
       const [categoryResult, brandResult] = await Promise.all([
-        supabase.from('categories').select('id, name, slug').order('name'),
-        supabase.from('brands').select('id, name, slug').order('name'),
+        supabase.from('categories').select('id, name, slug').eq('is_active', true).order('sort_order'),
+        supabase.from('brands').select('id, name, slug').eq('is_active', true).order('name'),
       ])
       if (!active) return
       if (categoryResult.error) setError(`Categories could not be loaded: ${categoryResult.error.message}`)
       if (brandResult.error) setError(`Brands could not be loaded: ${brandResult.error.message}`)
-      const loadedCategories = categoryResult.data ?? []
+      const legacySlugs = new Set(Object.keys(LEGACY_CATEGORY_MAP))
+      const rawCategories = categoryResult.data ?? []
+      const cleanCategories = rawCategories.filter((c) => !legacySlugs.has(c.slug))
+      const loadedCategories = cleanCategories.length > 0 ? cleanCategories : rawCategories
       const loadedBrands = brandResult.data ?? []
       setCategories(loadedCategories)
       setBrands(loadedBrands)
       if (!id) {
         setForm((previous) => ({
           ...previous,
-          category_slug: loadedCategories.find((category) => category.slug === previous.category_slug)?.slug
+          category_slug: loadedCategories.find((category) => category.slug === normalizeCategorySlug(previous.category_slug))?.slug
             || loadedCategories[0]?.slug
             || '',
           brand_name: loadedBrands.find((brand) => brand.name.toLowerCase() === previous.brand_name.toLowerCase())?.name
@@ -217,13 +237,13 @@ export default function AdminProductForm() {
         name: product.name,
         slug: product.slug,
         brand_name: brand?.name || '',
-        category_slug: category?.slug || '',
+        category_slug: normalizeCategorySlug(category?.slug || 'laptops'),
         model: product.model || '',
         description: product.description || '',
         selling_price: String(product.selling_price),
         comparison_price: product.comparison_price ? String(product.comparison_price) : '',
       reference_price_basis: product.reference_price_basis || 'previous_oremitech_price',
-        purchase_cost: '',
+        purchase_cost: String(product.purchase_cost || ''),
         laptop_condition: product.laptop_condition === 'new' ? 'new' : 'refurbished',
         warranty: product.warranty || '',
         processor_manufacturer: product.processor_manufacturer || '',
@@ -249,6 +269,7 @@ export default function AdminProductForm() {
         seo_secondary_keywords: product.seo_secondary_keywords || '',
         seo_social_title: product.seo_social_title || '',
         seo_social_description: product.seo_social_description || '',
+        extra_specs: product.extra_specs || {},
         pendingUploads: [],
         imageUploading: false,
       })
@@ -265,13 +286,17 @@ export default function AdminProductForm() {
     return () => { active = false }
   }, [id])
 
+  const [categoryManual, setCategoryManual] = useState(false)
+
   const handleNameChange = (nameVal: string) => {
     const suggestion = classifyProduct({ name: nameVal, model: form.model, description: form.description, categorySlug: form.category_slug, processor: form.processor_model, ram: form.ram, graphics: form.graphics })
     setForm((prev) => ({
       ...prev,
       name: nameVal,
       slug: isEdit ? prev.slug : slugify(nameVal),
-      category_slug: suggestion.categorySlug || prev.category_slug,
+      category_slug: !isEdit && !categoryManual && categories.some((c) => c.slug === suggestion.categorySlug)
+        ? suggestion.categorySlug
+        : prev.category_slug,
     }))
   }
 
@@ -432,6 +457,8 @@ export default function AdminProductForm() {
               seo_secondary_keywords: seo.seo_secondary_keywords,
               seo_social_title: seo.seo_social_title,
               seo_social_description: seo.seo_social_description,
+              extra_specs: form.extra_specs || {},
+              purchase_cost: form.purchase_cost ? Number(form.purchase_cost) : null,
             })
             .eq('id', id)
 
@@ -494,6 +521,8 @@ export default function AdminProductForm() {
               seo_secondary_keywords: seo.seo_secondary_keywords,
               seo_social_title: seo.seo_social_title,
               seo_social_description: seo.seo_social_description,
+              extra_specs: form.extra_specs || {},
+              purchase_cost: form.purchase_cost ? Number(form.purchase_cost) : null,
             })
             .select('id')
             .single()
@@ -720,7 +749,10 @@ export default function AdminProductForm() {
               <label className="block text-xs font-bold text-muted">Category *</label>
               <select
                 value={form.category_slug}
-                onChange={(e) => setForm({ ...form, category_slug: e.target.value })}
+                onChange={(e) => {
+                  setCategoryManual(true)
+                  setForm({ ...form, category_slug: e.target.value })
+                }}
                 className="input mt-1.5 w-full text-xs font-bold"
               >
                 {categories.map((c) => (

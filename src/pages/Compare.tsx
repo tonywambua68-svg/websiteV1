@@ -9,6 +9,8 @@ import { useState } from 'react'
 
 const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
 
+const NS = 'Not specified'
+
 export default function Compare() {
   const ids = useCompareStore((s) => s.ids)
   const remove = useCompareStore((s) => s.remove)
@@ -179,7 +181,7 @@ export default function Compare() {
               <td className="p-3.5 font-bold text-muted bg-slate-50/50">Condition</td>
               {products.map((p) => (
                 <td key={p.id} className="p-3.5 text-ink font-medium">
-                  {conditionLabel(p.laptop_condition)}
+                  {conditionLabel(p.laptop_condition) || NS}
                 </td>
               ))}
             </tr>
@@ -189,7 +191,7 @@ export default function Compare() {
               <td className="p-3.5 font-bold text-muted bg-slate-50/50">Processor (CPU)</td>
               {products.map((p) => (
                 <td key={p.id} className="p-3.5 font-bold text-ink">
-                  {p.processor_model || '—'}
+                  {p.processor_model || NS}
                 </td>
               ))}
             </tr>
@@ -199,7 +201,7 @@ export default function Compare() {
               <td className="p-3.5 font-bold text-muted bg-slate-50/50">RAM Memory</td>
               {products.map((p) => (
                 <td key={p.id} className="p-3.5 font-bold text-ink">
-                  {p.ram ? `${p.ram} ${p.ram_type || ''}` : '—'}
+                  {p.ram ? `${p.ram} ${p.ram_type || ''}`.trim() : NS}
                 </td>
               ))}
             </tr>
@@ -209,7 +211,7 @@ export default function Compare() {
               <td className="p-3.5 font-bold text-muted bg-slate-50/50">Storage Capacity</td>
               {products.map((p) => (
                 <td key={p.id} className="p-3.5 font-bold text-ink">
-                  {p.storage_capacity ? `${p.storage_capacity} ${p.storage_type || ''}` : '—'}
+                  {p.storage_capacity ? `${p.storage_capacity} ${p.storage_type || ''}`.trim() : NS}
                 </td>
               ))}
             </tr>
@@ -219,7 +221,7 @@ export default function Compare() {
               <td className="p-3.5 font-bold text-muted bg-slate-50/50">Display Screen</td>
               {products.map((p) => (
                 <td key={p.id} className="p-3.5 text-ink">
-                  {p.screen_size || '—'} {p.screen_resolution ? `(${p.screen_resolution})` : ''}
+                  {p.screen_size ? p.screen_size + (p.screen_resolution ? ` (${p.screen_resolution})` : '') : NS}
                 </td>
               ))}
             </tr>
@@ -229,7 +231,7 @@ export default function Compare() {
               <td className="p-3.5 font-bold text-muted bg-slate-50/50">Graphics GPU</td>
               {products.map((p) => (
                 <td key={p.id} className="p-3.5 text-ink">
-                  {p.graphics || 'Intel / Integrated HD'}
+                  {p.graphics || NS}
                 </td>
               ))}
             </tr>
@@ -239,7 +241,7 @@ export default function Compare() {
               <td className="p-3.5 font-bold text-muted bg-slate-50/50">Operating System</td>
               {products.map((p) => (
                 <td key={p.id} className="p-3.5 text-ink">
-                  {p.operating_system || 'Windows 10 / 11 Pro Ready'}
+                  {p.operating_system || NS}
                 </td>
               ))}
             </tr>
@@ -249,7 +251,7 @@ export default function Compare() {
               <td className="p-3.5 font-bold text-muted bg-slate-50/50">Warranty</td>
               {products.map((p) => (
                 <td key={p.id} className="p-3.5 text-ink font-medium">
-                  {p.warranty || 'Not specified'}
+                  {p.warranty || NS}
                 </td>
               ))}
             </tr>

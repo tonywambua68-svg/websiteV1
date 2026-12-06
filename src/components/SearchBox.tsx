@@ -4,6 +4,7 @@ import { Search, ChevronDown, Laptop, X } from 'lucide-react'
 import { useProductStore } from '@/store/productStore'
 import type { CatalogueProduct } from '@/lib/domain'
 import { formatKES } from '@/lib/commerce'
+import { CORE_CATEGORIES } from '@/lib/categories'
 
 const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
 
@@ -78,11 +79,9 @@ export default function SearchBox({ onNavigate, placeholder = 'Search laptops, H
             aria-label="Category selector"
           >
             <option value="">All Categories</option>
-            <option value="laptops">Laptops</option>
-            <option value="desktops">Desktops</option>
-            <option value="monitors">Monitors</option>
-            <option value="storage-devices">Storage & SSDs</option>
-            <option value="computer-accessories">Accessories</option>
+            {CORE_CATEGORIES.map((c) => (
+              <option key={c.slug} value={c.slug}>{c.shortName}</option>
+            ))}
           </select>
         </div>
 

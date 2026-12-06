@@ -5,6 +5,7 @@ import ProductCard from '@/components/ProductCard'
 import type { CatalogueProduct } from '@/lib/domain'
 
 export interface CollectionSectionProps {
+  id?: string
   title: string
   subtitle?: string
   to?: string
@@ -15,6 +16,8 @@ export interface CollectionSectionProps {
   headingColor?: string
   textColor?: string
   accentColor?: string
+  /** Optional full-width colored header banner gradient (Jumia/AliExpress style). */
+  headerGradient?: string
   layout?: 'carousel' | 'grid'
   countdownEndsAt?: string
   headerExtra?: ReactNode
@@ -28,11 +31,11 @@ function isDark(hex: string): boolean {
   const r = (n >> 16) & 255
   const g = (n >> 8) & 255
   const b = n & 255
-  // Perceived luminance
-  return (0.299 * r + 0.587 * g + 0.114 * b) < 140
+  return 0.299 * r + 0.587 * g + 0.114 * b < 140
 }
 
 export default function CollectionSection({
+  id,
   title,
   subtitle,
   to,
@@ -41,7 +44,8 @@ export default function CollectionSection({
   background = '#FFFFFF',
   headingColor,
   textColor,
-  accentColor = '#1677FF',
+  accentColor = '#087BFF',
+  headerGradient,
   layout = 'carousel',
   countdownEndsAt,
   headerExtra,
@@ -49,8 +53,9 @@ export default function CollectionSection({
 }: CollectionSectionProps) {
   const trackRef = useRef<HTMLDivElement>(null)
   const dark = isDark(background)
-  const heading = headingColor ?? (isDark(accentColor) ? '#FFFFFF' : '#101828')
-  const text = textColor ?? (dark ? '#E2E8F0' : '#64748B')
+  const useBannerHeader = Boolean(headerGradient)
+  const heading = headingColor ?? (useBannerHeader ? '#FFFFFF' : isDark(accentColor) ? '#FFFFFF' : '#101820')
+  const text = textColor ?? (useBannerHeader ? 'rgba(255,255,255,0.85)' : dark ? '#E2E8F0' : '#64748B')
   const asCarousel = layout === 'carousel' && products.length > 0
   const showArrows = asCarousel && products.length > 2
 
@@ -62,41 +67,52 @@ export default function CollectionSection({
   if (products.length === 0) return null
 
   return (
-    <section className={`wrap mt-8 ${className}`}>
+    <section id={id} className={`wrap mt-6 scroll-mt-36 ${className}`}>
       <div
         className="overflow-hidden rounded-xl border shadow-xs"
         style={{ background, borderColor: dark ? 'rgba(255,255,255,0.12)' : '#E2E8F0' }}
       >
-        <div className="p-3 sm:p-4">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
+        {/* Colored Header Bar (Jumia/AliExpress style when headerGradient is provided) */}
+        <div
+          className={`flex flex-wrap items-center justify-between gap-3 ${
+            useBannerHeader ? 'px-4 py-3 text-white' : 'px-3 pt-3 sm:px-4 sm:pt-4'
+          }`}
+          style={useBannerHeader ? { background: headerGradient } : undefined}
+        >
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              {useBannerHeader ? (
+                <h2 className="font-display text-base font-extrabold tracking-tight text-white sm:text-lg">
+                  {title}
+                </h2>
+              ) : (
                 <h2
                   className="inline-flex max-w-full items-center truncate rounded-lg px-3 py-1.5 font-display text-base font-extrabold shadow-xs sm:text-lg"
                   style={{ background: accentColor, color: heading }}
                 >
                   {title}
                 </h2>
-                {headerExtra}
-              </div>
-              {subtitle && (
-                <p className="mt-1.5 truncate text-[11px] sm:text-xs" style={{ color: text }}>
-                  {subtitle}
-                </p>
               )}
+              {headerExtra}
             </div>
+            {subtitle && (
+              <p className={`${useBannerHeader ? 'mt-0.5' : 'mt-1.5'} truncate text-[11px] sm:text-xs`} style={{ color: text }}>
+                {subtitle}
+              </p>
+            )}
+          </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            {countdownEndsAt && <CountdownPill endsAt={countdownEndsAt} dark={dark} />}
+            {countdownEndsAt && <CountdownPill endsAt={countdownEndsAt} dark={dark || useBannerHeader} />}
             {showArrows && (
               <>
                 <button
                   type="button"
                   onClick={() => scrollBy(-1)}
                   aria-label={`Scroll ${title} left`}
-                  className={`grid h-8 w-8 place-items-center rounded-full border transition-colors ${
-                    dark
-                      ? 'border-white/30 bg-white/10 text-white hover:bg-white/20'
+                  className={`hidden h-8 w-8 place-items-center rounded-full border transition-colors sm:grid ${
+                    dark || useBannerHeader
+                      ? 'border-white/30 bg-white/15 text-white hover:bg-white/25'
                       : 'border-line bg-white text-ink hover:border-primary hover:text-primary'
                   }`}
                 >
@@ -106,9 +122,9 @@ export default function CollectionSection({
                   type="button"
                   onClick={() => scrollBy(1)}
                   aria-label={`Scroll ${title} right`}
-                  className={`grid h-8 w-8 place-items-center rounded-full border transition-colors ${
-                    dark
-                      ? 'border-white/30 bg-white/10 text-white hover:bg-white/20'
+                  className={`hidden h-8 w-8 place-items-center rounded-full border transition-colors sm:grid ${
+                    dark || useBannerHeader
+                      ? 'border-white/30 bg-white/15 text-white hover:bg-white/25'
                       : 'border-line bg-white text-ink hover:border-primary hover:text-primary'
                   }`}
                 >
@@ -117,11 +133,10 @@ export default function CollectionSection({
               </>
             )}
             {to &&
-              (dark ? (
+              (dark || useBannerHeader ? (
                 <Link
                   to={to}
-                  className="inline-flex min-h-9 items-center gap-1 rounded-full bg-white px-3.5 text-xs font-extrabold shadow-sm transition hover:bg-slate-100"
-                  style={{ color: accentColor }}
+                  className="inline-flex min-h-8 items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-extrabold text-ink shadow-xs transition hover:bg-slate-100"
                 >
                   {ctaLabel} <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
@@ -133,21 +148,23 @@ export default function CollectionSection({
           </div>
         </div>
 
-        {asCarousel ? (
-          <div ref={trackRef} className="product-row-track mt-4">
-            {products.map((p, i) => (
-              <div key={p.id} className="product-row-card">
-                <ProductCard product={p} priority={i < 6} />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {products.map((p, i) => (
-              <ProductCard key={p.id} product={p} priority={i < 6} />
-            ))}
-          </div>
-        )}
+        {/* Product List */}
+        <div className="p-3 sm:p-4">
+          {asCarousel ? (
+            <div ref={trackRef} className="product-row-track">
+              {products.map((p, i) => (
+                <div key={p.id} className="product-row-card">
+                  <ProductCard product={p} priority={i < 6} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              {products.map((p, i) => (
+                <ProductCard key={p.id} product={p} priority={i < 6} />
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </section>

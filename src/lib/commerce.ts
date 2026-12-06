@@ -52,6 +52,7 @@ export function availabilityLabel(availability: string): string {
 }
 
 export function conditionLabel(value: string | null | undefined): string {
+  if (!value) return ''
   if (value === 'new') return 'New'
   return 'Refurbished'
 }

@@ -5,58 +5,52 @@ import {
   ChevronRight,
   Laptop,
   Monitor,
-  Mouse,
-  Keyboard,
   Printer,
   Headphones,
   Gamepad2,
-  Battery,
-  Projector,
+  BatteryCharging,
   Smartphone,
-  Camera,
-  Server,
   Cpu,
   HardDrive,
-  Tablet,
-  Watch,
-  Speaker,
-  Router,
   Wifi,
   Usb,
-  Power,
   Package,
   X,
 } from 'lucide-react'
-import { useCategoryNav } from '@/hooks/useCategoryNav'
+import { budgetBands, useCategoryNav } from '@/hooks/useCategoryNav'
+import { getCategoryMeta } from '@/lib/categories'
 
 interface MegaMenuProps {
   isOpen?: boolean
   onClose?: () => void
 }
 
-function deptIcon(name: string): React.ComponentType<{ className?: string }> {
-  const n = name.toLowerCase()
-  if (n.includes('laptop')) return Laptop
-  if (n.includes('desktop') || n.includes('computer')) return Monitor
-  if (n.includes('monitor') || n.includes('display') || n.includes('screen')) return Monitor
-  if (n.includes('mouse')) return Mouse
-  if (n.includes('keyboard')) return Keyboard
-  if (n.includes('printer') || n.includes('print')) return Printer
-  if (n.includes('headphone') || n.includes('audio') || n.includes('speaker')) return Headphones
-  if (n.includes('gaming') || n.includes('game')) return Gamepad2
-  if (n.includes('battery') || n.includes('power') || n.includes('charger')) return Battery
-  if (n.includes('projector')) return Projector
-  if (n.includes('phone') || n.includes('smartphone') || n.includes('mobile')) return Smartphone
-  if (n.includes('tablet') || n.includes('ipad')) return Tablet
-  if (n.includes('camera') || n.includes('webcam') || n.includes('security')) return Camera
-  if (n.includes('server')) return Server
-  if (n.includes('processor') || n.includes('cpu') || n.includes('component')) return Cpu
-  if (n.includes('storage') || n.includes('ssd') || n.includes('drive') || n.includes('hard')) return HardDrive
-  if (n.includes('watch') || n.includes('wearable')) return Watch
-  if (n.includes('router') || n.includes('network') || n.includes('wifi')) return Router
-  if (n.includes('accessor') || n.includes('cable') || n.includes('bag')) return Usb
-  if (n.includes('software') || n.includes('program') || n.includes('app')) return Package
-  return Package
+function deptIcon(slug: string): React.ComponentType<{ className?: string }> {
+  const meta = getCategoryMeta(slug)
+  switch (meta.iconKey) {
+    case 'laptop':
+      return Laptop
+    case 'desktop':
+      return Cpu
+    case 'monitor':
+      return Monitor
+    case 'storage':
+      return HardDrive
+    case 'networking':
+      return Wifi
+    case 'printer':
+      return Printer
+    case 'phone':
+      return Smartphone
+    case 'audio':
+      return Headphones
+    case 'gaming':
+      return Gamepad2
+    case 'power':
+      return BatteryCharging
+    default:
+      return Usb
+  }
 }
 
 export default function MegaMenu({ isOpen: propIsOpen, onClose: propOnClose }: MegaMenuProps) {
@@ -80,6 +74,12 @@ export default function MegaMenu({ isOpen: propIsOpen, onClose: propOnClose }: M
   }, [location.pathname, location.search])
 
   useEffect(() => {
+    if (isOpen && !activeSlug && departments.length > 0) {
+      setActiveSlug(departments[0].slug)
+    }
+  }, [isOpen, activeSlug, departments])
+
+  useEffect(() => {
     if (!isOpen) return
     const handleClickOutside = (event: MouseEvent | TouchEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) onClose()
@@ -97,21 +97,23 @@ export default function MegaMenu({ isOpen: propIsOpen, onClose: propOnClose }: M
     }
   }, [isOpen, onClose])
 
-  const activeDept = departments.find((d) => d.slug === activeSlug)
+  const activeDept = departments.find((d) => d.slug === activeSlug) || departments[0]
+  const activeMeta = activeDept ? getCategoryMeta(activeDept.slug) : null
+  const bands = activeDept ? budgetBands(activeDept) : []
 
   return (
     <div ref={menuRef} className="relative">
       {isOpen && (
         <div className="absolute left-0 right-0 top-full z-50 mt-1">
           <div className="wrap mx-auto">
-            <div className="overflow-hidden rounded-xl border border-white/10 bg-[#1E293B] shadow-2xl">
+            <div className="overflow-hidden rounded-xl border border-line bg-white shadow-2xl">
               {/* Header */}
-              <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
-                <h2 className="font-display text-sm font-extrabold text-white">All Categories</h2>
+              <div className="flex items-center justify-between border-b border-line bg-ink px-4 py-2.5 text-white">
+                <h2 className="font-display text-sm font-extrabold">All Categories</h2>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
+                  className="rounded-lg p-1 text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
                   aria-label="Close menu"
                 >
                   <X className="h-4 w-4" />
@@ -119,75 +121,138 @@ export default function MegaMenu({ isOpen: propIsOpen, onClose: propOnClose }: M
               </div>
 
               {/* Two-pane body */}
-              {loading ? (
-                <p className="p-6 text-sm text-slate-400">Loading categories…</p>
+              {loading && departments.length === 0 ? (
+                <p className="p-6 text-sm text-muted">Loading categories…</p>
               ) : departments.length === 0 ? (
-                <p className="p-6 text-sm text-slate-400">No categories yet.</p>
+                <p className="p-6 text-sm text-muted">No categories yet.</p>
               ) : (
                 <div className="flex max-h-[65vh] overflow-hidden">
-                  {/* Left pane: category list */}
-                  <div className="w-[280px] shrink-0 overflow-y-auto border-r border-white/10 py-1.5">
+                  {/* Left pane: clean core category list */}
+                  <div className="w-[270px] shrink-0 overflow-y-auto border-r border-line bg-page/60 py-1.5">
                     {departments.map((dept) => {
-                      const Icon = deptIcon(dept.name)
-                      const hasChildren = dept.children.length > 0
-                      const isActive = activeSlug === dept.slug
+                      const Icon = deptIcon(dept.slug)
+                      const meta = getCategoryMeta(dept.slug)
+                      const isActive = activeDept?.slug === dept.slug
                       return (
-                        <div
-                          key={dept.slug}
-                          onMouseEnter={() => hasChildren && setActiveSlug(dept.slug)}
-                        >
+                        <div key={dept.slug} onMouseEnter={() => setActiveSlug(dept.slug)}>
                           <Link
-                            to={`/category/${dept.slug}`}
+                            to={`/shop?category=${dept.slug}`}
                             onClick={onClose}
-                            className={`flex items-center gap-2.5 px-4 py-2.5 text-sm transition-colors ${
+                            className={`flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold transition-colors ${
                               isActive
-                                ? 'bg-[#1677FF] text-white'
-                                : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                                ? 'bg-primary text-white'
+                                : 'text-ink hover:bg-white hover:text-primary'
                             }`}
                           >
-                            <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-white' : 'text-[#1677FF]'}`} />
-                            <span className="flex-1 truncate font-medium">{dept.name}</span>
-                            {hasChildren && (
-                              <ChevronRight className={`h-3.5 w-3.5 shrink-0 transition-transform ${isActive ? 'rotate-90 text-white' : 'text-slate-500'}`} />
+                            <span
+                              className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-white"
+                              style={{ backgroundColor: isActive ? 'rgba(255,255,255,0.2)' : meta.accentColor }}
+                            >
+                              <Icon className="h-3.5 w-3.5" />
+                            </span>
+                            <span className="flex-1 truncate">{dept.name}</span>
+                            {dept.count > 0 && (
+                              <span className={`text-[10px] font-bold ${isActive ? 'text-white/80' : 'text-muted'}`}>
+                                {dept.count}
+                              </span>
                             )}
+                            <ChevronRight className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
                           </Link>
                         </div>
                       )
                     })}
                   </div>
 
-                  {/* Right pane: subcategory flyout */}
-                  <div className="flex-1 overflow-y-auto p-4">
-                    {activeDept && activeDept.children.length > 0 ? (
-                      <div>
-                        <div className="mb-3 flex items-center justify-between">
-                          <h3 className="text-sm font-bold text-white">{activeDept.name}</h3>
+                  {/* Right pane: category details, brands & budget filters */}
+                  <div className="flex-1 overflow-y-auto bg-white p-5">
+                    {activeDept && activeMeta ? (
+                      <div className="space-y-5">
+                        <div
+                          className="flex items-center justify-between rounded-xl px-4 py-3 text-white"
+                          style={{ background: activeMeta.accentBg }}
+                        >
+                          <div>
+                            <h3 className="font-display text-base font-extrabold">{activeDept.name}</h3>
+                            <p className="text-[11px] text-white/85">{activeDept.description}</p>
+                          </div>
                           <Link
-                            to={`/category/${activeDept.slug}`}
+                            to={`/shop?category=${activeDept.slug}`}
                             onClick={onClose}
-                            className="text-xs font-bold text-[#1677FF] hover:text-blue-400 transition-colors"
+                            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-extrabold text-ink shadow-xs hover:bg-slate-100"
                           >
-                            View all {activeDept.name} →
+                            Shop all <ArrowRight className="h-3.5 w-3.5" />
                           </Link>
                         </div>
-                        <div className="grid grid-cols-2 gap-x-4 gap-y-1">
-                          {activeDept.children.map((child) => (
-                            <Link
-                              key={child.slug}
-                              to={`/category/${child.slug}`}
-                              onClick={onClose}
-                              className="rounded-lg px-3 py-2 text-sm text-slate-300 transition-colors hover:bg-[#F1F5F9] hover:text-[#1677FF]"
-                            >
-                              {child.name}
-                            </Link>
-                          ))}
+
+                        <div className="grid gap-5 sm:grid-cols-2">
+                          {/* Brands in this category */}
+                          <div>
+                            <p className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-muted">
+                              Shop by Brand
+                            </p>
+                            {activeDept.brands.length > 0 ? (
+                              <div className="flex flex-wrap gap-1.5">
+                                {activeDept.brands.slice(0, 14).map((b) => (
+                                  <Link
+                                    key={b}
+                                    to={`/shop?category=${activeDept.slug}&brand=${encodeURIComponent(b.toLowerCase())}`}
+                                    onClick={onClose}
+                                    className="rounded-lg border border-line bg-page px-2.5 py-1.5 text-xs font-semibold text-ink transition hover:border-primary hover:bg-blue-50 hover:text-primary"
+                                  >
+                                    {b}
+                                  </Link>
+                                ))}
+                              </div>
+                            ) : (
+                              <p className="text-xs text-muted">Browse all items in {activeDept.name}.</p>
+                            )}
+                          </div>
+
+                          {/* Budget bands */}
+                          <div>
+                            <p className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-muted">
+                              Shop by Budget
+                            </p>
+                            {bands.length > 0 ? (
+                              <div className="space-y-1.5">
+                                {bands.map((band) => (
+                                  <Link
+                                    key={band.to}
+                                    to={band.to}
+                                    onClick={onClose}
+                                    className="flex items-center justify-between rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink transition hover:border-primary hover:bg-blue-50 hover:text-primary"
+                                  >
+                                    <span>{band.label}</span>
+                                    <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                                  </Link>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="space-y-1.5">
+                                <Link
+                                  to={`/shop?category=${activeDept.slug}&sort=price_asc`}
+                                  onClick={onClose}
+                                  className="flex items-center justify-between rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink hover:border-primary hover:text-primary"
+                                >
+                                  <span>Lowest Price First</span>
+                                  <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                                </Link>
+                                <Link
+                                  to={`/shop?category=${activeDept.slug}&sort=newest`}
+                                  onClick={onClose}
+                                  className="flex items-center justify-between rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink hover:border-primary hover:text-primary"
+                                >
+                                  <span>Newest Arrivals</span>
+                                  <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                                </Link>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
                     ) : (
-                      <div className="flex h-full items-center justify-center">
-                        <p className="text-sm text-slate-500">
-                          {activeDept ? 'No subcategories — click to browse all products in this category.' : 'Hover over a category to see subcategories.'}
-                        </p>
+                      <div className="flex h-full items-center justify-center text-sm text-muted">
+                        <Package className="mr-2 h-4 w-4" /> Select a category to browse.
                       </div>
                     )}
                   </div>
@@ -195,20 +260,29 @@ export default function MegaMenu({ isOpen: propIsOpen, onClose: propOnClose }: M
               )}
 
               {/* Footer */}
-              <div className="flex items-center gap-3 border-t border-white/10 bg-[#0F172A] px-4 py-2.5">
+              <div className="flex items-center justify-between border-t border-line bg-page px-4 py-2.5">
+                <div className="flex items-center gap-3">
+                  <Link
+                    to="/categories"
+                    onClick={onClose}
+                    className="text-xs font-bold text-primary hover:underline"
+                  >
+                    Explore all categories →
+                  </Link>
+                  <Link
+                    to="/shop"
+                    onClick={onClose}
+                    className="text-xs font-bold text-ink hover:text-primary"
+                  >
+                    View all products →
+                  </Link>
+                </div>
                 <Link
-                  to="/categories"
+                  to="/shop?offers=1"
                   onClick={onClose}
-                  className="rounded-lg px-3 py-1.5 text-xs font-bold text-slate-300 transition-colors hover:bg-[#F1F5F9] hover:text-[#1677FF]"
+                  className="rounded-full bg-amber/15 px-3 py-1 text-[11px] font-extrabold text-amber-800 hover:bg-amber/25"
                 >
-                  Explore all categories →
-                </Link>
-                <Link
-                  to="/shop"
-                  onClick={onClose}
-                  className="rounded-lg px-3 py-1.5 text-xs font-bold text-slate-300 transition-colors hover:bg-[#F1F5F9] hover:text-[#1677FF]"
-                >
-                  View all products →
+                  Today&rsquo;s Deals
                 </Link>
               </div>
             </div>

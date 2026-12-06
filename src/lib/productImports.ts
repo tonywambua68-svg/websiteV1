@@ -3,6 +3,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getSupabase } from '@/lib/supabase'
 import { slugify } from '@/lib/productContent'
+import { inferCategorySlug, normalizeCategorySlug } from '@/lib/categories'
 
 export type ImportSourceType = 'url' | 'csv' | 'manual'
 export type ImportStatus =
@@ -234,19 +235,24 @@ export function mapCsvRow(record: Record<string, string>): CsvMappedImport {
     if (value) specs[label] = value
   }
   const category = pick(record, 'category')
+  const title = pick(record, 'title')
+  const description = pick(record, 'description') || null
+  const inferredSlug = category
+    ? normalizeCategorySlug(category)
+    : inferCategorySlug({ name: title, model: pick(record, 'model'), description })
   const imageUrls = ['image_url', 'image_url_2', 'image_url_3', 'image_url_4', 'image_url_5', 'image', 'images']
     .map((key) => (record[key] || '').trim())
     .filter((url) => /^https?:\/\//i.test(url))
   return {
-    title: pick(record, 'title'),
+    title,
     brand_name: pick(record, 'brand') || null,
     model: pick(record, 'model') || null,
-    category_slug: category ? slugify(category) : 'laptops',
+    category_slug: inferredSlug,
     source_url: pick(record, 'url') || null,
     supplier_price: asNumber(pick(record, 'price')),
     supplier_currency: pick(record, 'currency') || 'KES',
     competitor_price: asNumber(pick(record, 'competitor_price')),
-    description: pick(record, 'description') || null,
+    description,
     specs,
     imageUrls,
   }

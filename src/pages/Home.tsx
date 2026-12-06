@@ -1,27 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useProductStore } from '@/store/productStore'
-import ProductCard from '@/components/ProductCard'
 import type { CatalogueProduct } from '@/lib/domain'
 import RecentlyViewed from '@/components/RecentlyViewed'
 import ShopByCategory from '@/components/ShopByCategory'
 import HeroSlider from '@/components/HeroSlider'
 import CollectionSection, { CountdownPill } from '@/components/CollectionSection'
 import { getSupabase } from '@/lib/supabase'
-import { classifyProduct, COLLECTION_LABELS } from '@/lib/classification'
-import BannerSlot from '@/components/BannerSlot'
-import { Truck, ShieldCheck, BadgeCheck, ChevronRight, Zap } from 'lucide-react'
+import { Truck, ShieldCheck, BadgeCheck, ChevronRight, Zap, CreditCard } from 'lucide-react'
 import { formatKES } from '@/lib/commerce'
+import { CORE_CATEGORIES, normalizeCategorySlug } from '@/lib/categories'
 
-// Official brand colours (single source of truth in index.css @theme).
 const C = {
   white: '#FFFFFF',
   blue: '#EFF6FF',
   pale: '#EAF2FF',
   neutral: '#F8FAFC',
   tint: '#E9EEF6',
-  navy: '#101828',
-  electric: '#1677FF',
+  navy: '#101820',
+  electric: '#087BFF',
   amber: '#F59E0B',
 }
 
@@ -36,31 +33,33 @@ const TOP_BRANDS = [
 
 const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
 
-const CATEGORY_CARDS = [
-  { slug: 'laptops', name: 'Laptops', desc: 'Business, student & gaming', to: '/shop?category=laptops' },
-  { slug: 'desktops', name: 'Desktops & Workstations', desc: 'Towers & all-in-one PCs', to: '/shop?category=desktops' },
-  { slug: 'monitors', name: 'Monitors & Displays', desc: 'Full HD, QHD & 4K', to: '/shop?category=monitors' },
-  { slug: 'storage-devices', name: 'Storage & SSDs', desc: 'NVMe, SATA & external', to: '/shop?category=storage-devices' },
-  { slug: 'computer-accessories', name: 'Accessories', desc: 'Chargers, bags & docks', to: '/shop?category=computer-accessories' },
-  { slug: 'input-devices', name: 'Keyboards & Mice', desc: 'Wireless & mechanical', to: '/shop?category=input-devices' },
-]
-
-const USE_CARDS = [
-  { slug: 'laptops', name: 'Business Laptops', desc: 'Durable, secure & reliable for the office', to: '/shop?category=laptops&search=business' },
-  { slug: 'laptops', name: 'Student Laptops', desc: 'Affordable & portable for study', to: '/shop?category=laptops&search=student' },
-  { slug: 'laptops', name: 'Gaming Laptops', desc: 'High performance with dedicated graphics', to: '/shop?search=gaming' },
-  { slug: 'desktops', name: 'Workstations', desc: 'Power for creators & engineers', to: '/shop?category=desktops' },
-]
+/**
+ * Dedup filter: returns products not already seen, and adds new ones to the seen set.
+ * Ensures the same product never appears in two different homepage sections.
+ */
+function dedupSection(items: CatalogueProduct[], seen: Set<string>, max: number): CatalogueProduct[] {
+  const result: CatalogueProduct[] = []
+  for (const p of items) {
+    if (result.length >= max) break
+    if (seen.has(p.id)) continue
+    seen.add(p.id)
+    result.push(p)
+  }
+  return result
+}
 
 export default function Home() {
   const { products, fetchProducts, loading } = useProductStore()
   const [flashSales, setFlashSales] = useState<any[]>([])
   const [homeSections, setHomeSections] = useState<any[]>([])
   const [bestSellerIds, setBestSellerIds] = useState<string[]>([])
+  const [collections, setCollections] = useState<
+    Array<{ id: string; name: string; slug: string; description: string; image_url: string | null; sort_order: number; is_active: boolean }>
+  >([])
+  const [activeCatSlug, setActiveCatSlug] = useState<string>('laptops')
 
   useEffect(() => {
-    // Load more than one page so every collection can show a full 6-card row.
-    fetchProducts({ pageSize: 60 })
+    fetchProducts({ pageSize: 120 })
   }, [fetchProducts])
 
   useEffect(() => {
@@ -84,56 +83,162 @@ export default function Home() {
       .or(`ends_at.is.null,ends_at.gt.${nowIso}`)
       .order('position', { ascending: true })
       .then(({ data }) => setHomeSections(data || []))
-    supabase.rpc('bestseller_product_ids', { p_limit: 12 })
-      .then(({ data }) => setBestSellerIds((data || []).map((row: any) => row.product_id)))
+    supabase.rpc('bestseller_product_ids', { p_limit: 12 }).then(({ data }) => setBestSellerIds((data || []).map((row: any) => row.product_id)))
+    supabase
+      .from('product_collections')
+      .select('id, name, slug, description, image_url, sort_order, is_active')
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true })
+      .then(({ data }) =>
+        setCollections(
+          (data || []).map((c: any) => ({
+            id: c.id,
+            name: c.name,
+            slug: c.slug,
+            description: c.description,
+            image_url: c.image_url,
+            sort_order: c.sort_order,
+            is_active: c.is_active,
+          })),
+        ),
+      )
   }, [])
 
-  const published = products.filter((p) => p.publication_status === 'published' || p.availability !== 'unavailable')
+  const published = useMemo(
+    () => products.filter((p) => p.publication_status === 'published' || p.availability !== 'unavailable'),
+    [products],
+  )
+
   const genuineDeals = published.filter((p) => p.comparison_price && p.comparison_price > p.selling_price)
-  const deals = genuineDeals.slice(0, 12)
-  const featured = published.filter((p) => p.featured).slice(0, 12)
+  const featured = published.filter((p) => p.featured)
   const newArrivals = [...published]
     .filter((p) => p.published_at)
     .sort((a, b) => new Date(b.published_at || 0).getTime() - new Date(a.published_at || 0).getTime())
-    .slice(0, 12)
-  const bestsellers = published.filter((p) => bestSellerIds.includes(p.id)).slice(0, 12)
-  const featuredLaptops = published.filter((p) => p.category_slug === 'laptops').slice(0, 12)
+  const bestsellers = published.filter((p) => bestSellerIds.includes(p.id))
 
-  const collectionsOf = (p: any): string[] => p.collections ?? classifyProduct({ name: p.name, model: p.model, description: p.description, categorySlug: p.category_slug, processor: p.processor_model, ram: p.ram, graphics: p.graphics }).collections
+  const seen = new Set<string>()
+  const deals = dedupSection(genuineDeals, seen, 12)
+  const featuredItems = dedupSection(featured, seen, 12)
+  const newArrivalItems = dedupSection(newArrivals, seen, 12)
+  const bestsellerItems = dedupSection(bestsellers, seen, 12)
 
-  const mainGroups = [
-    { slug: 'laptops', label: 'Laptops' },
-    { slug: 'workstations', label: 'Desktops & Workstations' },
-    { slug: 'monitors', label: 'Monitors & Displays' },
-    { slug: 'tvs-displays', label: 'TVs & Displays' },
-    { slug: 'storage-devices', label: 'Storage & SSDs' },
-    { slug: 'computer-accessories', label: 'Accessories' },
-    { slug: 'networking-equipment', label: 'Networking Equipment' },
-  ]
-  const collectionGroups = Object.entries(COLLECTION_LABELS).map(([slug, label]) => ({ slug, label }))
+  // Canonical clean category sections with vibrant, theme-consistent colored titles
+  const byCategory = (slug: string) =>
+    published.filter((p) => normalizeCategorySlug(p.category_slug) === slug)
 
-  const autoSections = [
-    ...mainGroups
-      .filter((g) => g.slug !== 'laptops')
-      .map((g) => ({ key: `main-${g.slug}`, title: g.label, to: `/shop?category=${g.slug}`, items: published.filter((p) => p.category_slug === g.slug) })),
-    ...collectionGroups.map((g) => ({ key: `col-${g.slug}`, title: g.label, to: `/shop?collection=${g.slug}`, items: published.filter((p) => collectionsOf(p).includes(g.slug)) })),
-  ].filter((s) => s.items.length >= 3)
+  const categorySections = CORE_CATEGORIES.map((cat) => ({
+    key: cat.slug,
+    title: cat.name,
+    shortName: cat.shortName,
+    description: cat.description,
+    to: `/shop?category=${cat.slug}`,
+    accentColor: cat.accentColor,
+    headerGradient: cat.accentBg,
+    items: dedupSection(byCategory(cat.slug), seen, 10),
+  })).filter((s) => s.items.length > 0)
 
-  const byCategory = (slug: string) => published.filter((p) => p.category_slug === slug)
-  const repImage = (slug: string) => byCategory(slug).find((p) => p.image_url)?.image_url || PLACEHOLDER
+  // Track which category section is currently visible as user scrolls
+  useEffect(() => {
+    if (categorySections.length === 0) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const slug = entry.target.getAttribute('data-cat-slug')
+            if (slug) setActiveCatSlug(slug)
+          }
+        }
+      },
+      { rootMargin: '-25% 0px -60% 0px', threshold: 0.05 },
+    )
+    for (const s of categorySections) {
+      const el = document.getElementById(`cat-section-${s.key}`)
+      if (el) {
+        el.setAttribute('data-cat-slug', s.key)
+        observer.observe(el)
+      }
+    }
+    return () => observer.disconnect()
+  }, [categorySections.length])
+
+  const collectionSections = collections
+    .map((g) => ({
+      key: g.slug,
+      title: g.name,
+      to: `/shop?collection=${g.slug}`,
+      items: dedupSection(
+        published.filter((p) => Array.isArray(p.collections) && p.collections.includes(g.name)),
+        seen,
+        8,
+      ),
+    }))
+    .filter((s) => s.items.length > 0)
+
+  const repImage = (slug: string) =>
+    published.find((p) => normalizeCategorySlug(p.category_slug) === slug && p.image_url)?.image_url || PLACEHOLDER
+
+  const scrollToCategory = (slug: string) => {
+    setActiveCatSlug(slug)
+    const el = document.getElementById(`cat-section-${slug}`)
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
 
   return (
-    <div className="min-h-screen bg-page pb-16">
+    <div className="min-h-screen bg-[#F1F1F2] pb-20 sm:pb-16">
       {/* 1. HERO */}
       <HeroSlider />
 
-      {/* 2. SHOP BY CATEGORY (circular shortcuts) */}
+      {/* 2. SLIM ASSURANCE STRIP (Jumia / AliExpress Trust Bar) */}
+      <div className="wrap mt-4">
+        <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-line bg-white p-3 shadow-xs sm:grid-cols-4 sm:gap-4">
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+              <BadgeCheck className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-extrabold text-ink">Verified Tech Specs</p>
+              <p className="truncate text-[10px] text-muted">Honest hardware details</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-50 text-success">
+              <Truck className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-extrabold text-ink">Nationwide Delivery</p>
+              <p className="truncate text-[10px] text-muted">Rates shown at checkout</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-amber-50 text-amber-600">
+              <CreditCard className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-extrabold text-ink">M-PESA &amp; COD</p>
+              <p className="truncate text-[10px] text-muted">Transparent KSh checkout</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-cyan/10 text-sky-700">
+              <ShieldCheck className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-extrabold text-ink">Order Tracking</p>
+              <p className="truncate text-[10px] text-muted">Live updates per order</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. SHOP BY CATEGORY */}
       <ShopByCategory />
 
-      {/* Loading skeleton (no stale/fallback products flash) */}
+      {/* Loading skeleton */}
       {loading && products.length === 0 && <HomeSkeleton />}
 
-      {/* 3. TODAY'S TECH DEALS — deep navy promo collection */}
+      {/* 4. TODAY'S TECH DEALS */}
       {deals.length >= 3 && (
         <CollectionSection
           title="Today's Tech Deals"
@@ -142,82 +247,263 @@ export default function Home() {
           ctaLabel="See all deals"
           products={deals}
           background={C.navy}
+          headerGradient="linear-gradient(90deg, #101820 0%, #DC2626 100%)"
           accentColor={C.amber}
         />
       )}
 
-      {/* 4. FEATURED PRODUCTS — white */}
+      {/* 5. FEATURED PRODUCTS */}
       <CollectionSection
         title="Featured Products"
-        subtitle="Handpicked laptops, SSDs and monitors."
+        subtitle="Handpicked laptops, desktops, monitors and SSDs."
         to="/shop?featured=1"
-        products={featured.length > 0 ? featured : newArrivals}
+        products={featuredItems.length > 0 ? featuredItems : newArrivalItems}
         background={C.white}
+        headerGradient="linear-gradient(90deg, #101820 0%, #087BFF 100%)"
         accentColor={C.electric}
       />
 
-      {/* 5. NEW ARRIVALS — light blue */}
-      {newArrivals.length > 0 && (
+      {/* 6. NEW ARRIVALS */}
+      {newArrivalItems.length > 0 && (
         <CollectionSection
           title="New Arrivals"
           subtitle="Recently added to our catalogue."
           to="/shop?sort=newest"
-          products={newArrivals}
-          background={C.blue}
+          products={newArrivalItems}
+          background={C.white}
+          headerGradient="linear-gradient(90deg, #0C4A6E 0%, #00C8E8 100%)"
           accentColor={C.electric}
         />
       )}
 
-      {/* 6. FEATURED LAPTOPS — navy tint */}
-      <CollectionSection
-        title="Featured Laptops"
-        subtitle="Business, student and everyday laptops."
-        to="/shop?category=laptops"
-        products={featuredLaptops}
-        background={C.tint}
-        accentColor={C.electric}
-      />
+      {/* 7. BESTSELLERS */}
+      {bestsellerItems.length >= 3 && (
+        <CollectionSection
+          title="Bestsellers"
+          subtitle="Based on actual completed orders."
+          to="/shop?sort=bestselling"
+          products={bestsellerItems}
+          background={C.white}
+          headerGradient="linear-gradient(90deg, #101820 0%, #1D4ED8 100%)"
+          accentColor={C.electric}
+        />
+      )}
 
-      {/* 7. BUSINESS & BULK SALES — deep navy */}
-      <section className="wrap mt-8">
-        <div className="rounded-xl border border-white/10 p-6 shadow-xs sm:p-8" style={{ background: C.navy }}>
-          <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-cyan">
-                Business &amp; Bulk Sales
-              </span>
-              <h2 className="mt-3 font-display text-xl font-extrabold leading-tight text-white sm:text-2xl">
-                Technology Solutions for Businesses &amp; Institutions
-              </h2>
-              <p className="mt-2 max-w-xl text-sm text-slate-300">
-                Equip your organisation with laptops, desktops, monitors and essential technology.
-                Tell us what you need and request a quotation from OREMITECH.
-              </p>
-              <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-                <Link to="/business-sales" className="btn btn-primary !h-11 text-sm font-bold">Request a Bulk Quote</Link>
-                <Link to="/shop" className="btn btn-outline !h-11 border-white/30 bg-white/5 text-sm font-bold text-white hover:bg-white/10">
-                  Explore Products
+      {/* 8. STICKY SCROLLING CATEGORY JUMP BAR (colorful active category title while scrolling) */}
+      {categorySections.length > 0 && (
+        <div className="sticky top-[104px] md:top-[126px] z-30 mt-6 border-y border-line bg-white/95 backdrop-blur-md shadow-xs">
+          <div className="wrap flex items-center gap-2 overflow-x-auto no-scrollbar py-2.5">
+            <span className="shrink-0 text-[10px] font-extrabold uppercase tracking-wider text-muted">
+              Browse:
+            </span>
+            {categorySections.map((sec) => {
+              const active = activeCatSlug === sec.key
+              return (
+                <button
+                  key={sec.key}
+                  type="button"
+                  onClick={() => scrollToCategory(sec.key)}
+                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-all whitespace-nowrap ${
+                    active ? 'text-white shadow-sm scale-[1.02]' : 'border border-line bg-page text-ink hover:border-primary/40'
+                  }`}
+                  style={active ? { background: sec.headerGradient } : undefined}
+                >
+                  {sec.shortName}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* 9. CATEGORY SECTIONS — each with clean colored gradient title header */}
+      {categorySections.map((section) => (
+        <CollectionSection
+          key={section.key}
+          id={`cat-section-${section.key}`}
+          title={section.title}
+          subtitle={section.description}
+          to={section.to}
+          products={section.items}
+          background={C.white}
+          headerGradient={section.headerGradient}
+          accentColor={section.accentColor}
+          layout="carousel"
+        />
+      ))}
+
+      {/* 10. COLLECTION SECTIONS */}
+      {collectionSections.map((section, i) => (
+        <CollectionSection
+          key={section.key}
+          title={section.title}
+          to={section.to}
+          products={section.items}
+          background={C.white}
+          headerGradient={
+            i % 2 === 0
+              ? 'linear-gradient(90deg, #101820 0%, #087BFF 100%)'
+              : 'linear-gradient(90deg, #0F172A 0%, #0284C7 100%)'
+          }
+          accentColor={C.electric}
+          layout="carousel"
+        />
+      ))}
+
+      {/* 11. ADMIN-MANAGED SECTIONS */}
+      {homeSections.map((section) => {
+        const selected: CatalogueProduct[] = (section.product_ids || [])
+          .map((id: string) => published.find((p) => p.id === id))
+          .filter(Boolean) as CatalogueProduct[]
+        const deduped = dedupSection(selected, seen, section.max_products || 12)
+        const items = deduped.slice(0, section.max_products || 12)
+        if (items.length === 0 && !section.banner_image) return null
+        return (
+          <div key={section.id}>
+            {section.banner_image && section.layout === 'banner' && (
+              <div className="wrap mt-6">
+                <Link to={section.banner_link || '/shop'} className="block overflow-hidden rounded-xl border border-line shadow-xs">
+                  <img src={section.banner_image} alt={section.title} loading="lazy" className="max-h-72 w-full object-cover" />
                 </Link>
               </div>
+            )}
+            <CollectionSection
+              title={section.title}
+              subtitle={section.subtitle ?? undefined}
+              to={section.banner_link ?? undefined}
+              ctaLabel={section.cta_text || 'See all'}
+              products={items}
+              background={section.background_color || C.white}
+              headingColor={section.heading_color || undefined}
+              textColor={section.text_color || undefined}
+              accentColor={section.accent_color || C.electric}
+              layout={section.layout === 'grid' ? 'grid' : 'carousel'}
+            />
+          </div>
+        )
+      })}
+
+      {/* 12. POPULAR CATEGORIES GRID (canonical core categories only — no broken slugs) */}
+      <section className="wrap mt-8">
+        <div className="overflow-hidden rounded-xl border border-line bg-white shadow-xs">
+          <div
+            className="flex items-center justify-between gap-3 px-4 py-3 text-white"
+            style={{ background: 'linear-gradient(90deg, #101820 0%, #087BFF 100%)' }}
+          >
+            <div>
+              <h2 className="font-display text-base font-extrabold sm:text-lg">Popular Categories</h2>
+              <p className="text-[11px] text-white/85">Browse computers, parts, and electronics by category.</p>
             </div>
-            <div className="hidden gap-3 sm:grid lg:grid-cols-2">
-              {[
-                { icon: '🏫', label: 'Schools & Universities' },
-                { icon: '🏢', label: 'Companies & Offices' },
-                { icon: '🏛️', label: 'NGOs & Institutions' },
-                { icon: '🖥️', label: 'Computer Labs' },
-              ].map((c) => (
-                <div key={c.label} className="rounded-lg border border-white/10 bg-white/5 p-3 text-center">
-                  <div className="text-2xl">{c.icon}</div>
-                  <p className="mt-1 text-[11px] font-bold text-white">{c.label}</p>
+            <Link to="/categories" className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-extrabold text-ink hover:bg-slate-100">
+              All categories →
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 p-3 sm:grid-cols-3 sm:p-4 lg:grid-cols-6">
+            {CORE_CATEGORIES.slice(0, 6).map((cat) => (
+              <Link
+                key={cat.slug}
+                to={`/shop?category=${cat.slug}`}
+                className="group flex flex-col overflow-hidden rounded-xl border border-line bg-white text-left shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-primary hover:shadow-md"
+              >
+                <div className="aspect-[4/3] w-full overflow-hidden border-b border-line bg-slate-50">
+                  <img
+                    src={repImage(cat.slug)}
+                    alt={cat.name}
+                    loading="lazy"
+                    className="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-105"
+                    onError={(e) => {
+                      e.currentTarget.src = PLACEHOLDER
+                    }}
+                  />
                 </div>
-              ))}
-            </div>
+                <div className="p-3">
+                  <p className="font-display text-xs font-bold text-ink group-hover:text-primary">{cat.name}</p>
+                  <p className="mt-0.5 text-[10px] text-muted line-clamp-1">{cat.description}</p>
+                </div>
+              </Link>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* 8. FLASH SALES (DB-driven, only when active sales exist) */}
+      {/* 13. SHOP BY TOP BRANDS */}
+      <section className="wrap mt-8">
+        <div className="rounded-xl border border-ink/10 bg-tint p-3 shadow-xs sm:p-4">
+          <div className="flex items-center justify-between gap-3 pb-3">
+            <div className="min-w-0">
+              <h2 className="inline-flex rounded-lg bg-primary px-3 py-1.5 font-display text-base font-extrabold text-white shadow-xs sm:text-lg">
+                Shop by Brand
+              </h2>
+              <p className="mt-1.5 truncate text-[11px] text-muted sm:text-xs">Leading enterprise and consumer electronics manufacturers.</p>
+            </div>
+            <Link to="/shop" className="link-pill">All brands →</Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {TOP_BRANDS.map((b) => (
+              <Link
+                key={b.slug}
+                to={`/shop?brand=${b.slug}`}
+                className="flex items-center justify-between rounded-xl border border-line bg-white p-3.5 shadow-xs transition hover:border-primary hover:shadow-sm"
+              >
+                <div>
+                  <p className="font-display text-sm font-bold text-ink">{b.name}</p>
+                  <p className="text-[10px] text-muted">{b.tag}</p>
+                </div>
+                <ChevronRight className="h-4 w-4 text-slate-400" />
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 14. SHOP BY USE (collections — database-driven) */}
+      {collections.length > 0 && (
+        <section className="wrap mt-8">
+          <div className="rounded-xl border border-line bg-white p-3 shadow-xs sm:p-4">
+            <div className="flex items-center justify-between gap-3 pb-3">
+              <div className="min-w-0">
+                <h2 className="inline-flex rounded-lg bg-ink px-3 py-1.5 font-display text-base font-extrabold text-white shadow-xs sm:text-lg">
+                  Shop by Use
+                </h2>
+                <p className="mt-1.5 truncate text-[11px] text-muted sm:text-xs">Find the right device for how you work and study.</p>
+              </div>
+              <Link to="/shop" className="link-pill">Shop all →</Link>
+            </div>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {collections.map((u) => {
+                const count = published.filter((p) => Array.isArray(p.collections) && p.collections.includes(u.name)).length
+                if (count === 0) return null
+                return (
+                  <Link
+                    key={u.slug}
+                    to={`/shop?collection=${u.slug}`}
+                    className="group flex items-center gap-3 rounded-xl border border-line bg-white p-3 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary hover:shadow-md"
+                  >
+                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-line bg-slate-50">
+                      <img
+                        src={u.image_url || repImage('laptops') || PLACEHOLDER}
+                        alt={u.name}
+                        loading="lazy"
+                        className="h-full w-full object-contain p-1"
+                        onError={(e) => {
+                          e.currentTarget.src = PLACEHOLDER
+                        }}
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-display text-sm font-bold text-ink group-hover:text-primary">{u.name}</p>
+                      <p className="mt-0.5 text-[11px] text-muted line-clamp-2">{u.description}</p>
+                      <span className="text-[10px] font-bold text-muted">{count} product{count !== 1 ? 's' : ''}</span>
+                    </div>
+                  </Link>
+                )
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 15. FLASH SALES */}
       {flashSales.length > 0 && (
         <section className="wrap mt-8">
           <div className="rounded-xl border border-white/10 p-4 shadow-xs sm:p-5" style={{ background: C.navy }}>
@@ -233,15 +519,16 @@ export default function Home() {
               </div>
               <div className="flex items-center gap-2">
                 <CountdownPill endsAt={flashSales[0].ends_at} dark />
-                <Link to="/shop?offers=1" className="inline-flex min-h-9 items-center gap-1 rounded-full bg-white px-3.5 text-xs font-extrabold" style={{ color: C.electric }}>
+                <Link to="/shop?offers=1" className="inline-flex min-h-9 items-center gap-1 rounded-full bg-white px-3.5 text-xs font-extrabold text-primary">
                   All offers <ChevronRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
             </div>
             <div className="product-row-track mt-4">
               {flashSales.map((f) => {
-                const p = products.find((x) => x.id === f.product_id)
-                if (!p) return null
+                const p = published.find((x) => x.id === f.product_id)
+                if (!p || seen.has(p.id)) return null
+                seen.add(p.id)
                 return (
                   <div key={f.id} className="product-row-card">
                     <div className="market-card group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-white shadow-xs">
@@ -274,154 +561,14 @@ export default function Home() {
         </section>
       )}
 
-      {/* 9. ADMIN-MANAGED SECTIONS (DB-driven, honour colours + schedule) */}
-      {homeSections.map((section) => (
-        <HomeSection key={section.id} section={section} products={published} />
-      ))}
-
-      {/* 10. CATEGORY COLLECTIONS */}
-      {autoSections.map((section, i) => (
-        <CollectionSection
-          key={section.key}
-          title={section.title}
-          to={section.to}
-          products={section.items.slice(0, 12)}
-          background={i % 2 === 0 ? C.white : C.neutral}
-          accentColor={C.electric}
-        />
-      ))}
-
-      {bestsellers.length >= 3 && (
-        <CollectionSection
-          title="Bestsellers"
-          subtitle="Based on actual completed orders."
-          to="/shop?sort=bestselling"
-          products={bestsellers}
-          background={C.pale}
-          accentColor={C.electric}
-        />
-      )}
-
-      <div className="wrap mt-8"><BannerSlot placement="home" /></div>
-
-      {/* 11. POPULAR CATEGORIES */}
-      <section className="wrap mt-8">
-        <div className="overflow-hidden rounded-xl border border-line bg-white shadow-xs">
-          <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-3 sm:px-4">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <div className="min-w-0">
-                <h2 className="inline-flex rounded-lg bg-primary px-3 py-1.5 font-display text-base font-extrabold text-white shadow-xs sm:text-lg">Popular Categories</h2>
-                <p className="mt-1.5 truncate text-[11px] text-muted sm:text-xs">Browse computers, parts, and electronics by category.</p>
-              </div>
-            </div>
-            <Link to="/categories" className="link-pill">All categories →</Link>
-          </div>
-          <div className="grid grid-cols-2 gap-3 p-3 sm:grid-cols-3 sm:p-4 lg:grid-cols-6">
-            {CATEGORY_CARDS.map((cat) => (
-              <Link
-                key={cat.slug}
-                to={cat.to}
-                className="group flex flex-col overflow-hidden rounded-xl border border-line bg-white text-left shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-primary hover:shadow-md"
-              >
-                <div className="aspect-[4/3] w-full overflow-hidden border-b border-line bg-slate-50">
-                  <img
-                    src={repImage(cat.slug)}
-                    alt={cat.name}
-                    loading="lazy"
-                    className="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-105"
-                    onError={(e) => {
-                      e.currentTarget.src = PLACEHOLDER
-                    }}
-                  />
-                </div>
-                <div className="p-3">
-                  <p className="font-display text-xs font-bold text-ink group-hover:text-primary">{cat.name}</p>
-                  <p className="mt-0.5 text-[10px] text-muted line-clamp-1">{cat.desc}</p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 12. SHOP BY TOP BRANDS */}
-      <section className="wrap mt-8">
-        <div className="rounded-xl border border-ink/10 bg-tint p-3 shadow-xs sm:p-4">
-          <div className="flex items-center justify-between gap-3 pb-3">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <div className="min-w-0">
-                <h2 className="inline-flex rounded-lg bg-primary px-3 py-1.5 font-display text-base font-extrabold text-white shadow-xs sm:text-lg">Shop by Brand</h2>
-                <p className="mt-1.5 truncate text-[11px] text-muted sm:text-xs">Leading enterprise and consumer electronics manufacturers.</p>
-              </div>
-            </div>
-            <Link to="/shop" className="link-pill">All brands →</Link>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {TOP_BRANDS.map((b) => (
-              <Link
-                key={b.slug}
-                to={`/shop?brand=${b.slug}`}
-                className="flex items-center justify-between rounded-xl border border-line bg-white p-3.5 shadow-xs transition hover:border-primary hover:shadow-sm"
-              >
-                <div>
-                  <p className="font-display text-sm font-bold text-ink">{b.name}</p>
-                  <p className="text-[10px] text-muted">{b.tag}</p>
-                </div>
-                <ChevronRight className="h-4 w-4 text-slate-400" />
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 13. BROWSE BY USE */}
-      <section className="wrap mt-8">
-        <div className="rounded-xl border border-line bg-white p-3 shadow-xs sm:p-4">
-          <div className="flex items-center justify-between gap-3 pb-3">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <div className="min-w-0">
-                <h2 className="inline-flex rounded-lg bg-primary px-3 py-1.5 font-display text-base font-extrabold text-white shadow-xs sm:text-lg">Browse by Use</h2>
-                <p className="mt-1.5 truncate text-[11px] text-muted sm:text-xs">Find the right device for how you work and study.</p>
-              </div>
-            </div>
-            <Link to="/shop" className="link-pill">Shop all →</Link>
-          </div>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {USE_CARDS.map((u) => (
-              <Link
-                key={u.name}
-                to={u.to}
-                className="group flex items-center gap-3 rounded-xl border border-line bg-white p-3 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary hover:shadow-md"
-              >
-                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-line bg-slate-50">
-                  <img
-                    src={repImage(u.slug)}
-                    alt={u.name}
-                    loading="lazy"
-                    className="h-full w-full object-contain p-1"
-                    onError={(e) => {
-                      e.currentTarget.src = PLACEHOLDER
-                    }}
-                  />
-                </div>
-                <div className="min-w-0">
-                  <p className="font-display text-sm font-bold text-ink group-hover:text-primary">{u.name}</p>
-                  <p className="mt-0.5 text-[11px] text-muted line-clamp-2">{u.desc}</p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <RecentlyViewed />
 
-      <div className="wrap mt-12">
+      <div className="wrap mt-8">
         <div className="flex flex-col gap-3 rounded-xl border border-line bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-muted">Questions about an order or a product?</p>
           <Link
             to="/contact"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-extrabold text-white transition-colors hover:bg-primary-hover focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-extrabold text-white transition-colors hover:bg-primary-hover"
           >
             Contact Us →
           </Link>
@@ -429,14 +576,12 @@ export default function Home() {
       </div>
 
       {/* EDUCATIONAL / BUYING GUIDES */}
-      <section className="wrap mt-12">
-        <div className="rounded-xl border border-line bg-white p-6 shadow-sm sm:p-8">
+      <section className="wrap mt-8">
+        <div className="rounded-xl border border-line bg-white p-6 shadow-xs sm:p-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="font-display text-xl font-bold text-ink">Learn &amp; Buy Smarter</h2>
-              <p className="mt-1 text-xs text-muted">
-                Guides and answers to help you choose the right laptop, storage and accessories.
-              </p>
+              <p className="mt-1 text-xs text-muted">Guides and answers to help you choose the right laptop, storage and accessories.</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Link to="/laptop-finder" className="btn btn-primary !h-10 text-xs font-bold">Laptop Finder</Link>
@@ -448,13 +593,11 @@ export default function Home() {
       </section>
 
       {/* WHY CHOOSE OREMITECH */}
-      <section className="wrap mt-12">
-        <div className="rounded-xl border border-line bg-white p-6 shadow-sm sm:p-8">
+      <section className="wrap mt-8">
+        <div className="rounded-xl border border-line bg-white p-6 shadow-xs sm:p-8">
           <div className="mx-auto mb-8 max-w-xl text-center">
             <h2 className="font-display text-xl font-bold text-ink">Why Buy From OREMITECH?</h2>
-            <p className="mt-1 text-xs text-muted">
-              Kenyan technology marketplace committed to verified hardware specifications and transparent pricing.
-            </p>
+            <p className="mt-1 text-xs text-muted">Kenyan technology marketplace committed to verified hardware specifications and transparent pricing.</p>
           </div>
 
           <div className="grid gap-6 md:grid-cols-3">
@@ -520,37 +663,5 @@ function HomeSkeleton() {
         </div>
       </div>
     </div>
-  )
-}
-
-function HomeSection({ section, products }: { section: any; products: CatalogueProduct[] }) {
-  const selected: CatalogueProduct[] = (section.product_ids || [])
-    .map((id: string) => products.find((p) => p.id === id))
-    .filter(Boolean) as CatalogueProduct[]
-  const items = (selected.length > 0 ? selected : products).slice(0, section.max_products || 12)
-  if (items.length === 0 && !section.banner_image) return null
-
-  return (
-    <>
-      {section.banner_image && section.layout === 'banner' && (
-        <div className="wrap mt-8">
-          <Link to={section.banner_link || '/shop'} className="block overflow-hidden rounded-xl border border-line shadow-xs">
-            <img src={section.banner_image} alt={section.title} loading="lazy" className="max-h-72 w-full object-cover" />
-          </Link>
-        </div>
-      )}
-      <CollectionSection
-        title={section.title}
-        subtitle={section.subtitle ?? undefined}
-        to={section.banner_link ?? undefined}
-        ctaLabel={section.cta_text || 'See all'}
-        products={items}
-        background={section.background_color || C.white}
-        headingColor={section.heading_color || undefined}
-        textColor={section.text_color || undefined}
-        accentColor={section.accent_color || C.electric}
-        layout={section.layout === 'grid' ? 'grid' : 'carousel'}
-      />
-    </>
   )
 }

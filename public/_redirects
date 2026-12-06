@@ -1,1 +1,2 @@
-# No explicit redirects: Cloudflare Pages serves the SPA fallback automatically.
+# SPA fallback is handled by wrangler.jsonc: not_found_handling = "single-page-application"
+# This file is intentionally empty to avoid redirect loops with /* matching /index.html

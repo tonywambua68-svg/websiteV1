@@ -183,14 +183,21 @@ export interface ShopQuery {
   pageSize?: number
 }
 
+import { getCategoryMeta, normalizeCategorySlug } from '@/lib/categories'
+
 export const PAGE_SIZE = 24
 
 export function asCatalogue(row: Record<string, unknown>): CatalogueProduct {
   const images = Array.isArray(row.images) ? row.images : []
   const variants = Array.isArray(row.variants) ? row.variants : []
   const specs = row.extra_specs && typeof row.extra_specs === 'object' ? row.extra_specs : {}
+  const rawCatSlug = String(row.category_slug || '')
+  const canonicalSlug = normalizeCategorySlug(rawCatSlug)
+  const catMeta = getCategoryMeta(canonicalSlug)
   return {
     ...(row as unknown as CatalogueProduct),
+    category_slug: canonicalSlug,
+    category_name: catMeta.slug === canonicalSlug ? catMeta.name : String(row.category_name || catMeta.name),
     selling_price: Number(row.selling_price),
     comparison_price: row.comparison_price == null ? null : Number(row.comparison_price),
     reference_price_basis: (row.reference_price_basis as string) || null,

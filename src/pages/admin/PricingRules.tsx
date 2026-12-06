@@ -1,40 +1,59 @@
 import { useEffect, useState } from 'react'
 import AdminLayout from './AdminLayout'
-import { Percent, Plus, Save, Trash2, Info } from 'lucide-react'
-import { loadMarkupTiers, saveMarkupTier, deleteMarkupTier } from '@/lib/productImports'
+import { Percent, Save, Info } from 'lucide-react'
+import {
+  getBusinessSetting,
+  setBusinessSetting,
+} from '@/lib/businessSettings'
 
-interface TierRow {
-  id?: string
-  min_price: number
-  max_price: number | null
-  markup_pct: number
+const DEFAULT_BASE_FEE_KES = 1000
+const DEFAULT_MARGIN_PCT = 5
+const DEFAULT_MIN_MARGIN_PCT = 10
+
+interface PricingRule {
+  key: string
   label: string
-  is_active: boolean
+  value: string
+  description: string
 }
 
-const emptyRow: TierRow = { min_price: 0, max_price: null, markup_pct: 20, label: '', is_active: true }
+const rules: PricingRule[] = [
+  {
+    key: 'pricing_base_fee_kes',
+    label: 'Base fee (KSh)',
+    value: String(DEFAULT_BASE_FEE_KES),
+    description: 'Fixed KSh amount added to every product profit',
+  },
+  {
+    key: 'pricing_margin_pct',
+    label: 'Margin % of cost',
+    value: String(DEFAULT_MARGIN_PCT),
+    description: 'Percentage of total acquisition cost added as profit',
+  },
+  {
+    key: 'pricing_min_margin_pct',
+    label: 'Minimum margin %',
+    value: String(DEFAULT_MIN_MARGIN_PCT),
+    description: 'Minimum gross margin required for product approval',
+  },
+]
 
 export default function AdminPricingRules() {
-  const [tiers, setTiers] = useState<TierRow[]>([])
+  const [values, setValues] = useState<Record<string, string>>({})
   const [message, setMessage] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
 
   const load = async () => {
     setLoading(true)
     try {
-      const rows = await loadMarkupTiers()
-      setTiers(
-        rows.map((r) => ({
-          id: r.id,
-          min_price: Number(r.min_price),
-          max_price: r.max_price == null ? null : Number(r.max_price),
-          markup_pct: Number(r.markup_pct),
-          label: r.label ?? '',
-          is_active: r.is_active !== false,
-        })),
-      )
+      const loaded: Record<string, string> = {}
+      for (const rule of rules) {
+        const data = await getBusinessSetting(rule.key)
+        loaded[rule.key] = data ?? rule.value
+      }
+      setValues(loaded)
     } catch (err: any) {
-      setMessage(err.message || 'Could not load markup tiers. Apply the product import migration first.')
+      setMessage(err.message || 'Could not load pricing rules.')
     } finally {
       setLoading(false)
     }
@@ -44,56 +63,42 @@ export default function AdminPricingRules() {
     load()
   }, [])
 
-  const updateRow = (index: number, patch: Partial<TierRow>) => {
-    setTiers((prev) => prev.map((row, i) => (i === index ? { ...row, ...patch } : row)))
-  }
-
-  const handleSave = async (row: TierRow) => {
+  const handleSave = async (rule: PricingRule) => {
     setLoading(true)
     try {
-      await saveMarkupTier({
-        id: row.id,
-        min_price: Number(row.min_price) || 0,
-        max_price: row.max_price == null || String(row.max_price) === '' ? null : Number(row.max_price),
-        markup_pct: Number(row.markup_pct) || 0,
-        label: row.label || null,
-        is_active: row.is_active,
-      })
-      setMessage('Markup rule saved.')
-      await load()
+      const raw = values[rule.key]
+      const num = Number(raw)
+      if (!Number.isFinite(num) || num < 0) {
+        setMessage(`Enter a valid number for ${rule.label}.`)
+        return
+      }
+      await setBusinessSetting(rule.key, String(num))
+      setMessage(`Pricing rule "${rule.label}" saved.`)
     } catch (err: any) {
-      setMessage(err.message || 'Could not save markup rule.')
+      setMessage(err.message || 'Could not save pricing rule.')
     } finally {
       setLoading(false)
     }
   }
 
-  const handleDelete = async (row: TierRow) => {
-    if (!row.id) {
-      setTiers((prev) => prev.filter((r) => r !== row))
-      return
-    }
-    if (!window.confirm('Delete this markup rule?')) return
-    try {
-      await deleteMarkupTier(row.id)
-      setMessage('Markup rule deleted.')
-      await load()
-    } catch (err: any) {
-      setMessage(err.message || 'Could not delete markup rule.')
-    }
-  }
+  const exampleCost = 45000
+  const exampleBaseFee = Number(values.pricing_base_fee_kes) || DEFAULT_BASE_FEE_KES
+  const exampleMargin = Number(values.pricing_margin_pct) || DEFAULT_MARGIN_PCT
+  const exampleProfit = exampleBaseFee + (exampleMargin / 100) * exampleCost
+  const exampleSelling = exampleCost + exampleProfit
 
   return (
     <AdminLayout
       title="Profit & Pricing Rules"
-      subtitle="Configurable tiered markup applied to total acquisition cost"
+      subtitle="Target-profit formula: selling price = cost + base fee + (margin % × cost)"
       actions={
         <button
           type="button"
-          onClick={() => setTiers((prev) => [...prev, { ...emptyRow }])}
-          className="btn btn-emerald !h-9 text-xs font-bold shadow-xs"
+          onClick={() => load()}
+          disabled={loading}
+          className="btn btn-outline !h-9 text-xs font-bold disabled:opacity-50"
         >
-          <Plus className="h-4 w-4" /> Add Tier
+          <Percent className="h-4 w-4" /> Refresh
         </button>
       }
     >
@@ -109,93 +114,70 @@ export default function AdminPricingRules() {
       <div className="mb-4 flex items-start gap-2 rounded-xl border border-line bg-mist p-4 text-xs text-muted">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-teal" />
         <p>
-          The tier whose range contains the <strong>total acquisition cost</strong> is used to compute the suggested
-          selling price. A minimum gross margin protects against low-margin approvals. Competitor prices are shown for
-          reference only and are never treated as our cost.
+          The <strong>target-profit formula</strong> sets each product&rsquo;s selling price as: <em>selling price =
+          total acquisition cost + base fee + (margin % &times; total acquisition cost)</em>. Individual product price
+          overrides are allowed on the product review page. Changes apply to new imports and recomputed suggestions.
         </p>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-line bg-card shadow-xs">
-        <div className="flex items-center gap-2 border-b border-line bg-mist px-5 py-3">
-          <Percent className="h-4 w-4 text-tealdeep" />
-          <h2 className="font-display text-sm font-bold text-ink">Markup Tiers</h2>
-        </div>
-
         <div className="divide-y divide-line">
-          {tiers.map((row, index) => (
-            <div key={row.id ?? `new-${index}`} className="grid gap-3 p-4 sm:grid-cols-[1fr_1fr_1fr_1.4fr_auto_auto] sm:items-end">
-              <label className="block text-[10px] font-bold uppercase text-muted">
-                Min (KSh)
-                <input
-                  type="number"
-                  value={row.min_price}
-                  onChange={(e) => updateRow(index, { min_price: Number(e.target.value) })}
-                  className="input mt-1 w-full text-xs font-bold"
-                />
-              </label>
-              <label className="block text-[10px] font-bold uppercase text-muted">
-                Max (KSh)
-                <input
-                  type="number"
-                  value={row.max_price ?? ''}
-                  placeholder="no limit"
-                  onChange={(e) => updateRow(index, { max_price: e.target.value === '' ? null : Number(e.target.value) })}
-                  className="input mt-1 w-full text-xs"
-                />
-              </label>
-              <label className="block text-[10px] font-bold uppercase text-muted">
-                Markup %
-                <input
-                  type="number"
-                  value={row.markup_pct}
-                  onChange={(e) => updateRow(index, { markup_pct: Number(e.target.value) })}
-                  className="input mt-1 w-full text-xs font-bold text-teal"
-                />
-              </label>
-              <label className="block text-[10px] font-bold uppercase text-muted">
-                Label
-                <input
-                  type="text"
-                  value={row.label}
-                  placeholder="e.g. KSh 0 – 2,000"
-                  onChange={(e) => updateRow(index, { label: e.target.value })}
-                  className="input mt-1 w-full text-xs"
-                />
-              </label>
-              <label className="flex items-center gap-2 pb-2 text-[11px] font-bold text-muted">
-                <input
-                  type="checkbox"
-                  checked={row.is_active}
-                  onChange={(e) => updateRow(index, { is_active: e.target.checked })}
-                  className="rounded border-input bg-background text-emerald focus:ring-emerald"
-                />
-                Active
-              </label>
-              <div className="flex items-center gap-1 pb-1">
-                <button
-                  type="button"
-                  onClick={() => handleSave(row)}
-                  disabled={loading}
-                  className="btn btn-emerald !h-9 px-3 text-[11px] font-bold"
-                >
-                  <Save className="h-3.5 w-3.5" /> Save
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(row)}
-                  className="rounded p-2 text-muted hover:text-error"
-                  aria-label="Delete tier"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+          {rules.map((rule) => (
+            <div key={rule.key} className="grid gap-3 p-4 sm:grid-cols-[1fr_1fr_1fr_1.4fr_auto] sm:items-end">
+              <div className="flex flex-col gap-1">
+                <label className="block text-[10px] font-bold uppercase text-muted">
+                  {rule.label}
+                </label>
+                <p className="text-[10px] text-muted">{rule.description}</p>
               </div>
+              <div className="flex items-end gap-2">
+                <input
+                  type="number"
+                  value={values[rule.key] ?? rule.value}
+                  onChange={(e) => setValues((prev) => ({ ...prev, [rule.key]: e.target.value }))}
+                  className="input mt-1 w-full text-xs font-bold text-teal"
+                  min="0"
+                  step="any"
+                />
+                <span className="text-[10px] font-bold text-muted">
+                  {rule.key === 'pricing_margin_pct' || rule.key === 'pricing_min_margin_pct' ? '%' : 'KSh'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleSave(rule)}
+                disabled={loading}
+                className="btn btn-emerald !h-9 px-3 text-[11px] font-bold"
+              >
+                <Save className="h-3.5 w-3.5" /> Save
+              </button>
             </div>
           ))}
-          {tiers.length === 0 && !loading && (
+          {loading && (
             <div className="p-8 text-center text-xs text-muted">
-              No markup tiers configured. Add a tier to enable pricing calculations.
+              Loading pricing rules…
             </div>
           )}
+        </div>
+      </div>
+
+      <div className="mt-6 rounded-xl border border-line bg-mist p-4 text-xs text-muted">
+        <div className="flex items-center gap-2 mb-2 font-extrabold text-ink uppercase text-[10px]">
+          <Percent className="h-3 w-3" /> Example: KSh 45,000 supplier cost
+        </div>
+        <div className="grid gap-2 sm:grid-cols-3 text-[11px]">
+          <div className="bg-card p-3 rounded border border-line">
+            <div className="text-muted text-[10px] uppercase font-bold">Supplier cost</div>
+            <div className="font-bold text-ink">KSh 45,000</div>
+          </div>
+          <div className="bg-card p-3 rounded border border-line">
+            <div className="text-muted text-[10px] uppercase font-bold">Target profit</div>
+            <div className="font-bold text-tealdeep">KSh {exampleProfit.toLocaleString('en-KE')}</div>
+          </div>
+          <div className="bg-card p-3 rounded border border-line">
+            <div className="text-muted text-[10px] uppercase font-bold">Selling price</div>
+            <div className="font-bold text-ink">KSh {exampleSelling.toLocaleString('en-KE')}</div>
+          </div>
         </div>
       </div>
     </AdminLayout>

@@ -48,9 +48,22 @@ function applyRatings<T extends CatalogueProduct>(list: T[], map: RatingMap): T[
   })
 }
 
+import { LEGACY_CATEGORY_MAP, normalizeCategorySlug } from '@/lib/categories'
+
+function expandCategorySlugs(slug: string): string[] {
+  const canonical = normalizeCategorySlug(slug)
+  const aliases = Object.entries(LEGACY_CATEGORY_MAP)
+    .filter(([, target]) => target === canonical)
+    .map(([alias]) => alias)
+  return Array.from(new Set([slug, canonical, ...aliases]))
+}
+
 function applyFilters(query: any, filters: ShopQuery) {
   let next = query
-  if (filters.category) next = next.eq('category_slug', filters.category)
+  if (filters.category) {
+    const slugs = expandCategorySlugs(filters.category)
+    next = slugs.length === 1 ? next.eq('category_slug', slugs[0]) : next.in('category_slug', slugs)
+  }
   if (filters.brand) {
     const brands = filters.brand.split(',').map((brand) => brand.trim()).filter(Boolean)
     next = brands.length === 1 ? next.eq('brand_slug', brands[0]) : next.in('brand_slug', brands)
@@ -75,8 +88,8 @@ function applyFilters(query: any, filters: ShopQuery) {
 function filterFallback(list: CatalogueProduct[], filters: ShopQuery = {}): CatalogueProduct[] {
   let res = [...list]
   if (filters.category) {
-    const cat = filters.category.toLowerCase()
-    res = res.filter((p) => p.category_slug === cat || p.category_name.toLowerCase().includes(cat))
+    const allowed = new Set(expandCategorySlugs(filters.category))
+    res = res.filter((p) => allowed.has(normalizeCategorySlug(p.category_slug)))
   }
   if (filters.brand) {
     const brands = filters.brand.toLowerCase().split(',').map((b) => b.trim()).filter(Boolean)
@@ -224,22 +237,71 @@ export const useProductStore = create<ProductState>((set, get) => ({
 
   fetchRelated: async (product: CatalogueProduct) => {
     const supabase = getSupabase()
+    const seen = new Set<string>([product.id])
+    const related: CatalogueProduct[] = []
+
     if (supabase) {
       try {
-        const { data } = await supabase
-          .from('catalogue_products')
-          .select('*')
-          .eq('category_slug', product.category_slug)
-          .neq('id', product.id)
-          .limit(4)
-        if (data && data.length > 0) {
-          return (data as Record<string, unknown>[]).map((row) => asCatalogue(row))
+        // 1. Same collections (customer-use based, most relevant)
+        if (product.collections && product.collections.length > 0) {
+          const { data } = await supabase
+            .from('catalogue_products')
+            .select('*')
+            .contains('collections', [product.collections[0]])
+            .neq('id', product.id)
+            .limit(6)
+          if (data && data.length > 0) {
+            const mapped = (data as Record<string, unknown>[]).map((row) => asCatalogue(row))
+            for (const p of mapped) {
+              if (!seen.has(p.id) && related.length < 6) { seen.add(p.id); related.push(p) }
+            }
+          }
+        }
+
+        // 2. Same category
+        if (related.length < 6) {
+          const need = 6 - related.length
+          const { data } = await supabase
+            .from('catalogue_products')
+            .select('*')
+            .eq('category_slug', product.category_slug)
+            .neq('id', product.id)
+            .limit(need)
+          if (data && data.length > 0) {
+            const mapped = (data as Record<string, unknown>[]).map((row) => asCatalogue(row))
+            for (const p of mapped) {
+              if (!seen.has(p.id) && related.length < 6) { seen.add(p.id); related.push(p) }
+            }
+          }
+        }
+
+        // 3. Same brand
+        if (related.length < 6 && product.brand_slug) {
+          const need = 6 - related.length
+          const { data } = await supabase
+            .from('catalogue_products')
+            .select('*')
+            .eq('brand_slug', product.brand_slug)
+            .neq('id', product.id)
+            .limit(need)
+          if (data && data.length > 0) {
+            const mapped = (data as Record<string, unknown>[]).map((row) => asCatalogue(row))
+            for (const p of mapped) {
+              if (!seen.has(p.id) && related.length < 6) { seen.add(p.id); related.push(p) }
+            }
+          }
+        }
+
+        if (related.length > 0) {
+          const withRatings = applyRatings(related, await loadRatingMap(supabase))
+          return withRatings
         }
       } catch (err) {
         console.warn('Supabase related products fallback:', err)
       }
       return []
     }
+
     return FALLBACK_CATALOGUE.filter(
       (p) => (p.category_slug === product.category_slug || p.brand_slug === product.brand_slug) && p.id !== product.id
     ).slice(0, 4)

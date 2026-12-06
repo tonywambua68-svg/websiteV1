@@ -79,6 +79,7 @@ const NAV_GROUPS: NavGroup[] = [
     group: 'Catalogue',
     items: [
       { label: 'Products', to: '/admin/products', icon: Package },
+      { label: 'Collections', to: '/admin/collections', icon: Layers },
       { label: 'Product Import', to: '/admin/product-import', icon: UploadCloud },
       { label: 'Categories', to: '/admin/categories', icon: Layers },
       { label: 'Inventory', to: '/admin/inventory', icon: Boxes },

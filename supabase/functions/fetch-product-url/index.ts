@@ -115,7 +115,11 @@ export async function scrapeProductUrl(rawUrl: string): Promise<Record<string, u
   // Pricing & currency engine
   const offer = offerFromJsonLd(productJsonLd?.offers)
   const pricingData = detectPriceAndCurrency(offer.price, offer.currency, `${html.slice(0, 50000)}`)
-  const provisional = calculateProvisionalPrice(pricingData.estimatedKesCost || 0)
+  const provisional = calculateProvisionalPrice(pricingData.estimatedKesCost || 0, {
+    useTargetProfitFormula: true,
+    baseFeeKes: 1000,
+    marginPct: 5,
+  })
 
   // Identity & Image extraction with relevance scoring
   const identity = buildIdentity({

@@ -68,18 +68,18 @@ function toRowItem(p: CatalogueProduct): ProductRowItem {
   }
 }
 
-function RatingDistribution({ avgRating, reviewCount }: { avgRating: number; reviewCount: number }) {
+function RatingDistribution({ productId, avgRating, reviewCount }: { productId: string; avgRating: number; reviewCount: number }) {
   const supabase = getSupabase()
   const [distribution, setDistribution] = useState<Record<number, number>>({ 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 })
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!supabase) { setLoading(false); return }
+    if (!supabase || !productId) { setLoading(false); return }
     let active = true
     supabase
       .from('product_reviews')
       .select('rating')
-      .eq('product_id', useParams<{ slug?: string; id?: string }>().slug || useParams<{ slug?: string; id?: string }>().id)
+      .eq('product_id', productId)
       .eq('status', 'published')
       .then(({ data }) => {
         if (!active) return
@@ -91,7 +91,7 @@ function RatingDistribution({ avgRating, reviewCount }: { avgRating: number; rev
         setLoading(false)
       })
     return () => { active = false }
-  }, [supabase])
+  }, [supabase, productId])
 
   if (loading || reviewCount === 0) return null
 
@@ -192,6 +192,7 @@ export default function ProductDetail() {
   // Tabs
   const [activeTab, setActiveTab] = useState<'description' | 'specifications' | 'reviews'>('description')
   const [specsExpanded, setSpecsExpanded] = useState(false)
+  const [descriptionExpanded, setDescriptionExpanded] = useState(false)
   const [specTemplate, setSpecTemplate] = useState<Array<{ key: string; label: string }>>([])
 
   // Delivery location
@@ -762,24 +763,36 @@ export default function ProductDetail() {
   }
   const specs: Array<{ label: string; value: string }> = []
   if (product.brand_name) specs.push({ label: 'Brand', value: product.brand_name })
+  const templateLabels = new Set(specTemplate.map((f) => f.label))
   if (specTemplate.length > 0) {
     for (const f of specTemplate) {
       const value = product.extra_specs?.[f.key] || fallbackSpecs[f.key] || ''
       if (value) specs.push({ label: f.label, value })
     }
-  } else {
-    if (product.operating_system) specs.push({ label: 'Operating System', value: product.operating_system })
-    if (product.processor_model) specs.push({ label: 'Processor', value: product.processor_model })
-    if (product.ram) specs.push({ label: 'RAM', value: `${product.ram} ${product.ram_type || ''}`.trim() })
-    if (product.storage_capacity) specs.push({ label: 'Storage', value: product.storage_type && !product.storage_capacity.toUpperCase().includes(product.storage_type.toUpperCase()) ? `${product.storage_capacity} ${product.storage_type}`.trim() : product.storage_capacity })
-    if (product.screen_size) specs.push({ label: 'Screen Size', value: product.screen_size })
-    if (product.graphics) specs.push({ label: 'Graphics', value: product.graphics })
-    if (product.battery_condition) specs.push({ label: 'Battery', value: product.battery_condition })
-    if (product.keyboard_layout) specs.push({ label: 'Keyboard', value: product.keyboard_layout })
-    if (product.warranty) specs.push({ label: 'Warranty', value: product.warranty })
-    if (product.weight) specs.push({ label: 'Weight', value: product.weight })
-    if (product.colour) specs.push({ label: 'Colour', value: product.colour })
   }
+  // Always auto-detect hardware fields not already covered by the template
+  if (product.operating_system && !templateLabels.has('Operating System'))
+    specs.push({ label: 'Operating System', value: product.operating_system })
+  if (product.processor_model && !templateLabels.has('Processor'))
+    specs.push({ label: 'Processor', value: product.processor_model })
+  if (product.ram && !templateLabels.has('RAM'))
+    specs.push({ label: 'RAM', value: `${product.ram} ${product.ram_type || ''}`.trim() })
+  if (product.storage_capacity && !templateLabels.has('Storage'))
+    specs.push({ label: 'Storage', value: product.storage_type && !product.storage_capacity.toUpperCase().includes(product.storage_type.toUpperCase()) ? `${product.storage_capacity} ${product.storage_type}`.trim() : product.storage_capacity })
+  if (product.screen_size && !templateLabels.has('Screen Size'))
+    specs.push({ label: 'Screen Size', value: product.screen_size })
+  if (product.graphics && !templateLabels.has('Graphics'))
+    specs.push({ label: 'Graphics', value: product.graphics })
+  if (product.battery_condition && !templateLabels.has('Battery'))
+    specs.push({ label: 'Battery', value: product.battery_condition })
+  if (product.keyboard_layout && !templateLabels.has('Keyboard'))
+    specs.push({ label: 'Keyboard', value: product.keyboard_layout })
+  if (product.warranty && !templateLabels.has('Warranty'))
+    specs.push({ label: 'Warranty', value: product.warranty })
+  if (product.weight && !templateLabels.has('Weight'))
+    specs.push({ label: 'Weight', value: product.weight })
+  if (product.colour && !templateLabels.has('Colour'))
+    specs.push({ label: 'Colour', value: product.colour })
 
   const waText = `Hello OREMITECH, I am interested in: ${product.name} (Price: ${formatKES(product.selling_price)}). Is it currently available for delivery?`
   const waLink = supportPhone ? whatsappHref(supportPhone, waText) : null
@@ -819,17 +832,18 @@ export default function ProductDetail() {
   ]
 
   return (
-    <div className="wrap py-6">
-      {/* Breadcrumb - Mobile only (desktop has it in header) */}
-      <div className="md:hidden mb-4">
-        <nav className="flex flex-wrap items-center gap-1 text-sm text-muted" aria-label="Breadcrumb">
+    <div className="min-h-screen bg-[#F1F1F2] pb-20 lg:pb-12">
+    <div className="wrap py-5">
+      {/* Breadcrumb - Visible on all viewports */}
+      <div className="mb-4 rounded-lg border border-line bg-white px-3.5 py-2 shadow-2xs">
+        <nav className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-muted" aria-label="Breadcrumb">
           <Link to="/" className="hover:text-primary">Home</Link>
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight className="h-3.5 w-3.5" />
           <Link to="/shop" className="hover:text-primary">Shop</Link>
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight className="h-3.5 w-3.5" />
           <Link to={`/shop?category=${product.category_slug}`} className="hover:text-primary">{product.category_name}</Link>
-          <ChevronRight className="h-4 w-4" />
-          <span className="text-ink truncate max-w-[200px]">{product.name}</span>
+          <ChevronRight className="h-3.5 w-3.5" />
+          <span className="truncate max-w-[240px] sm:max-w-md font-bold text-ink">{product.name}</span>
         </nav>
       </div>
 
@@ -864,9 +878,11 @@ export default function ProductDetail() {
                   <span className="bg-primary/10 text-primary text-[10px] font-bold px-2 py-1 rounded">
                     {product.brand_name || 'Verified Tech'}
                   </span>
-                  <span className="bg-muted/10 text-muted text-[10px] font-semibold px-2 py-1 rounded">
-                    {product.laptop_condition === 'new' ? 'Brand New' : product.laptop_condition === 'refurbished' ? 'Certified Refurbished' : 'Open Box'}
-                  </span>
+                  {product.laptop_condition && (
+                    <span className="bg-muted/10 text-muted text-[10px] font-semibold px-2 py-1 rounded">
+                      {product.laptop_condition === 'new' ? 'Brand New' : product.laptop_condition === 'refurbished' ? 'Certified Refurbished' : 'Open Box'}
+                    </span>
+                  )}
                 </div>
 
                 {/* Title & Wishlist */}
@@ -915,19 +931,80 @@ export default function ProductDetail() {
                 </div>
 
                 {/* Price Block */}
-                <div className="flex items-end gap-3 flex-wrap mb-4">
-                  <span className="text-3xl font-extrabold text-ink">
-                    KES {product.selling_price.toLocaleString()}
+                <div className="flex items-end gap-3 flex-wrap mb-3">
+                  <span className="text-2xl sm:text-3xl font-extrabold text-ink tabular-nums">
+                    {formatKES(product.selling_price)}
                   </span>
                   {product.comparison_price && product.comparison_price > product.selling_price && (
-                    <span className="text-lg text-muted line-through self-end">
-                      KES {product.comparison_price.toLocaleString()}
+                    <span className="text-base sm:text-lg text-muted line-through self-end tabular-nums">
+                      {formatKES(product.comparison_price)}
                     </span>
                   )}
                   {discountPercent > 0 && (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-error/10 text-error self-end">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-extrabold bg-error/10 text-error self-end">
                       -{discountPercent}%
                     </span>
+                  )}
+                </div>
+
+                {/* Mobile Availability + Qty + Buy actions (desktop uses right sidebar) */}
+                <div className="lg:hidden mb-4 space-y-3 rounded-xl border border-line bg-page/60 p-3.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className={`font-extrabold ${stockColor}`}>{stockLabel}</span>
+                    {maxStock > 0 && maxStock <= 10 && <span className="text-muted">({maxStock} available)</span>}
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-xs font-bold text-muted">Quantity</span>
+                    <div className="flex items-center rounded-lg border border-line bg-white overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() => setQuantity((q) => clampQuantity(q - 1, maxStock))}
+                        disabled={quantity <= 1}
+                        className="grid h-9 w-9 place-items-center hover:bg-slate-100 disabled:opacity-40"
+                        aria-label="Decrease quantity"
+                      >
+                        <Minus className="h-4 w-4" />
+                      </button>
+                      <span className="w-10 text-center text-sm font-bold text-ink border-x border-line">{quantity}</span>
+                      <button
+                        type="button"
+                        onClick={() => setQuantity((q) => clampQuantity(q + 1, maxStock))}
+                        disabled={quantity >= maxStock}
+                        className="grid h-9 w-9 place-items-center hover:bg-slate-100 disabled:opacity-40"
+                        aria-label="Increase quantity"
+                      >
+                        <Plus className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={handleAddToCart}
+                      disabled={!isAvailable}
+                      className="btn btn-primary !h-10 gap-1.5 text-xs font-extrabold"
+                    >
+                      <ShoppingCart className="h-4 w-4" /> Add to Cart
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleBuyNow}
+                      disabled={!isAvailable}
+                      className="btn btn-dark !h-10 text-xs font-extrabold"
+                    >
+                      Buy Now
+                    </button>
+                  </div>
+                  {feedback && (
+                    <div className="rounded-lg border border-primary/20 bg-primary/10 p-2 text-center text-xs font-bold text-primary">
+                      {feedback}
+                    </div>
+                  )}
+                  {waLink && (
+                    <a href={waLink} target="_blank" rel="noreferrer" className="btn btn-outline w-full !h-10 gap-2 text-xs font-bold">
+                      <WhatsAppIcon className="h-4 w-4 text-[#25D366]" />
+                      Inquire via WhatsApp
+                    </a>
                   )}
                 </div>
 
@@ -977,9 +1054,18 @@ export default function ProductDetail() {
                 {product.description && (
                   <div className="mb-4 pt-4 border-t border-line">
                     <h3 className="text-sm font-bold text-ink mb-2">About this item</h3>
-                    <div className="prose prose-sm max-w-none text-ink line-clamp-4">
+                    <div
+                      className={`prose prose-sm max-w-none text-ink ${descriptionExpanded ? '' : 'line-clamp-4'}`}
+                    >
                       {parse(DOMPurify.sanitize(product.description))}
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setDescriptionExpanded((v) => !v)}
+                      className="mt-2 text-sm font-medium text-primary hover:underline"
+                    >
+                      {descriptionExpanded ? 'See less' : 'See more'}
+                    </button>
                   </div>
                 )}
 
@@ -1104,7 +1190,7 @@ export default function ProductDetail() {
                         <p className="text-muted">{reviewCount} verified review{reviewCount !== 1 ? 's' : ''}</p>
                       </div>
                       <div>
-                        <RatingDistribution avgRating={avgRating} reviewCount={reviewCount} />
+                        <RatingDistribution productId={product.id} avgRating={avgRating} reviewCount={reviewCount} />
                       </div>
                     </div>
                   )}
@@ -1232,20 +1318,20 @@ export default function ProductDetail() {
           <RecentlyViewed currentProductId={product.id} />
         </div>
 
-        {/* RIGHT SIDEBAR: Purchase Card, Delivery, Seller Info, Promotions */}
-        <div className="lg:col-span-1 hidden lg:block" ref={sidebarRef}>
-          <div className={`sticky top-24 space-y-4 transition-all duration-300 ${isSidebarSticky ? 'shadow-lg' : ''}`}>
-            {/* PURCHASE CARD */}
-            <div className="card p-5 space-y-4">
+        {/* RIGHT SIDEBAR: Purchase Card (desktop), Delivery, Seller Info, Promotions (desktop + mobile) */}
+        <div className="lg:col-span-1" ref={sidebarRef}>
+          <div className={`lg:sticky lg:top-24 space-y-4 transition-all duration-300 ${isSidebarSticky ? 'lg:shadow-lg' : ''}`}>
+            {/* PURCHASE CARD (desktop) */}
+            <div className="card hidden lg:block p-5 space-y-4">
               {/* Price & Availability */}
               <div className="space-y-2">
                 <div className="flex items-end gap-3 flex-wrap">
-                  <span className="text-2xl font-extrabold text-ink">
-                    KES {product.selling_price.toLocaleString()}
+                  <span className="text-2xl font-extrabold text-ink tabular-nums">
+                    {formatKES(product.selling_price)}
                   </span>
                   {product.comparison_price && product.comparison_price > product.selling_price && (
-                    <span className="text-base text-muted line-through self-end">
-                      KES {product.comparison_price.toLocaleString()}
+                    <span className="text-base text-muted line-through self-end tabular-nums">
+                      {formatKES(product.comparison_price)}
                     </span>
                   )}
                   {discountPercent > 0 && (
@@ -1307,7 +1393,7 @@ export default function ProductDetail() {
                   type="button"
                   onClick={handleBuyNow}
                   disabled={!isAvailable}
-                  className="btn btn-outline w-full gap-2 py-3 text-base"
+                  className="btn btn-dark w-full gap-2 py-3 text-base"
                 >
                   Buy Now
                 </button>
@@ -1551,22 +1637,26 @@ export default function ProductDetail() {
       </div>
 
       {/* Mobile Sticky Bottom Bar */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-line shadow-lg p-3 z-50">
-        <div className="wrap grid grid-cols-2 gap-3">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-line shadow-lg px-3 py-2.5 z-50">
+        <div className="flex items-center gap-2.5">
+          <div className="min-w-0 shrink-0">
+            <span className="block text-[10px] font-bold uppercase text-muted">Price</span>
+            <span className="block text-sm font-extrabold text-ink tabular-nums">{formatKES(product.selling_price)}</span>
+          </div>
           <button
             type="button"
             onClick={handleAddToCart}
             disabled={!isAvailable}
-            className="btn btn-secondary h-12 gap-2"
+            className="btn btn-outline flex-1 !h-11 gap-1.5 text-xs font-extrabold"
           >
-            <ShoppingCart className="h-5 w-5" />
+            <ShoppingCart className="h-4 w-4" />
             Add to Cart
           </button>
           <button
             type="button"
             onClick={handleBuyNow}
             disabled={!isAvailable}
-            className="btn btn-primary h-12 gap-2"
+            className="btn btn-primary flex-1 !h-11 gap-1.5 text-xs font-extrabold"
           >
             Buy Now
           </button>
@@ -1647,6 +1737,7 @@ export default function ProductDetail() {
           </div>
         </div>
       )}
+    </div>
     </div>
   )
 }

@@ -11,7 +11,6 @@ import {
   deleteImportImage,
   fetchAcquisitionCosts,
   replaceAcquisitionCosts,
-  loadMarkupTiers,
   approveImport,
   publishImport,
   fetchProductSlugs,
@@ -23,7 +22,7 @@ import {
 } from '@/lib/productImports'
 import { generateContent, generateSeo, computeCompleteness, slugify, type GeneratedContent, type GeneratedSeo } from '@/lib/productContent'
 import { imageRelevanceLabel, relevanceTone } from '@/lib/imageRelevance'
-import { computePricing, DEFAULT_MARKUP_TIERS, DEFAULT_MIN_MARGIN_PCT, type MarkupTier } from '@/lib/pricing'
+import { computePricing, DEFAULT_MARKUP_TIERS, DEFAULT_MIN_MARGIN_PCT, DEFAULT_BASE_FEE_KES, DEFAULT_MARGIN_PCT } from '@/lib/pricing'
 import { formatKES } from '@/lib/commerce'
 import {
   Loader2,
@@ -54,16 +53,9 @@ import {
 
 type Tab = 'images' | 'details' | 'content' | 'seo' | 'pricing'
 
-const CATEGORY_OPTIONS = [
-  { value: 'laptops', name: 'Laptops' },
-  { value: 'desktops', name: 'Desktops & All-in-Ones' },
-  { value: 'computer-accessories', name: 'Computer Accessories (Keyboards, Mice, Cables, Chargers)' },
-  { value: 'storage', name: 'Storage Devices (NVMe, SSD, HDD)' },
-  { value: 'memory', name: 'Memory (RAM Modules)' },
-  { value: 'monitors', name: 'Monitors & Displays' },
-  { value: 'phones', name: 'Phones, Tablets & Gadgets' },
-  { value: 'other', name: 'Other Electronics' },
-]
+import { getCategoryOptionsForSelect, normalizeCategorySlug } from '@/lib/categories'
+
+const CATEGORY_OPTIONS = getCategoryOptionsForSelect()
 
 const SPEC_SUGGESTIONS = [
   { key: 'processor_manufacturer', label: 'Processor manufacturer', aliases: ['processor manufacturer', 'cpu brand'] },
@@ -162,7 +154,6 @@ export default function AdminProductReview() {
   const [row, setRow] = useState<ProductImportRow | null>(null)
   const [images, setImages] = useState<ImportImage[]>([])
   const [costRows, setCostRows] = useState<Array<{ label: string; amount: string; is_estimated: boolean }>>([])
-  const [tiers, setTiers] = useState<MarkupTier[]>(DEFAULT_MARKUP_TIERS)
   const [liveSlug, setLiveSlug] = useState<string | null>(null)
 
   const [form, setForm] = useState({
@@ -197,11 +188,10 @@ export default function AdminProductReview() {
     setLoading(true)
     setError(null)
     try {
-      const [importRow, importImages, costs, markupTiers] = await Promise.all([
+      const [importRow, importImages, costs] = await Promise.all([
         fetchImport(id),
         fetchImportImages(id).catch(() => [] as ImportImage[]),
         fetchAcquisitionCosts(id).catch(() => [] as AcquisitionCostRow[]),
-        loadMarkupTiers().catch(() => DEFAULT_MARKUP_TIERS),
       ])
       setActiveCats(await fetchActiveCategorySlugs())
       if (!importRow) {
@@ -210,13 +200,12 @@ export default function AdminProductReview() {
       }
       setRow(importRow)
       setImages(importImages)
-      setTiers(markupTiers)
       setCostRows(costs.map((c) => ({ label: c.label, amount: String(c.amount), is_estimated: c.is_estimated })))
       setForm({
         title: importRow.title || '',
         brand_name: importRow.brand_name || '',
         model: importRow.model || '',
-        category_slug: importRow.category_slug || 'laptops',
+        category_slug: normalizeCategorySlug(importRow.category_slug || 'laptops'),
         description: importRow.description || '',
         supplier_price: importRow.supplier_price != null ? String(importRow.supplier_price) : '',
         supplier_currency: importRow.supplier_currency || 'KES',
@@ -266,12 +255,14 @@ export default function AdminProductReview() {
           .filter((c) => c.label.trim() && c.amount !== '')
           .map((c) => ({ label: c.label.trim(), amount: Number(c.amount) || 0, is_estimated: c.is_estimated })),
         competitorPrice: form.competitor_price ? Number(form.competitor_price) : null,
-        tiers,
+        baseFeeKes: DEFAULT_BASE_FEE_KES,
+        marginPct: DEFAULT_MARGIN_PCT,
+        useTargetProfitFormula: true,
         minMarginPct: DEFAULT_MIN_MARGIN_PCT,
         manualSellingPrice: manualPrice ? Number(manualPrice) : null,
         overrideReason,
       }),
-    [form, costRows, tiers, manualPrice, overrideReason],
+    [form, costRows, manualPrice, overrideReason],
   )
 
   const completeness = useMemo(

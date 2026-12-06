@@ -7,6 +7,7 @@ import type { ShopQuery } from '@/lib/domain'
 import { Search, X, SlidersHorizontal, ArrowUpDown } from 'lucide-react'
 import { classifyProduct } from '@/lib/classification'
 import { useCategoryNav } from '@/hooks/useCategoryNav'
+import { CORE_CATEGORIES, getCategoryMeta, normalizeCategorySlug } from '@/lib/categories'
 import BannerSlot from '@/components/BannerSlot'
 
 const SORT_OPTIONS = [
@@ -113,14 +114,11 @@ export default function Shop() {
     return Array.from(brands).sort()
   }, [allProducts])
 
-  // Derive available categories
+  // Clean canonical categories for sidebar
   const availableCategories = useMemo(() => {
-    const cats = new Set<string>()
-    allProducts.forEach((p) => {
-      if (p.category_name) cats.add(p.category_name)
-    })
-    return Array.from(cats).sort()
-  }, [allProducts])
+    if (departments.length > 0) return departments.map((d) => ({ slug: d.slug, name: d.name, count: d.count }))
+    return CORE_CATEGORIES.map((c) => ({ slug: c.slug, name: c.name, count: 0 }))
+  }, [departments])
 
   // Real collections derived from catalogue data (no fabricated bestsellers)
   const collectionList = useMemo(() => {
@@ -177,21 +175,37 @@ export default function Shop() {
   }
   if (currentOffers === '1') activeChips.push({ label: 'On Sale / Offers', onClear: () => updateParams({ offers: null }) })
 
+  const activeCategoryMeta = currentCategory ? getCategoryMeta(currentCategory) : null
+  const normalizedCurrentCategory = currentCategory ? normalizeCategorySlug(currentCategory) : ''
+
   return (
+    <div className="min-h-screen bg-[#F1F1F2] pb-12">
     <div className="wrap py-6">
       {currentOffers === '1'
         ? <BannerSlot placement="deals" className="mb-4" />
         : <BannerSlot placement="category" className="mb-4" />}
 
-      {/* Department shortcuts (from database) */}
+      {/* Department shortcuts (clean canonical categories) */}
       {departments.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-extrabold uppercase tracking-wide text-muted">Departments</span>
-          {departments.map((d) => (
-            <Link key={d.slug} to={`/category/${d.slug}`} className="rounded-full border border-line bg-white px-3 py-1 text-xs font-bold text-ink hover:border-primary hover:text-primary">
-              {d.name}
-            </Link>
-          ))}
+        <div className="mb-3 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <span className="shrink-0 text-[11px] font-extrabold uppercase tracking-wide text-muted">Categories</span>
+          {departments.map((d) => {
+            const meta = getCategoryMeta(d.slug)
+            const active = normalizedCurrentCategory === d.slug
+            return (
+              <button
+                key={d.slug}
+                type="button"
+                onClick={() => updateParams({ category: active ? null : d.slug })}
+                className={`shrink-0 rounded-full border px-3 py-1 text-xs font-bold transition whitespace-nowrap ${
+                  active ? 'border-transparent text-white shadow-xs' : 'border-line bg-white text-ink hover:border-primary hover:text-primary'
+                }`}
+                style={active ? { background: meta.accentBg } : undefined}
+              >
+                {d.name}
+              </button>
+            )
+          })}
         </div>
       )}
 
@@ -212,10 +226,10 @@ export default function Shop() {
         </div>
       )}
       {/* Header & Controls */}
-      <div className="flex flex-col gap-4 border-b border-line pb-4 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-4 rounded-xl border border-line bg-white p-4 shadow-xs md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold text-ink md:text-3xl">
-            {currentCategory ? `${currentCategory} in Kenya` : 'All Laptops & Computer Hardware'}
+          <h1 className="font-display text-xl font-extrabold text-ink md:text-2xl">
+            {activeCategoryMeta ? `${activeCategoryMeta.name} in Kenya` : 'All Laptops & Computer Hardware'}
           </h1>
           <p className="mt-1 text-xs text-muted">
             {total} {total === 1 ? 'product' : 'products'} available · Prices in Kenyan Shillings (KES)
@@ -306,7 +320,7 @@ export default function Shop() {
           className={`space-y-6 lg:block ${
             mobileFilterOpen
               ? 'fixed inset-0 z-50 overflow-y-auto bg-white p-6 shadow-2xl'
-              : 'hidden'
+              : 'hidden h-fit rounded-xl border border-line bg-white p-4 shadow-xs'
           }`}
         >
           {mobileFilterOpen && (
@@ -337,16 +351,17 @@ export default function Shop() {
               </button>
               {availableCategories.map((cat) => (
                 <button
-                  key={cat}
+                  key={cat.slug}
                   type="button"
-                  onClick={() => updateParams({ category: cat.toLowerCase().replace(/\s+/g, '-') })}
-                  className={`block w-full text-left font-semibold ${
-                    currentCategory === cat.toLowerCase().replace(/\s+/g, '-')
+                  onClick={() => updateParams({ category: cat.slug })}
+                  className={`flex w-full items-center justify-between text-left font-semibold py-0.5 ${
+                    normalizedCurrentCategory === cat.slug
                       ? 'text-primary font-extrabold'
                       : 'text-ink hover:text-primary'
                   }`}
                 >
-                  {cat}
+                  <span>{cat.name}</span>
+                  {cat.count > 0 && <span className="text-[10px] text-muted">{cat.count}</span>}
                 </button>
               ))}
             </div>
@@ -562,7 +577,7 @@ export default function Shop() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4">
               {displayProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
@@ -570,6 +585,7 @@ export default function Shop() {
           )}
         </main>
       </div>
+    </div>
     </div>
   )
 }

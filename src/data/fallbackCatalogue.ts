@@ -1,6 +1,7 @@
 import productsJson from '@/data/products.json'
 import type { CatalogueProduct } from '@/lib/domain'
 import { slugify } from '@/lib/commerce'
+import { getCategoryMeta, inferCategorySlug } from '@/lib/categories'
 
 interface RawProduct {
   id: string
@@ -23,7 +24,13 @@ interface RawProduct {
 
 export const FALLBACK_CATALOGUE: CatalogueProduct[] = (productsJson as unknown as RawProduct[]).map((p) => {
   const slug = p.id || slugify(p.name)
-  const categorySlug = slugify(p.category || 'electronics')
+  const categorySlug = inferCategorySlug({
+    name: p.name,
+    description: p.description,
+    productType: `${p.category || ''} ${p.subcategory || ''}`,
+    currentSlug: p.category,
+  })
+  const categoryMeta = getCategoryMeta(categorySlug)
   const brandSlug = slugify(p.brand || 'other')
   const img = p.image || (p.images && p.images[0]) || '/images/products/laptop-placeholder.svg'
   const specs = p.specs || {}
@@ -82,9 +89,9 @@ export const FALLBACK_CATALOGUE: CatalogueProduct[] = (productsJson as unknown a
     created_at: p.createdAt || '2026-10-01T00:00:00Z',
     brand_name: p.brand,
     brand_slug: brandSlug,
-    category_name: p.category,
-    category_slug: categorySlug,
-    menu_group: categorySlug.includes('phone') ? 'phones' : categorySlug.includes('access') ? 'accessories' : 'electronics',
+    category_name: categoryMeta.name,
+    category_slug: categoryMeta.slug,
+    menu_group: categoryMeta.slug,
     owned_available: stock,
     supplier_available: 0,
     publication_status: 'published',

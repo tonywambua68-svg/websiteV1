@@ -59,6 +59,7 @@ const AdminMarketing = lazy(() => import('@/pages/admin/Marketing'))
 const AdminSalesInsights = lazy(() => import('@/pages/admin/SalesInsights'))
 const AdminReviews = lazy(() => import('@/pages/admin/Reviews'))
 const AdminHomepageSections = lazy(() => import('@/pages/admin/HomepageSections'))
+const AdminCollections = lazy(() => import('@/pages/admin/Collections'))
 const AdminProductReports = lazy(() => import('@/pages/admin/ProductReports'))
 const AdminReturns = lazy(() => import('@/pages/admin/Returns'))
 const AdminSpecTemplates = lazy(() => import('@/pages/admin/SpecTemplates'))
@@ -157,6 +158,7 @@ function App() {
         <Route path="admin/sales-insights" element={<AdminSalesInsights />} />
         <Route path="admin/reviews" element={<AdminReviews />} />
         <Route path="admin/homepage-sections" element={<AdminHomepageSections />} />
+        <Route path="admin/collections" element={<AdminCollections />} />
         <Route path="admin/product-reports" element={<AdminProductReports />} />
       <Route path="admin/returns" element={<AdminReturns />} />
       <Route path="admin/spec-templates" element={<AdminSpecTemplates />} />
