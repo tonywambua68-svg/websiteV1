@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom'
 import { useEffect } from 'react'
 import Header from './Header'
+import PaymentAnnouncement from './PaymentAnnouncement'
 import Footer from './Footer'
 import Analytics from './Analytics'
 import StructuredData from './StructuredData'
@@ -27,6 +28,7 @@ export default function Layout() {
       <ScrollToTop />
       <Analytics />
       <Header />
+      <PaymentAnnouncement />
       <main className="flex-grow min-h-[calc(100vh-var(--header-height)-var(--footer-height))]">
         <Outlet />
       </main>

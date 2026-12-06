@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import AdminLayout from './AdminLayout'
 import { getSupabase } from '@/lib/supabase'
-import { Save, CreditCard, Smartphone, Mail, RefreshCw, ShieldAlert, CheckCircle2 } from 'lucide-react'
+import { getBusinessSetting, setBusinessSetting } from '@/lib/businessSettings'
+import { Save, CreditCard, Smartphone, Mail, RefreshCw, ShieldAlert, CheckCircle2, ShieldCheck } from 'lucide-react'
 
 interface PaymentSettings {
   id: number
@@ -10,6 +11,12 @@ interface PaymentSettings {
   paybill_business_name: string | null
   paybill_instructions: string | null
   stk_enabled: boolean
+}
+
+interface AnnouncementSettings {
+  enabled: boolean
+  title: string
+  body: string
 }
 
 interface PaymentIssue {
@@ -41,6 +48,11 @@ export default function AdminPaymentSettings() {
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [retrying, setRetrying] = useState<string | null>(null)
+  const [announcement, setAnnouncement] = useState<AnnouncementSettings>({
+    enabled: true,
+    title: 'Secure Payment Options Coming Soon',
+    body: "",
+  })
 
   const load = async () => {
     const supabase = getSupabase()
@@ -60,6 +72,18 @@ export default function AdminPaymentSettings() {
       id: r.id, order_id: r.order_id, email_type: r.email_type, status: r.status,
       order_number: r.orders?.order_number || null, guest_phone: r.orders?.guest_phone || null, created_at: r.created_at,
     })))
+
+    // Load announcement config from central business settings.
+    const [enabled, title, body] = await Promise.all([
+      getBusinessSetting('payment_announcement_enabled'),
+      getBusinessSetting('payment_announcement_title'),
+      getBusinessSetting('payment_announcement_body'),
+    ])
+    setAnnouncement({
+      enabled: enabled !== 'false',
+      title: title || 'Secure Payment Options Coming Soon',
+      body: body || "",
+    })
   }
 
   useEffect(() => { load() }, [])
@@ -76,6 +100,19 @@ export default function AdminPaymentSettings() {
       stk_enabled: settings.stk_enabled,
       updated_at: new Date().toISOString(),
     }).eq('id', 1)
+
+    // Persist announcement config to central business settings.
+    try {
+      await setBusinessSetting('payment_announcement_enabled', announcement.enabled ? 'true' : 'false')
+      await setBusinessSetting('payment_announcement_title', announcement.title)
+      await setBusinessSetting('payment_announcement_body', announcement.body)
+    } catch (annErr: any) {
+      setError(annErr.message || 'Saved payment settings, but announcement config could not be written.')
+      setSaving(false)
+      load()
+      return
+    }
+
     if (error) setError(error.message)
     else setMessage('Payment settings saved.')
     setSaving(false)
@@ -141,6 +178,53 @@ export default function AdminPaymentSettings() {
             <div className="mt-4 flex items-center gap-2 rounded-lg border border-error/30 bg-error/10 p-2.5 text-[11px] font-semibold text-error">
               <ShieldAlert className="h-4 w-4" /> Never use sandbox shortcode 174379 for real payments.
             </div>
+          </section>
+
+          {/* Temporary payment announcement (central control — easy to switch off once payments are live) */}
+          <section className="lg:col-span-2 rounded-xl border border-primary/20 bg-[#101d38]/5 p-5 shadow-xs">
+            <div className="flex items-center gap-2 mb-3">
+              <ShieldCheck className="h-4 w-4 text-[#1674e8]" />
+              <h2 className="font-display text-sm font-bold text-[#FFFFFF]">Temporary payment announcement</h2>
+            </div>
+            <p className="text-[12px] text-[#c7d2fe] mb-4">
+              Shown site-wide while payment options are being finalised. Controlled from one place — flip the switch
+              below to hide it as soon as checkout accepts real payments. No code changes or redeploy required.
+            </p>
+            <label className="mb-3 flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={announcement.enabled}
+                onChange={(e) => setAnnouncement({ ...announcement, enabled: e.target.checked })}
+                className="h-4 w-4 rounded border-[#398cff] text-[#1674e8] focus:ring-[#1674e8]"
+              />
+              <span className="font-semibold text-[#FFFFFF]">Show "Secure Payment Options Coming Soon" on the storefront</span>
+            </label>
+            <div className="grid gap-3 sm:grid-cols-2 mb-3">
+              <div>
+                <label className="block text-[11px] font-bold text-[#93c5fd] uppercase tracking-wider mb-1">Announcement title</label>
+                <input
+                  value={announcement.title}
+                  onChange={(e) => setAnnouncement({ ...announcement, title: e.target.value })}
+                  placeholder="Secure Payment Options Coming Soon"
+                  className="input mt-1 w-full text-sm"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[#93c5fd] uppercase tracking-wider mb-1">Announcement message</label>
+              <textarea
+                rows={3}
+                value={announcement.body}
+                onChange={(e) => setAnnouncement({ ...announcement, body: e.target.value })}
+                placeholder="We're putting the finishing touches on our payment options…"
+                className="input mt-1 w-full text-sm"
+              />
+            </div>
+            <p className="mt-2 text-[11px] text-[#93c5fd]">
+              To make the toggle take effect on the live storefront, apply the accompanying Supabase migration that
+              exposes <code className="text-[#1674e8]">payment_announcement_*</code> keys through the public settings
+              function. Until then the announcement shows by default (enabled).
+            </p>
           </section>
 
           <div className="lg:col-span-2">

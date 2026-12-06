@@ -294,11 +294,11 @@ export default function HeroSlider({ slides: slidesProp }: { slides?: HeroSlideD
     return (
       <Link to={s.link} className={mobile ? 'relative block w-full' : 'relative block h-full w-full'}>
         {mobile ? (
-          <img src={s.mobile_image || s.image} alt={s.title} className="h-auto w-full" />
+          <img src={s.mobile_image || s.image} alt={s.title} loading="eager" decoding="async" className="h-auto w-full" />
         ) : (
           <picture>
             {s.mobile_image && <source media="(max-width: 640px)" srcSet={s.mobile_image} />}
-            <img src={s.image} alt={s.title} className="h-full w-full object-cover" />
+            <img src={s.image} alt={s.title} loading="eager" decoding="async" className="h-full w-full object-cover" />
           </picture>
         )}
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/35 p-4 text-center text-white">

@@ -124,6 +124,9 @@ export interface PublicSettings {
   gsc_verification: string
   social_x_url: string
   social_facebook_url: string
+  payment_announcement_enabled: string
+  payment_announcement_title: string
+  payment_announcement_body: string
 }
 
 export interface DeliveryZone {
