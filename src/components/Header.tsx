@@ -14,7 +14,7 @@ import {
   ShieldCheck,
   Truck,
 } from 'lucide-react'
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef, useCallback } from 'react'
 import Logo from '@/components/Logo'
 import SearchBox from '@/components/SearchBox'
 import MegaMenu from '@/components/MegaMenu'
@@ -37,6 +37,30 @@ export default function Header() {
   const navigate = useNavigate()
   const location = useLocation()
   const { departments } = useCategoryNav()
+
+  // Sticky header scroll behavior: hide on scroll down, show on scroll up (mobile)
+  const [scrollY, setScrollY] = useState(0)
+  const [isScrolled, setIsScrolled] = useState(false)
+  const lastScrollY = useRef(0)
+  const headerRef = useRef<HTMLDivElement>(null)
+
+  const handleScroll = useCallback(() => {
+    const y = window.scrollY
+    if (y > 60 && y > lastScrollY.current) {
+      // Scrolling down — hide header on mobile
+      setIsScrolled(true)
+    } else if (y < lastScrollY.current || y <= 60) {
+      // Scrolling up or at top — show header
+      setIsScrolled(false)
+    }
+    setScrollY(y)
+    lastScrollY.current = y > 0 ? y : 0
+  }, [])
+
+  useEffect(() => {
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [handleScroll])
 
   // Support opening category drawer from MobileBottomNav
   useEffect(() => {
@@ -61,7 +85,9 @@ export default function Header() {
   }
 
   return (
-    <header className="sticky top-0 z-40 w-full shadow-md">
+    <header ref={headerRef} className={`sticky top-0 z-40 w-full shadow-md transition-transform duration-300 ease-out ${
+      isScrolled ? '-translate-y-full' : ''
+    }`}>
       {/* 1. SLIM TRUST / ANNOUNCEMENT BAR */}
       <div className="bg-[#0b1117] text-[11px] text-slate-300 border-b border-white/10">
         <div className="wrap flex h-8 items-center justify-between gap-4">
@@ -93,11 +119,11 @@ export default function Header() {
           {/* Mobile Menu Button */}
           <button
             type="button"
-            className="flex items-center justify-center p-2 text-white lg:hidden rounded-lg hover:bg-white/10"
+            className="flex items-center justify-center p-2.5 text-white lg:hidden rounded-lg hover:bg-white/10"
             onClick={() => setDrawerOpen(true)}
             aria-label="Open mobile menu"
           >
-            <Menu className="h-5 w-5" />
+            <Menu className="h-6 w-6" />
           </button>
 
           {/* OREMITECH Logo */}
@@ -120,7 +146,7 @@ export default function Header() {
           </div>
 
           {/* Right Action Icons: Account, Help, Wishlist, Cart */}
-          <div className="ml-auto flex items-center gap-1 sm:gap-2.5 shrink-0">
+          <div className="ml-auto flex items-center gap-2 sm:gap-2.5 shrink-0">
             {isAuthenticated ? (
               <div className="flex items-center gap-1">
                 <Link
@@ -221,15 +247,15 @@ export default function Header() {
           </div>
         </div>
 
-        {/* Mobile Search Bar */}
-        <div className="wrap pt-2.5 md:hidden">
-          <SearchBox onNavigate={() => setDrawerOpen(false)} />
+        {/* Mobile Search Bar — always visible below main bar on mobile */}
+        <div className="wrap pt-2.5 pb-2 md:hidden">
+          <SearchBox onNavigate={() => setDrawerOpen(false)} autoFocus={false} />
         </div>
       </div>
 
       {/* 3. CLEAN SLATE SUB-NAV BAR (Category Links + Deals) */}
-      <nav className="bg-[#1E293B] text-white border-t border-white/10" aria-label="Main navigation">
-        <div className="wrap flex items-center gap-1 overflow-x-auto no-scrollbar py-1.5 text-xs font-semibold">
+      <nav className={`bg-[#1E293B] text-white border-t border-white/10 ${isScrolled ? 'opacity-0 pointer-events-none' : 'opacity-100'}`} aria-label="Main navigation">
+        <div className="wrap flex items-center gap-1 overflow-x-auto no-scrollbar py-1.5 text-xs font-semibold relative min-w-fit">
           <button
             type="button"
             onClick={() => setMegaOpen(!megaOpen)}
@@ -253,10 +279,10 @@ export default function Header() {
               className={`shrink-0 rounded-lg px-2.5 py-1.5 whitespace-nowrap transition-colors ${
                 isCatActive(d.slug)
                   ? 'bg-primary text-white font-bold'
-                  : 'text-slate-200 hover:bg-white/10 hover:text-white'
+                  : 'text-white hover:bg-white/10 hover:text-white'
               }`}
             >
-              {d.name}
+              <span className="overflow-hidden text-ellipsis truncate whitespace-nowrap">{d.name}</span>
             </Link>
           ))}
 
@@ -266,6 +292,10 @@ export default function Header() {
           >
             <Zap className="h-3.5 w-3.5" /> Tech Deals
           </Link>
+
+          {/* Right-edge fade mask (mobile) */}
+          <div className="absolute right-0 top-0 bottom-0 w-20 pointer-events-none bg-gradient-to-r from-[#1E293B] to-transparent md:hidden" />
+
           <Link
             to="/shop?sort=newest"
             className="hidden xl:inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-cyan hover:bg-white/10 whitespace-nowrap"

@@ -91,11 +91,11 @@ export default function ProductCard({ product, priority = false }: { product: Ca
               e.stopPropagation()
               toggleWishlist(product.id)
             }}
-            className={`grid h-9 w-9 place-items-center rounded-full border bg-white/95 shadow-xs transition-colors ${
+            className={`grid h-10 w-10 place-items-center rounded-full border bg-white/95 shadow-xs transition-colors ${
               inWishlist ? 'border-jumia-red/30 text-jumia-red' : 'border-slate-200 text-slate-400 hover:border-primary/40 hover:text-primary hover:bg-primary/5'
             }`}
           >
-            <Heart className={`h-4 w-4 ${inWishlist ? 'fill-current' : ''}`} />
+            <Heart className={`h-5 w-5 ${inWishlist ? 'fill-current' : ''}`} />
           </button>
 
           <button
@@ -107,11 +107,11 @@ export default function ProductCard({ product, priority = false }: { product: Ca
               toggleCompare(product.id)
             }}
             title={inCompare ? 'In Comparison' : 'Compare'}
-            className={`grid h-9 w-9 place-items-center rounded-full border bg-white/95 shadow-xs transition-colors ${
+            className={`grid h-10 w-10 place-items-center rounded-full border bg-white/95 shadow-xs transition-colors ${
               inCompare ? 'border-primary/40 bg-blue-50 text-primary' : 'border-slate-200 text-slate-400 hover:border-primary/40 hover:text-primary hover:bg-primary/5'
             }`}
           >
-            <Scale className="h-3.5 w-3.5" />
+            <Scale className="h-4 w-4" />
           </button>
         </div>
       </div>
@@ -179,7 +179,7 @@ export default function ProductCard({ product, priority = false }: { product: Ca
           type="button"
           onClick={handleAddToCart}
           disabled={isOut}
-          className={`mt-1.5 flex h-10 w-full items-center justify-center gap-1.5 rounded-lg text-xs font-black transition-all active:scale-[0.98] ${
+          className={`mt-1.5 flex h-11 w-full items-center justify-center gap-1.5 rounded-lg text-xs font-black transition-all active:scale-[0.98] ${
             isOut
               ? 'cursor-not-allowed bg-slate-100 text-slate-400'
               : added

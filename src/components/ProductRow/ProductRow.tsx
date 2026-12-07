@@ -48,8 +48,8 @@ export default function ProductRow({ config }: { config: ProductRowConfig }) {
           {config.subtitle && <p className="mt-0.5 text-xs text-muted">{config.subtitle}</p>}
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => scrollBy(-1)} className="grid h-8 w-8 place-items-center rounded-full border border-line bg-white text-ink hover:border-primary hover:text-primary" aria-label="Previous"><ChevronLeft className="h-4 w-4" /></button>
-          <button type="button" onClick={() => scrollBy(1)} className="grid h-8 w-8 place-items-center rounded-full border border-line bg-white text-ink hover:border-primary hover:text-primary" aria-label="Next"><ChevronRight className="h-4 w-4" /></button>
+          <button type="button" onClick={() => scrollBy(-1)} className="grid h-8 w-8 place-items-center rounded-full border border-line bg-white text-ink hover:border-primary hover:text-primary hidden sm:grid" aria-label="Previous"><ChevronLeft className="h-4 w-4" /></button>
+          <button type="button" onClick={() => scrollBy(1)} className="grid h-8 w-8 place-items-center rounded-full border border-line bg-white text-ink hover:border-primary hover:text-primary hidden sm:grid" aria-label="Next"><ChevronRight className="h-4 w-4" /></button>
           <Link to={config.see_all_link} className="link-pill">See All <ArrowRight className="h-3.5 w-3.5" /></Link>
         </div>
       </div>

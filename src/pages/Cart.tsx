@@ -98,20 +98,20 @@ export default function Cart() {
                   <button
                     type="button"
                     onClick={() => updateQuantity(item.product_id, item.quantity - 1)}
-                    className="grid h-8 w-8 place-items-center hover:bg-slate-200 text-ink transition-colors"
+                    className="grid h-10 w-10 place-items-center hover:bg-slate-200 text-ink transition-colors"
                     aria-label="Decrease quantity"
                   >
-                    <Minus className="h-3.5 w-3.5" />
+                    <Minus className="h-4 w-4" />
                   </button>
                   <span className="w-10 text-center text-xs font-bold text-ink">{item.quantity}</span>
                   <button
                     type="button"
                     onClick={() => updateQuantity(item.product_id, item.quantity + 1)}
                     disabled={item.quantity >= item.max_quantity}
-                    className="grid h-8 w-8 place-items-center hover:bg-slate-200 text-ink disabled:opacity-40 transition-colors"
+                    className="grid h-10 w-10 place-items-center hover:bg-slate-200 text-ink disabled:opacity-40 transition-colors"
                     aria-label="Increase quantity"
                   >
-                    <Plus className="h-3.5 w-3.5" />
+                    <Plus className="h-4 w-4" />
                   </button>
                 </div>
 

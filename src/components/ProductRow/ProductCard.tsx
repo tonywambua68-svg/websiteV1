@@ -57,9 +57,9 @@ export default function ProductCard({
           type="button"
           aria-label={`Quick add ${product.name}`}
           onClick={() => onQuickAdd?.(product)}
-          className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-ink text-white shadow-md transition-transform hover:scale-105 active:scale-95"
+          className="absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-full bg-ink text-white shadow-md transition-transform hover:scale-105 active:scale-95"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-5 w-5" />
         </button>
       </div>
 

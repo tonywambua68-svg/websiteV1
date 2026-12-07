@@ -6,6 +6,7 @@ import RecentlyViewed from '@/components/RecentlyViewed'
 import ShopByCategory from '@/components/ShopByCategory'
 import HeroSlider from '@/components/HeroSlider'
 import CollectionSection, { CountdownPill } from '@/components/CollectionSection'
+import BrandStrip from '@/components/BrandStrip'
 import { getSupabase } from '@/lib/supabase'
 import { Truck, ShieldCheck, BadgeCheck, ChevronRight, Zap, CreditCard } from 'lucide-react'
 import { formatKES } from '@/lib/commerce'
@@ -303,7 +304,7 @@ export default function Home() {
 
       {/* 8. STICKY SCROLLING CATEGORY JUMP BAR (colorful active category title while scrolling) */}
       {categorySections.length > 0 && (
-        <div className="sticky top-[104px] md:top-[126px] z-30 mt-6 border-y border-line bg-white/95 backdrop-blur-md shadow-xs">
+        <div className="sticky top-[140px] md:top-[140px] z-30 mt-6 border-y border-line bg-white/95 backdrop-blur-md shadow-xs">
           <div className="wrap flex items-center gap-2 overflow-x-auto no-scrollbar py-2.5">
             <span className="shrink-0 text-[10px] font-extrabold uppercase tracking-wider text-muted">
               Browse:
@@ -463,10 +464,13 @@ export default function Home() {
                 </div>
                 <ChevronRight className="h-4 w-4 text-slate-400" />
               </Link>
-            ))}
-          </div>
+             ))}
         </div>
-      </section>
+      </div>
+    </section>
+
+      {/* 13b. MOVING BRAND STRIP */}
+      <BrandStrip />
 
       {/* 14. SHOP BY USE (collections — database-driven) */}
       {collections.length > 0 && (

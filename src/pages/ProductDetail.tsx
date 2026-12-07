@@ -26,7 +26,6 @@ import {
   ArrowLeft,
   Minus,
   Plus,
-  Share2,
   Star,
   User,
   Flag,
@@ -52,6 +51,7 @@ import {
   ExternalLink,
 } from 'lucide-react'
 import { WhatsAppIcon } from '@/components/WhatsAppIcon'
+import SocialShare from '@/components/SocialShare'
 
 const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
 
@@ -95,27 +95,40 @@ function RatingDistribution({ productId, avgRating, reviewCount }: { productId: 
 
   if (loading || reviewCount === 0) return null
 
+  const total = reviewCount
   const maxCount = Math.max(...Object.values(distribution))
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 pt-2">
+      <div className="flex items-center justify-between mb-3">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-muted">Rating Breakdown</span>
+        <span className="text-xs font-bold text-ink">{total} {total === 1 ? 'review' : 'reviews'}</span>
+      </div>
       {[5, 4, 3, 2, 1].map((star) => {
         const count = distribution[star] || 0
         const pct = maxCount > 0 ? (count / maxCount) * 100 : 0
+        const pctOfTotal = total > 0 ? Math.round((count / total) * 100) : 0
         return (
           <div key={star} className="flex items-center gap-3">
-            <span className="text-sm text-muted w-6 text-right">{star}</span>
-            <Star className="h-4 w-4 fill-primary text-primary" />
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs text-muted w-6 text-right">{star}</span>
+              <Star className="h-3.5 w-3.5 fill-primary text-primary" />
+            </div>
             <div className="flex-1 h-2 bg-line rounded-full overflow-hidden">
               <div
-                className="h-full bg-primary rounded-full transition-all"
+                className="h-full bg-primary rounded-full transition-all duration-500"
                 style={{ width: `${pct}%` }}
               />
             </div>
-            <span className="text-sm text-muted w-16 text-right">{count}</span>
+            <span className="text-xs font-medium text-ink w-10 text-right">{pctOfTotal}%</span>
           </div>
         )
       })}
+      <div className="pt-1">
+        <span className="text-[10px] text-muted flex items-center gap-1">
+          Average: <span className="font-bold text-ink">{avgRating.toFixed(1)} / 5</span>
+        </span>
+      </div>
     </div>
   )
 }
@@ -957,24 +970,24 @@ export default function ProductDetail() {
                     <span className="text-xs font-bold text-muted">Quantity</span>
                     <div className="flex items-center rounded-lg border border-line bg-white overflow-hidden">
                       <button
-                        type="button"
-                        onClick={() => setQuantity((q) => clampQuantity(q - 1, maxStock))}
-                        disabled={quantity <= 1}
-                        className="grid h-9 w-9 place-items-center hover:bg-slate-100 disabled:opacity-40"
-                        aria-label="Decrease quantity"
-                      >
-                        <Minus className="h-4 w-4" />
-                      </button>
-                      <span className="w-10 text-center text-sm font-bold text-ink border-x border-line">{quantity}</span>
-                      <button
-                        type="button"
-                        onClick={() => setQuantity((q) => clampQuantity(q + 1, maxStock))}
-                        disabled={quantity >= maxStock}
-                        className="grid h-9 w-9 place-items-center hover:bg-slate-100 disabled:opacity-40"
-                        aria-label="Increase quantity"
-                      >
-                        <Plus className="h-4 w-4" />
-                      </button>
+                         type="button"
+                         onClick={() => setQuantity((q) => clampQuantity(q - 1, maxStock))}
+                         disabled={quantity <= 1}
+                         className="grid h-10 w-10 place-items-center hover:bg-slate-100 disabled:opacity-40"
+                         aria-label="Decrease quantity"
+                       >
+                         <Minus className="h-4 w-4" />
+                       </button>
+                       <span className="w-10 text-center text-sm font-bold text-ink border-x border-line">{quantity}</span>
+                       <button
+                         type="button"
+                         onClick={() => setQuantity((q) => clampQuantity(q + 1, maxStock))}
+                         disabled={quantity >= maxStock}
+                         className="grid h-10 w-10 place-items-center hover:bg-slate-100 disabled:opacity-40"
+                         aria-label="Increase quantity"
+                       >
+                         <Plus className="h-4 w-4" />
+                       </button>
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -982,7 +995,7 @@ export default function ProductDetail() {
                       type="button"
                       onClick={handleAddToCart}
                       disabled={!isAvailable}
-                      className="btn btn-primary !h-10 gap-1.5 text-xs font-extrabold"
+                      className="btn btn-primary !h-11 gap-1.5 text-xs font-extrabold"
                     >
                       <ShoppingCart className="h-4 w-4" /> Add to Cart
                     </button>
@@ -990,7 +1003,7 @@ export default function ProductDetail() {
                       type="button"
                       onClick={handleBuyNow}
                       disabled={!isAvailable}
-                      className="btn btn-dark !h-10 text-xs font-extrabold"
+                      className="btn btn-dark !h-11 text-xs font-extrabold"
                     >
                       Buy Now
                     </button>
@@ -1001,11 +1014,20 @@ export default function ProductDetail() {
                     </div>
                   )}
                   {waLink && (
-                    <a href={waLink} target="_blank" rel="noreferrer" className="btn btn-outline w-full !h-10 gap-2 text-xs font-bold">
+                    <a href={waLink} target="_blank" rel="noreferrer" className="btn btn-outline w-full !h-11 gap-2 text-xs font-bold">
                       <WhatsAppIcon className="h-4 w-4 text-[#25D366]" />
                       Inquire via WhatsApp
                     </a>
                   )}
+                  <div className="mt-3">
+                    <SocialShare
+                      title={product.name}
+                      url={window.location.href}
+                      phone={supportPhone}
+                      image={product.images?.[0]?.url || product.image_url || ''}
+                      className="w-full justify-center"
+                    />
+                  </div>
                 </div>
 
                 {/* Flash Sale Countdown */}
@@ -1055,7 +1077,7 @@ export default function ProductDetail() {
                   <div className="mb-4 pt-4 border-t border-line">
                     <h3 className="text-sm font-bold text-ink mb-2">About this item</h3>
                     <div
-                      className={`prose prose-sm max-w-none text-ink ${descriptionExpanded ? '' : 'line-clamp-4'}`}
+                      className={`prose prose-sm max-w-full text-ink ${descriptionExpanded ? '' : 'line-clamp-4'}`}
                     >
                       {parse(DOMPurify.sanitize(product.description))}
                     </div>
@@ -1086,12 +1108,12 @@ export default function ProductDetail() {
           <div className="card overflow-hidden mb-6">
             {/* Tab Navigation */}
             <div className="border-b border-line">
-              <nav className="flex gap-1" role="tablist" aria-label="Product information tabs">
+              <nav className="flex gap-1 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Product information tabs">
                 <button
                   role="tab"
                   aria-selected={activeTab === 'description'}
                   onClick={() => setActiveTab('description')}
-                  className={`px-6 py-4 text-sm font-semibold border-b-2 transition-colors ${
+                  className={`px-4 py-3 text-sm font-semibold border-b-2 transition-colors ${
                     activeTab === 'description'
                       ? 'border-primary text-primary'
                       : 'border-transparent text-muted hover:text-ink'
@@ -1104,7 +1126,7 @@ export default function ProductDetail() {
                   role="tab"
                   aria-selected={activeTab === 'specifications'}
                   onClick={() => setActiveTab('specifications')}
-                  className={`px-6 py-4 text-sm font-semibold border-b-2 transition-colors ${
+                  className={`px-4 py-3 text-sm font-semibold border-b-2 transition-colors ${
                     activeTab === 'specifications'
                       ? 'border-primary text-primary'
                       : 'border-transparent text-muted hover:text-ink'
@@ -1117,7 +1139,7 @@ export default function ProductDetail() {
                   role="tab"
                   aria-selected={activeTab === 'reviews'}
                   onClick={() => setActiveTab('reviews')}
-                  className={`px-6 py-4 text-sm font-semibold border-b-2 transition-colors ${
+                  className={`px-4 py-3 text-sm font-semibold border-b-2 transition-colors ${
                     activeTab === 'reviews'
                       ? 'border-primary text-primary'
                       : 'border-transparent text-muted hover:text-ink'
@@ -1130,9 +1152,9 @@ export default function ProductDetail() {
             </div>
 
             {/* Tab Panels */}
-            <div className="p-6">
+            <div className="p-4 sm:p-6">
               {activeTab === 'description' && (
-                <div className="prose prose-lg max-w-none text-ink">
+                <div className="prose prose-lg max-w-full text-ink">
                   {product.description ? parse(DOMPurify.sanitize(product.description)) : (
                     <p className="text-muted">No description available for this product.</p>
                   )}
