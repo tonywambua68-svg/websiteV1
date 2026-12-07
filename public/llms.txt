@@ -1,0 +1,42 @@
+# OREMITECH - Technology Marketplace in Kenya
+
+OREMITECH is a Kenyan e-commerce platform specializing in verified technology products including laptops, desktops, monitors, storage devices, computer accessories, and mobile devices. We offer transparent KSh pricing and nationwide delivery across Kenya.
+
+## Main Product Categories
+
+- **Laptops** - Business, student, and gaming laptops from leading brands
+- **Desktops & Workstations** - Towers, all-in-one PCs, and custom workstations
+- **Monitors & Displays** - Full HD, QHD, 4K, and ultrawide monitors
+- **Storage & SSDs** - NVMe, SATA, external drives, and NAS solutions
+- **Computer Accessories** - Keyboards, mice, chargers, bags, docks, and cables
+- **Phones & Tablets** - Smartphones, iPads, and Android tablets
+
+## Key Pages
+
+- **Home** - https://oremitech.co.ke
+- **Shop** - https://oremitech.co.ke/shop - Browse all products with filters
+- **Categories** - https://oremitech.co.ke/categories - Browse by category
+- **Product Detail** - https://oremitech.co.ke/product/[slug] - Individual product pages
+- **Cart** - https://oremitech.co.ke/cart - Shopping cart
+- **Checkout** - https://oremitech.co.ke/checkout - Order placement
+- **Order Tracking** - https://oremitech.co.ke/order-tracking - Track your order
+- **Delivery Information** - https://oremitech.co.ke/policies/delivery - Shipping policies
+- **Returns & Refunds** - https://oremitech.co.ke/policies/returns - Return policy
+- **Warranty** - https://oremitech.co.ke/policies/warranty - Warranty information
+- **Contact** - https://oremitech.co.ke/contact - Customer support
+- **Help Centre** - https://oremitech.co.ke/help - FAQs and guides
+
+## Payment & Policies
+
+- **Payment Methods**: Cash on Delivery (COD), M-PESA (when available)
+- **Online Payments**: Currently being upgraded - pay on delivery
+- **Delivery**: Nationwide across Kenya
+- **Returns**: 7-day return policy for eligible items
+- **Warranty**: Manufacturer warranty on all products
+
+## Business Information
+
+- **Company**: OREMITECH SOLUTIONS
+- **Location**: Nairobi, Kenya
+- **Currency**: Kenyan Shilling (KSh)
+- **Language**: English

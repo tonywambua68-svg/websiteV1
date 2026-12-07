@@ -30,6 +30,10 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
   const [lightboxPan, setLightboxPan] = useState({ x: 0, y: 0 })
   const [isPanning, setIsPanning] = useState(false)
   const [panStart, setPanStart] = useState<{ x: number; y: number } | null>(null)
+  const [isTouch, setIsTouch] = useState(() => {
+    if (typeof window === 'undefined') return false
+    return window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window
+  })
 
   const mainImageRef = useRef<HTMLDivElement>(null)
   const mainImgRef = useRef<HTMLImageElement>(null)
@@ -250,8 +254,7 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
       <div className="card p-4 mb-6">
         <div
           ref={mainImageRef}
-          className="relative overflow-hidden rounded-lg bg-white mb-4"
-          style={{ maxWidth: '380px', maxHeight: '380px', margin: '0 auto' }}
+          className="relative overflow-hidden rounded-lg bg-white mb-4 max-w-[380px] mx-auto max-h-[320px] sm:max-h-[380px]"
           onMouseMove={handleMouseMove}
           onMouseLeave={handleMouseLeave}
           onTouchStart={handleTouchStart}
@@ -323,7 +326,7 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
               ))}
             </div>
             <p className="mt-2 text-xs text-muted text-center">
-              {images.length} image{images.length !== 1 ? 's' : ''} &bull; Hover thumbnails to preview &bull; Click main image to expand
+              {images.length} image{images.length !== 1 ? 's' : ''} &bull; {isTouch ? 'Tap to zoom' : 'Hover thumbnails to preview'} &bull; Click main image to expand
             </p>
           </div>
         )}
@@ -331,7 +334,7 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
         {/* SINGLE IMAGE FALLBACK */}
         {images.length === 1 && (
           <p className="mt-2 text-xs text-muted text-center">
-            Click image to expand &bull; Hover to zoom
+            Click image to expand &bull; {isTouch ? 'Tap to zoom' : 'Hover to zoom'}
           </p>
         )}
       </div>

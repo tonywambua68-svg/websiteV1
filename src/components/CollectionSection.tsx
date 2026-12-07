@@ -73,12 +73,10 @@ export default function CollectionSection({
         style={{ background, borderColor: dark ? 'rgba(255,255,255,0.12)' : '#E2E8F0' }}
       >
         {/* Colored Header Bar (Jumia/AliExpress style when headerGradient is provided) */}
-        <div
-          className={`flex flex-wrap items-center justify-between gap-3 ${
-            useBannerHeader ? 'px-4 py-3 text-white' : 'px-3 pt-3 sm:px-4 sm:pt-4'
-          }`}
-          style={useBannerHeader ? { background: headerGradient } : undefined}
-        >
+          <div
+            className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-white sm:gap-3 sm:px-4 sm:py-3`}
+            style={useBannerHeader ? { background: headerGradient } : undefined}
+          >
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               {useBannerHeader ? (

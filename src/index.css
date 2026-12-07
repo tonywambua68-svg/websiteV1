@@ -30,9 +30,9 @@
   /* Text & borders */
   --color-line: #E2E8F0;
   --color-border-subtle: #EDF2F7;
-  --color-muted: #64748B;           /* Secondary text */
+  --color-muted: #475569;           /* Secondary text - improved contrast */
   --color-text-secondary: #475569;
-  --color-subtle: #94A3B8;          /* Muted text */
+  --color-subtle: #64748B;          /* Muted text - improved contrast */
 
   /* Functional / status */
   --color-success: #16A34A;         /* Stock & success only */
@@ -49,7 +49,7 @@
   --color-jumia-orange-hover: #E67700;
   --color-jumia-orange-light: #FEF3E9; /* Discount badge background */
   --color-jumia-text: #313133;      /* Dark charcoal headings & prices */
-  --color-jumia-text-muted: #75757A; /* Metadata, strikethrough */
+  --color-jumia-text-muted: #595961; /* Metadata, strikethrough - improved contrast */
   --color-jumia-border: #E0E0E0;    /* Subtle borders */
   --color-jumia-green: #27AE60;     /* Success, in stock */
   --color-jumia-red: #EB5757;       /* Errors */
@@ -1171,4 +1171,124 @@
 /* Keep table rows together on screen */
 .invoice-doc tbody tr {
   page-break-inside: avoid;
+}
+
+/* ===== Brand Strip Marquee ===== */
+@keyframes marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-marquee {
+  display: flex;
+  animation: marquee 25s linear infinite;
+}
+
+.animate-marquee.paused {
+  animation-play-state: paused;
+}
+
+/* ===== Checkout Progress Steps ===== */
+.checkout-step {
+  position: relative;
+}
+.checkout-step::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  right: 50%;
+  bottom: 50%;
+  border-width: 2px;
+  border-style: solid;
+  border-color: #e2e8f0;
+  z-index: -1;
+  transform: translateX(-50%);
+}
+.checkout-step:first-child::after {
+  left: 50%;
+  right: 0;
+}
+.checkout-step:last-child::after {
+  left: 0;
+  right: 50%;
+}
+.checkout-step.completed::after,
+.checkout-step.active::after {
+  border-color: #1677FF;
+}
+.checkout-step.completed .step-badge {
+  background: #1677FF;
+  border-color: #1677FF;
+}
+.checkout-step.active .step-badge {
+  background: #1677FF;
+  border-color: #1677FF;
+  box-shadow: 0 0 0 4px rgba(22, 119, 255, 0.15);
+}
+
+/* ===== Professional Button States ===== */
+.btn-professional {
+  position: relative;
+  overflow: hidden;
+  transition: all 0.2s ease;
+}
+.btn-professional:active {
+  transform: translateY(-1px);
+}
+.btn-professional:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.btn-professional .btn-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.btn-professional.loading .btn-loading {
+  opacity: 1;
+}
+
+/* ===== Animation Utilities (for SearchBox dropdown etc.) ===== */
+.animate-in {
+  animation-name: enter;
+  animation-duration: 0.15s;
+  animation-timing-function: ease-out;
+}
+.fade-in {
+  animation-name: fade-in;
+  animation-duration: 0.15s;
+  animation-timing-function: ease-out;
+}
+.slide-in-from-top-2 {
+  animation-name: slide-in-from-top-2;
+  animation-duration: 0.15s;
+  animation-timing-function: ease-out;
+}
+
+@keyframes enter {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes slide-in-from-top-2 {
+  from { opacity: 0; transform: translateY(-0.5rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Hide scrollbar for Chrome, Safari and Opera */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+/* Hide scrollbar for IE, Edge and Firefox */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
