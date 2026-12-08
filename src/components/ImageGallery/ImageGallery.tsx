@@ -215,7 +215,7 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
     width: LENS_SIZE,
     height: LENS_SIZE,
     borderRadius: '50%',
-    border: '2px solid var(--color-primary)',
+    border: '2px solidvar(--color-primary)',
     boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.3), 0 8px 24px -4px rgba(16, 24, 32, 0.15)',
     pointerEvents: 'none' as const,
     transform: `translate(-50%, -50%)`,
@@ -251,10 +251,10 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
   return (
     <>
       {/* MAIN GALLERY */}
-      <div className="card p-4 mb-6">
+      <div className="card p-2 sm:p-4 mb-4 overflow-hidden">
         <div
           ref={mainImageRef}
-          className="relative overflow-hidden rounded-lg bg-white mb-4 max-w-[380px] mx-auto max-h-[320px] sm:max-h-[380px]"
+          className="relative overflow-hidden rounded-lg bg-white mb-3 aspect-[4/3] sm:aspect-square w-full max-w-[380px] mx-auto cursor-zoom-in"
           onMouseMove={handleMouseMove}
           onMouseLeave={handleMouseLeave}
           onTouchStart={handleTouchStart}
@@ -285,17 +285,17 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
             <div className="absolute top-2 left-2 z-10">
               <span className="bg-error text-white text-xs font-bold px-2 py-1 rounded shadow-md">
                 FLASH SALE
-              </span>
-            </div>
+              </span >
+            </div >
           )}
           {discountPercent && discountPercent > 0 && !flashSale && (
             <div className="absolute top-2 left-2 z-10">
               <span className="bg-primary text-white text-xs font-bold px-2 py-1 rounded shadow-md">
                 -{discountPercent}%
-              </span>
-            </div>
+              </span >
+            </div >
           )}
-        </div>
+        </div >
 
         {/* THUMBNAILS */}
         {images.length > 1 && (
@@ -324,11 +324,11 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
                   />
                 </button>
               ))}
-            </div>
+            </div >
             <p className="mt-2 text-xs text-muted text-center">
               {images.length} image{images.length !== 1 ? 's' : ''} &bull; {isTouch ? 'Tap to zoom' : 'Hover thumbnails to preview'} &bull; Click main image to expand
             </p>
-          </div>
+          </div >
         )}
 
         {/* SINGLE IMAGE FALLBACK */}
@@ -337,7 +337,7 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
             Click image to expand &bull; {isTouch ? 'Tap to zoom' : 'Hover to zoom'}
           </p>
         )}
-      </div>
+      </div >
 
       {/* LIGHTBOX / FULL-SCREEN VIEWER */}
       {lightboxOpen && (
@@ -392,7 +392,7 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
            >
              <img
                src={images[lightboxIndex].url}
-               alt={images[lightboxIndex].alt}
+alt={images[lightboxIndex].alt}
                className="max-w-full max-h-[80vh] object-contain rounded-lg"
                style={{
                  transform: `scale(${lightboxZoom}) translate(${lightboxPan.x / lightboxZoom}px, ${lightboxPan.y / lightboxZoom}px)`,
@@ -407,7 +407,7 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-4 text-white text-sm">
             <div className="flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-full backdrop-blur-sm">
               <span>{lightboxIndex + 1} / {images.length}</span>
-            </div>
+            </div >
             <div className="flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-full backdrop-blur-sm">
               <button
                 type="button"
@@ -417,7 +417,7 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
               >
                 <ZoomOut className="h-4 w-4" />
               </button>
-              <span className="w-12 text-center">{Math.round(lightboxZoom * 100)}%</span>
+              <span className="w-12 text-center">{Math.round(lightboxZoom * 100)}%</span >
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); setLightboxZoom((prev) => Math.min(prev + 0.5, 5)); }}
@@ -426,7 +426,7 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
               >
                 <ZoomIn className="h-4 w-4" />
               </button>
-            </div>
+            </div >
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); setLightboxZoom(1); setLightboxPan({ x: 0, y: 0 }); }}
@@ -443,7 +443,7 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
             >
               <Expand className="h-4 w-4" />
             </button>
-          </div>
+          </div >
         </div>
       )}
     </>

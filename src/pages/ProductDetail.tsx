@@ -960,150 +960,155 @@ export default function ProductDetail() {
                   )}
                 </div>
 
-                {/* Mobile Availability + Qty + Buy actions (desktop uses right sidebar) */}
-                <div className="lg:hidden mb-4 space-y-3 rounded-xl border border-line bg-page/60 p-3.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className={`font-extrabold ${stockColor}`}>{stockLabel}</span>
-                    {maxStock > 0 && maxStock <= 10 && <span className="text-muted">({maxStock} available)</span>}
+                {/* MOBILE VIEW: Unified stacking for mobile users */}
+                <div className="lg:hidden space-y-6">
+                  {/* 1. Price & Availability */}
+                  <div className="space-y-2">
+                    <div className="flex items-end gap-3 flex-wrap">
+                      <span className="text-2xl font-extrabold text-ink tabular-nums">
+                        {formatKES(product.selling_price)}
+                      </span>
+                      {product.comparison_price && product.comparison_price > product.selling_price && (
+                        <span className="text-base text-muted line-through self-end tabular-nums">
+                          {formatKES(product.comparison_price)}
+                        </span>
+                      )}
+                      {discountPercent > 0 && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-extrabold bg-error/10 text-error self-end">
+                          -{discountPercent}%
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 text-sm">
+                      <span className="font-medium text-ink">{stockLabel}</span>
+                      {maxStock > 0 && maxStock <= 10 && (
+                        <span className="text-muted">({maxStock} available)</span>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs font-bold text-muted">Quantity</span>
-                    <div className="flex items-center rounded-lg border border-line bg-white overflow-hidden">
+
+                  {/* 2. Quantity & Quick Actions */}
+                  <div className="space-y-3 rounded-xl border border-line bg-page/60 p-3.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-xs font-bold text-muted">Quantity</span >
+                      <div className="flex items-center rounded-lg border border-line bg-white overflow-hidden">
+                        <button
+                          type="button"
+                          onClick={() => setQuantity((q) => clampQuantity(q - 1, maxStock))}
+                          disabled={quantity <= 1}
+                          className="grid h-9 w-9 place-items-center hover:bg-slate-100 disabled:opacity-40"
+                          aria-label="Decrease quantity"
+                        >
+                          <Minus className="h-4 w-4" />
+                        </button>
+                        <span className="w-10 text-center text-sm font-bold text-ink border-x border-line">{quantity}</span>
+                        <button
+                          type="button"
+                          onClick={() => setQuantity((q) => clampQuantity(q + 1, maxStock))}
+                          disabled={quantity >= maxStock}
+                          className="grid h-9 w-9 place-items-center hover:bg-slate-100 disabled:opacity-40"
+                          aria-label="Increase quantity"
+                        >
+                          <Plus className="h-4 w-4" />
+                        </button>
+                      </div >
+                    </div >
+                    <div className="grid grid-cols-2 gap-2">
                       <button
-                         type="button"
-                         onClick={() => setQuantity((q) => clampQuantity(q - 1, maxStock))}
-                         disabled={quantity <= 1}
-                         className="grid h-10 w-10 place-items-center hover:bg-slate-100 disabled:opacity-40"
-                         aria-label="Decrease quantity"
-                       >
-                         <Minus className="h-4 w-4" />
-                       </button>
-                       <span className="w-10 text-center text-sm font-bold text-ink border-x border-line">{quantity}</span>
-                       <button
-                         type="button"
-                         onClick={() => setQuantity((q) => clampQuantity(q + 1, maxStock))}
-                         disabled={quantity >= maxStock}
-                         className="grid h-10 w-10 place-items-center hover:bg-slate-100 disabled:opacity-40"
-                         aria-label="Increase quantity"
-                       >
-                         <Plus className="h-4 w-4" />
-                       </button>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={handleAddToCart}
-                      disabled={!isAvailable}
-                      className="btn btn-primary !h-11 gap-1.5 text-xs font-extrabold"
-                    >
-                      <ShoppingCart className="h-4 w-4" /> Add to Cart
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleBuyNow}
-                      disabled={!isAvailable}
-                      className="btn btn-dark !h-11 text-xs font-extrabold"
-                    >
-                      Buy Now
-                    </button>
-                  </div>
-                  {feedback && (
-                    <div className="rounded-lg border border-primary/20 bg-primary/10 p-2 text-center text-xs font-bold text-primary">
-                      {feedback}
-                    </div>
-                  )}
+                        type="button"
+                        onClick={handleAddToCart}
+                        disabled={!isAvailable}
+                        className="btn btn-primary !h-11 gap-1.5 text-xs font-extrabold"
+                      >
+                        <ShoppingCart className="h-4 w-4" /> Add to Cart
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleBuyNow}
+                        disabled={!isAvailable}
+                        className="btn btn-dark !h-11 text-xs font-extrabold"
+                      >
+                        Buy Now
+                      </button>
+                    </div >
+                    {feedback && (
+                      <div className="rounded-lg border border-primary/20 bg-primary/10 p-2 text-center text-xs font-bold text-primary">
+                        {feedback}
+                      </div >
+                    )}
+                  </div >
+
+                  {/* 3. Trust Signals */}
+                  <div className="grid grid-cols-3 gap-2 py-2 border-y border-line text-center">
+                    <div className="p-2">
+                      <RotateCcw className="h-5 w-5 text-success mx-auto mb-1" />
+                      <p className="text-[9px] font-medium text-ink leading-tight">7-Day Returns</p>
+                    </div >
+                    <div className="p-2">
+                      <ShieldCheck className="h-5 w-5 text-success mx-auto mb-1" />
+                      <p className="text-[9px] font-medium text-ink leading-tight">Genuine Products</p>
+                    </div >
+                    <div className="p-2">
+                      <Truck className="h-5 w-5 text-success mx-auto mb-1" />
+                      <p className="text-[9px] font-medium text-ink leading-tight">Fast Delivery</p>
+                    </div >
+                  </div >
+
+                  {/* 4. WhatsApp Enquiry */}
                   {waLink && (
                     <a href={waLink} target="_blank" rel="noreferrer" className="btn btn-outline w-full !h-11 gap-2 text-xs font-bold">
                       <WhatsAppIcon className="h-4 w-4 text-[#25D366]" />
                       Inquire via WhatsApp
                     </a>
                   )}
-                  <div className="mt-3">
-                    <SocialShare
-                      title={product.name}
-                      url={window.location.href}
-                      phone={supportPhone}
-                      image={product.images?.[0]?.url || product.image_url || ''}
-                      className="w-full justify-center"
-                    />
-                  </div>
-                </div>
+                </div >
 
-                {/* Flash Sale Countdown */}
-                {flashSale && (() => {
-                  const left = flashSale.stock_limit ? Math.max(0, flashSale.stock_limit - flashSale.units_sold) : Math.max(0, maxStock)
-                  const limit = flashSale.stock_limit ?? Math.max(left, 1)
-                  const pct = Math.min(100, Math.round((left / limit) * 100))
-                  return (
-                    <div className="mb-4 p-3 bg-primary/10 border border-primary/20 rounded-lg">
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="text-sm font-bold text-primary">Flash Sale</span>
-                        <FlashCountdown endsAt={flashSale.ends_at} />
+                {/* 5. Expandable Details (Mobile Only) */}
+                <div className="space-y-4 border-t border-line pt-4">
+                  {/* Expandable Description */}
+                  {product.description && (
+                    <div className="space-y-2">
+                      <h3 className="text-sm font-bold text-ink">About this item</h3>
+                      <div className={`prose prose-sm max-w-full text-ink transition-all ${descriptionExpanded ? '' : 'line-clamp-4'}`}>
+                        {parse(DOMPurify.sanitize(product.description))}
                       </div>
-                      <div className="h-2 w-full bg-line rounded-full overflow-hidden">
-                        <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${pct}%` }} />
-                      </div>
-                      <p className="mt-1 text-xs text-muted">{left > 0 ? `${left} items left at this price` : 'Sold out'}</p>
-                    </div>
-                  )
-                })()}
+                      <button
+                        type="button"
+                        onClick={() => setDescriptionExpanded((v) => !v)}
+                        className="text-xs font-bold text-primary"
+                      >
+                        {descriptionExpanded ? 'Show less' : 'Read more description'}
+                      </button>
+                    </div >
+                  )}
 
-                {/* Quick Specs */}
-                {specs.length > 0 && (
-                  <div className="mb-4">
-                    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                      {(specsExpanded ? specs : specs.slice(0, 6)).map((s) => (
-                        <div key={s.label} className="flex justify-between gap-2 border-b border-line pb-1">
-                          <dt className="text-muted font-medium">{s.label}</dt>
-                          <dd className="text-right font-medium text-ink">{s.value}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                    {specs.length > 6 && (
+                  {/* Expandable Specifications */}
+                  {specs.length > 0 && (
+                    <div className="space-y-2">
+                      <h3 className="text-sm font-bold text-ink">Specifications</h3>
+                      <div className={`space-y-2 transition-all ${specsExpanded ? '' : 'max-h-40 overflow-hidden'}`}>
+                        <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-xs">
+                          {specs.map((s) => (
+                            <div key={s.label} className="flex justify-between border-b border-line pb-1">
+                              <dt className="text-muted">{s.label}</dt>
+<dd className="font-medium text-ink text-right">{s.value}</dd>
+                            </div >
+                          ))}
+                        </dl>
+                      </div >
                       <button
                         type="button"
                         onClick={() => setSpecsExpanded((v) => !v)}
-                        className="mt-2 text-sm font-medium text-primary hover:underline"
+                        className="text-xs font-bold text-primary"
                       >
-                        {specsExpanded ? 'See less' : 'See more specifications'}
+                        {specsExpanded ? 'Show less specs' : 'See all specifications'}
                       </button>
-                    )}
-                  </div>
-                )}
-
-                {/* Description Preview */}
-                {product.description && (
-                  <div className="mb-4 pt-4 border-t border-line">
-                    <h3 className="text-sm font-bold text-ink mb-2">About this item</h3>
-                    <div
-                      className={`prose prose-sm max-w-full text-ink ${descriptionExpanded ? '' : 'line-clamp-4'}`}
-                    >
-                      {parse(DOMPurify.sanitize(product.description))}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setDescriptionExpanded((v) => !v)}
-                      className="mt-2 text-sm font-medium text-primary hover:underline"
-                    >
-                      {descriptionExpanded ? 'See less' : 'See more'}
-                    </button>
-                  </div>
-                )}
-
-                {/* Wishlist Button */}
-                <button
-                  type="button"
-                  onClick={() => toggleWishlist(product.id)}
-                  className="btn btn-outline w-full mt-4 gap-2"
-                >
-                  <Heart className={`h-5 w-5 ${inWishlist ? 'fill-current' : ''}`} />
-                  {inWishlist ? 'Saved to Wishlist' : 'Add to Wishlist'}
-                </button>
+                    </div >
+                  )}
+                </div>
               </div>
             </div>
           </div>
-
           {/* TABS SECTION */}
           <div className="card overflow-hidden mb-6">
             {/* Tab Navigation */}
