@@ -38,7 +38,7 @@ export default function BrandStrip() {
 
   return (
     <section
-      className="wrap my-10"
+      className="wrap my-4 sm:my-5"
       aria-label="Brands available at OREMITECH"
     >
       <div className="flex items-center justify-between gap-3 mb-4">

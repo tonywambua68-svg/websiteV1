@@ -64,7 +64,7 @@ export default function ProductCard({ product, priority = false }: { product: Ca
   return (
     <article className="market-card group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1674e8]/50 hover:shadow-lg">
       {/* Product Image & Badges */}
-      <div className="relative aspect-square w-full overflow-hidden border-b border-slate-100 bg-white p-3 flex items-center justify-center">
+      <div className="relative aspect-square w-full overflow-hidden border-b border-slate-100 bg-white p-2.5 sm:p-3 flex items-center justify-center">
         <Link to={`/product/${product.slug}`} className="block h-full w-full">
           <img
             src={imageFailed ? PLACEHOLDER : (product.image_url || PLACEHOLDER)}
@@ -138,19 +138,19 @@ export default function ProductCard({ product, priority = false }: { product: Ca
       </div>
 
       {/* Product Information */}
-      <div className="flex flex-1 flex-col gap-1.5 p-3">
+      <div className="flex flex-1 flex-col gap-1 sm:gap-1.5 p-2.5 sm:p-3">
         {/* Brand + Category */}
         <div className="flex items-center justify-between gap-1 text-[10px] font-extrabold uppercase tracking-wider text-muted">
           <span className="truncate">{product.brand_name || 'Verified'}</span>
           {product.category_name && (
-            <span className="truncate rounded bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold text-[#1674e8]">
+            <span className="truncate rounded bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold text-[#1674e8] max-w-[60%]">
               {product.category_name}
             </span>
           )}
         </div>
 
         {/* Title */}
-        <h3 className="line-clamp-2 min-h-[2.5rem] text-xs font-semibold leading-snug text-[#101d38] sm:text-sm">
+        <h3 className="line-clamp-2 min-h-[2.25rem] sm:min-h-[2.5rem] text-xs font-semibold leading-snug text-[#101d38] sm:text-sm">
           <Link to={`/product/${product.slug}`} className="transition-colors hover:text-[#1674e8]">
             {product.name}
           </Link>
@@ -161,19 +161,19 @@ export default function ProductCard({ product, priority = false }: { product: Ca
 
         {/* Hardware Specifications Snippet */}
         {specs && (
-          <p className="line-clamp-1 rounded border border-slate-100 bg-slate-50 px-2 py-1 text-[10px] font-medium text-slate-600 sm:text-[11px]">
+          <p className="line-clamp-1 rounded border border-slate-100 bg-slate-50 px-1.5 sm:px-2 py-0.5 sm:py-1 text-[10px] font-medium text-slate-600 sm:text-[11px]">
             {specs}
           </p>
         )}
 
         {/* Pricing */}
         <div className="mt-auto pt-1">
-          <div className="flex flex-wrap items-baseline gap-1.5">
-            <span className="text-base font-extrabold text-[#101d38] tabular-nums sm:text-lg">
+          <div className="flex flex-wrap items-baseline gap-1 sm:gap-1.5">
+            <span className="text-[15px] font-extrabold text-[#101d38] tabular-nums sm:text-base">
               {formatKES(product.selling_price)}
             </span>
             {product.comparison_price && product.comparison_price > product.selling_price && (
-              <span className="text-xs text-slate-400 line-through tabular-nums">
+              <span className="text-[11px] text-slate-400 line-through tabular-nums sm:text-xs">
                 {formatKES(product.comparison_price)}
               </span>
             )}

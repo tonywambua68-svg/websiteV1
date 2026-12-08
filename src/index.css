@@ -870,16 +870,16 @@
   .product-row-card {
     flex: 0 0 auto;
     scroll-snap-align: start;
-    width: calc(100% / 2.35);
+    width: calc((100% - 0.75rem) / 2.25);
   }
   @media (min-width: 640px) {
     .product-row-card {
-      width: calc(100% / 3.35);
+      width: calc((100% - 1.5rem) / 3.15);
     }
   }
   @media (min-width: 1024px) {
     .product-row-card {
-      width: calc(100% / 6);
+      width: calc((100% - 3.75rem) / 6);
     }
   }
 

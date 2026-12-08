@@ -121,11 +121,11 @@ export default function ShopByCategory({ tiles: tilesProp }: { tiles?: ShopCateg
   if (tiles.length === 0) return null
 
   return (
-    <section className="wrap mt-4">
+    <section className="wrap mt-3 sm:mt-3.5">
       <div className="overflow-hidden rounded-xl border border-line bg-white shadow-xs">
         {/* Colored Header Bar */}
         <div
-          className="flex items-center justify-between px-4 py-2.5 text-white"
+          className="flex items-center justify-between px-3.5 py-2 text-white sm:px-4 sm:py-2.5"
           style={{ background: 'linear-gradient(90deg, #101820 0%, #087BFF 100%)' }}
         >
           <span className="font-display text-sm font-extrabold tracking-tight sm:text-base">
@@ -140,7 +140,7 @@ export default function ShopByCategory({ tiles: tilesProp }: { tiles?: ShopCateg
         </div>
 
         {/* Tile row */}
-        <div className="relative p-3 sm:p-4">
+        <div className="relative p-2.5 sm:p-3.5">
           {canLeft && (
             <button
               type="button"

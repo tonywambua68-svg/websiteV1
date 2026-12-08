@@ -67,16 +67,16 @@ export default function CollectionSection({
   if (products.length === 0) return null
 
   return (
-    <section id={id} className={`wrap mt-6 scroll-mt-36 ${className}`}>
+    <section id={id} className={`wrap mt-3.5 sm:mt-4 scroll-mt-24 sm:scroll-mt-28 ${className}`}>
       <div
         className="overflow-hidden rounded-xl border shadow-xs"
         style={{ background, borderColor: dark ? 'rgba(255,255,255,0.12)' : '#E2E8F0' }}
       >
-        {/* Colored Header Bar (Jumia/AliExpress style when headerGradient is provided) */}
-          <div
-            className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-white sm:gap-3 sm:px-4 sm:py-3`}
-            style={useBannerHeader ? { background: headerGradient } : undefined}
-          >
+        {/* Colored Header Bar */}
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-white sm:gap-3 sm:px-4 sm:py-2.5"
+          style={useBannerHeader ? { background: headerGradient } : undefined}
+        >
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               {useBannerHeader ? (
@@ -85,7 +85,7 @@ export default function CollectionSection({
                 </h2>
               ) : (
                 <h2
-                  className="inline-flex max-w-full items-center truncate rounded-lg px-3 py-1.5 font-display text-base font-extrabold shadow-xs sm:text-lg"
+                  className="inline-flex max-w-full items-center truncate rounded-lg px-3 py-1 font-display text-base font-extrabold shadow-xs sm:text-lg"
                   style={{ background: accentColor, color: heading }}
                 >
                   {title}
@@ -94,7 +94,7 @@ export default function CollectionSection({
               {headerExtra}
             </div>
             {subtitle && (
-              <p className={`${useBannerHeader ? 'mt-0.5' : 'mt-1.5'} truncate text-[11px] sm:text-xs`} style={{ color: text }}>
+              <p className={`${useBannerHeader ? 'mt-0.5' : 'mt-1'} truncate text-[11px] sm:text-xs`} style={{ color: text }}>
                 {subtitle}
               </p>
             )}
@@ -146,18 +146,25 @@ export default function CollectionSection({
           </div>
         </div>
 
-        {/* Product List */}
-        <div className="p-3 sm:p-4">
-          {asCarousel && typeof window !== 'undefined' && window.innerWidth >= 640 ? (
-            <div ref={trackRef} className="product-row-track">
-              {products.map((p, i) => (
-                <div key={p.id} className="product-row-card">
-                  <ProductCard product={p} priority={i < 6} />
-                </div>
-              ))}
-            </div>
+        {/* Product List: 2-col on mobile, responsive horizontal carousel on sm+, 6-col grid when layout="grid" */}
+        <div className="p-2.5 sm:p-3.5">
+          {asCarousel ? (
+            <>
+              <div className="grid grid-cols-2 gap-2.5 sm:hidden">
+                {products.slice(0, 6).map((p, i) => (
+                  <ProductCard key={p.id} product={p} priority={i < 4} />
+                ))}
+              </div>
+              <div ref={trackRef} className="product-row-track hidden sm:flex">
+                {products.map((p, i) => (
+                  <div key={p.id} className="product-row-card">
+                    <ProductCard product={p} priority={i < 6} />
+                  </div>
+                ))}
+              </div>
+            </>
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
               {products.map((p, i) => (
                 <ProductCard key={p.id} product={p} priority={i < 6} />
               ))}
