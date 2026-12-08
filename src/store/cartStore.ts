@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { getSupabase } from '@/lib/supabase'
 import { asCatalogue, type CatalogueProduct } from '@/lib/domain'
-import { availableUnits, clampQuantity, lineTotal } from '@/lib/commerce'
+import { availableUnits, clampQuantity, lineTotal, specSummary } from '@/lib/commerce'
 import { isProductUuid } from '@/lib/productIds'
 import { trackActivity } from '@/lib/activity'
 
@@ -16,6 +16,7 @@ export interface CartLine {
   quantity: number
   max_quantity: number
   availability: CatalogueProduct['availability']
+  specs?: string | null
 }
 
 interface CartState {
@@ -36,6 +37,7 @@ interface CartState {
 
 function lineFromProduct(product: CatalogueProduct, quantity: number): CartLine {
   const max = Math.max(1, Math.min(10, availableUnits(product.owned_available, product.supplier_available)))
+  const specs = specSummary([product.processor_model, product.ram, product.storage_capacity]) || null
   return {
     product_id: product.id,
     slug: product.slug,
@@ -45,6 +47,7 @@ function lineFromProduct(product: CatalogueProduct, quantity: number): CartLine 
     quantity,
     max_quantity: max,
     availability: product.availability,
+    specs,
   }
 }
 

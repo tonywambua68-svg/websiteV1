@@ -127,6 +127,7 @@ export interface PublicSettings {
   payment_announcement_enabled: string
   payment_announcement_title: string
   payment_announcement_body: string
+  menu_links: string
 }
 
 export interface DeliveryZone {

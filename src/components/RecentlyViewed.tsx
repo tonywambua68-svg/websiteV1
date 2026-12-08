@@ -38,7 +38,7 @@ export default function RecentlyViewed({ currentProductId }: { currentProductId?
   if (recentItems.length === 0) return null
 
   return (
-    <section className="wrap mt-12 border-t border-line pt-8">
+    <section className="wrap mt-4 sm:mt-5 border-t border-line pt-4 sm:pt-5">
       <div className="flex items-center justify-between pb-4">
         <div className="flex items-center gap-2">
           <Clock className="h-4 w-4 text-primary" />

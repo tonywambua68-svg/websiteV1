@@ -1,5 +1,5 @@
 import { useState, FormEvent, useEffect, useRef } from 'react'
-import { useNavigate, Link, useLocation, Navigate } from 'react-router-dom'
+import { useNavigate, Link, Navigate } from 'react-router-dom'
 import { useCartStore } from '@/store/cartStore'
 import { useAuthStore } from '@/store/authStore'
 import { useSettingsStore } from '@/store/settingsStore'
@@ -16,24 +16,16 @@ import {
   ArrowLeft,
   AlertCircle,
   Printer,
-  CreditCard,
-  Home,
   MapPin,
-  User,
-  ChevronRight,
-  ChevronLeft,
   Lock,
-  Radio,
-  Circle,
   Edit2,
   ChevronDown,
   ChevronUp,
   Smartphone,
   Send,
-  Zap,
-  Store,
-  RotateCcw,
   XCircle,
+  ShoppingBag,
+  Tag,
 } from 'lucide-react'
 import { formatKES, normalizePhone, isKenyanPhone, whatsappHref } from '@/lib/commerce'
 import { KENYA_COUNTIES } from '@/lib/kenyaCounties'
@@ -44,97 +36,43 @@ import { WhatsAppIcon } from '@/components/WhatsAppIcon'
 
 const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
 
-type CheckoutStep = 'address' | 'payment'
-
 export default function Checkout() {
-  const CheckoutSkeleton = () => (
-    <div className="wrap py-8">
-      <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
-        <div className="card p-5 space-y-6">
-          <div className="h-6 w-1/4 bg-muted/50 rounded animate-pulse" />
-          <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              {[...Array(4)].map((_, i) => (
-                <div key={i} className="space-y-1">
-                  <div className="h-4 w-1/3 bg-muted/50 rounded animate-pulse" />
-                  <div className="h-10 w-full bg-muted/50 rounded animate-pulse" />
-                </div>
-              ))}
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {[...Array(4)].map((_, i) => (
-                <div key={i} className="space-y-1">
-                  <div className="h-4 w-1/3 bg-muted/50 rounded animate-pulse" />
-                  <div className="h-10 w-full bg-muted/50 rounded animate-pulse" />
-                </div>
-              ))}
-            </div>
-            <div className="space-y-1">
-              <div className="h-4 w-1/3 bg-muted/50 rounded animate-pulse" />
-              <div className="h-20 w-full bg-muted/50 rounded animate-pulse" />
-            </div>
-          </div>
-          <div className="h-10 w-full bg-muted/50 rounded animate-pulse mt-4" />
-        </div>
-
-        <div className="lg:col-span-1">
-          <div className="sticky top-24 card p-5 space-y-5">
-            <div className="h-6 w-1/3 bg-muted/50 rounded animate-pulse" />
-            <div className="max-h-60 space-y-3 overflow-y-auto border-b border-line pb-4">
-              {[...Array(3)].map((_, i) => (
-                <div key={i} className="flex items-center gap-3">
-                  <div className="h-10 w-10 shrink-0 rounded border border-line bg-muted/50 animate-pulse" />
-                  <div className="flex-1 min-w-0 space-y-1">
-                    <div className="h-4 w-3/4 bg-muted/50 rounded animate-pulse" />
-                    <div className="h-3 w-1/4 bg-muted/50 rounded animate-pulse" />
-                  </div>
-                  <div className="h-6 w-24 shrink-0 bg-muted/50 rounded animate-pulse" />
-                </div>
-              ))}
-            </div>
-            <div className="space-y-3">
-              <div className="h-4 w-1/4 bg-muted/50 rounded animate-pulse" />
-              <div className="h-10 w-full bg-muted/50 rounded animate-pulse" />
-            </div>
-            <div className="space-y-3 text-sm">
-              {[...Array(4)].map((_, i) => (
-                <div key={i} className="flex justify-between">
-                  <div className="h-4 w-1/3 bg-muted/50 rounded animate-pulse" />
-                  <div className="h-4 w-20 bg-muted/50 rounded animate-pulse" />
-                </div>
-              ))}
-              <div className="flex justify-between border-t border-line pt-3">
-                <div className="h-6 w-16 bg-muted/50 rounded animate-pulse" />
-                <div className="h-6 w-24 bg-muted/50 rounded animate-pulse" />
-              </div>
-            </div>
-            <div className="h-10 w-full bg-muted/50 rounded animate-pulse mt-4" />
-            <div className="h-10 w-full bg-muted/50 rounded animate-pulse mt-2" />
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-
   const navigate = useNavigate()
-  const location = useLocation()
-  const { items, totals, clearCart, refreshPrices } = useCartStore()
+  const { items, totals, refreshPrices } = useCartStore()
   const { user, isAuthenticated, checkAuth } = useAuthStore()
   const supportPhone = useSettingsStore((state) => state.settings.whatsapp_e164)
+  const previewSettings = useSettingsStore((state) => state.settings)
   const { subtotal } = totals()
-  const [paybill, setPaybill] = useState<{ enabled: boolean; number: string | null; business_name: string | null; instructions: string | null }>({ enabled: false, number: null, business_name: null, instructions: null })
+
+  const [paybill, setPaybill] = useState<{
+    enabled: boolean
+    number: string | null
+    business_name: string | null
+    instructions: string | null
+  }>({ enabled: false, number: null, business_name: null, instructions: null })
   const [stkEnabled, setStkEnabled] = useState(false)
+
   useEffect(() => {
     const supabase = getSupabase()
     if (!supabase) return
-    supabase.from('payment_settings').select('*').limit(1).maybeSingle().then(({ data }) => {
-      if (data) {
-        setPaybill({ enabled: !!data.paybill_enabled, number: data.paybill_number, business_name: data.paybill_business_name, instructions: data.paybill_instructions })
-        setStkEnabled(data.stk_enabled !== false)
-      } else {
-        setStkEnabled(false)
-      }
-    })
+    supabase
+      .from('payment_settings')
+      .select('*')
+      .limit(1)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data) {
+          setPaybill({
+            enabled: !!data.paybill_enabled,
+            number: data.paybill_number,
+            business_name: data.paybill_business_name,
+            instructions: data.paybill_instructions,
+          })
+          setStkEnabled(data.stk_enabled !== false)
+        } else {
+          setStkEnabled(false)
+        }
+      })
   }, [])
 
   useEffect(() => {
@@ -144,15 +82,18 @@ export default function Checkout() {
       metadata: { item_count: items.length, subtotal },
     })
   }, [items, subtotal])
+
   const paybillNumber = paybill.number
   const paybillEnabled = paybill.enabled && !!paybill.number
   const mpesaAvailable = paybillEnabled || stkEnabled
 
-  const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [authReady, setAuthReady] = useState(false)
   const submissionLock = useRef(false)
+  const errorBannerRef = useRef<HTMLDivElement>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [attemptedSubmit, setAttemptedSubmit] = useState(false)
+  const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false)
+
   const [orderPlaced, setOrderPlaced] = useState(false)
   const [confirmedOrderNumber, setConfirmedOrderNumber] = useState('')
   const [confirmedOrderTotal, setConfirmedOrderTotal] = useState<number | null>(null)
@@ -174,18 +115,6 @@ export default function Checkout() {
   const [customerConfirmsDeliveryFee, setCustomerConfirmsDeliveryFee] = useState(false)
   const [isOutsideNairobi, setIsOutsideNairobi] = useState(false)
 
-  const [deliveryInfo, setDeliveryInfo] = useState<{
-    supported: boolean
-    fee: number
-    zone: string | null
-    message: string | null
-    cod: boolean
-    method: string | null
-  } | null>(null)
-
-  const [currentStep, setCurrentStep] = useState<CheckoutStep>('address')
-  const [completedSteps, setCompletedSteps] = useState<Set<CheckoutStep>>(new Set())
-
   const [couponCode, setCouponCode] = useState('')
   const [couponApplied, setCouponApplied] = useState<{ code: string; discount: number } | null>(null)
   const [couponError, setCouponError] = useState<string | null>(null)
@@ -204,19 +133,36 @@ export default function Checkout() {
     deliveryNotes: '',
   })
 
-  type SavedAddress = { id: string; label: string; recipient_name: string; phone: string; location: string; instructions: string | null; is_default: boolean }
+  type SavedAddress = {
+    id: string
+    label: string
+    recipient_name: string
+    phone: string
+    location: string
+    instructions: string | null
+    is_default: boolean
+  }
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([])
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null)
   const [saveAddress, setSaveAddress] = useState(true)
   const customerIdRef = useRef<string | null>(null)
+  const [authChecked, setAuthChecked] = useState(false)
+  const isGuest = authChecked && !isAuthenticated
 
   useEffect(() => {
-    checkAuth().then(() => setAuthReady(true))
+    checkAuth().then(() => {
+      setAuthChecked(true)
+    })
     refreshPrices()
   }, [checkAuth, refreshPrices])
 
+  // Auto-resolve the active payment mode whenever configuration or COD availability changes
   useEffect(() => {
-    if (!authReady || !user) return
+    setSelectedPaymentMode((prev) => resolvePaymentMode({ paybillEnabled, stkEnabled, codEligible }, prev))
+  }, [paybillEnabled, stkEnabled, codEligible])
+
+  useEffect(() => {
+    if (!authChecked || !user) return
     const parts = (user.full_name || '').trim().split(/\s+/).filter(Boolean)
     setFormData((current) => ({
       ...current,
@@ -225,10 +171,10 @@ export default function Checkout() {
       phone: current.phone || user.phone || '',
       email: current.email || user.email || '',
     }))
-  }, [authReady, user])
+  }, [authChecked, user])
 
   useEffect(() => {
-    if (!authReady || !user) return
+    if (!authChecked || !user) return
     const supabase = getSupabase()
     if (!supabase) return
     let active = true
@@ -247,8 +193,10 @@ export default function Checkout() {
         .order('is_default', { ascending: false })
       if (active && Array.isArray(data)) setSavedAddresses(data as SavedAddress[])
     })()
-    return () => { active = false }
-  }, [authReady, user])
+    return () => {
+      active = false
+    }
+  }, [authChecked, user])
 
   const applySavedAddress = (id: string) => {
     setSelectedAddressId(id)
@@ -267,7 +215,7 @@ export default function Checkout() {
   }
 
   useEffect(() => {
-    if (!formData.county || !formData.town) {
+    if (!formData.county || !formData.town.trim()) {
       setDeliveryFee(0)
       setDeliveryZoneId(null)
       setDeliveryZone(null)
@@ -275,8 +223,6 @@ export default function Checkout() {
       setDeliveryMessage(null)
       setCodEligible(false)
       setDeliveryMethod(null)
-      setDeliveryInfo(null)
-      setIsOutsideNairobi(false)
       setCustomerConfirmsDeliveryFee(false)
       return
     }
@@ -284,7 +230,6 @@ export default function Checkout() {
     const isNairobi = formData.county === 'Nairobi'
     setIsOutsideNairobi(!isNairobi)
 
-    // Nairobi: delivery fee is TBD — confirmed by admin after order. No rate lookup required.
     if (isNairobi) {
       setDeliverySupported(true)
       setDeliveryZone('Nairobi Metro')
@@ -293,14 +238,6 @@ export default function Checkout() {
       setDeliveryMessage('Delivery fee will be confirmed after order placement.')
       setCodEligible(false)
       setDeliveryMethod('standard')
-      setDeliveryInfo({
-        supported: true,
-        fee: 0,
-        zone: 'Nairobi Metro',
-        message: 'Delivery fee will be confirmed after order placement.',
-        cod: false,
-        method: 'standard',
-      })
       setCustomerConfirmsDeliveryFee(false)
       return
     }
@@ -315,7 +252,6 @@ export default function Checkout() {
         if (!supabase) {
           setDeliveryMessage('Delivery is temporarily unavailable. Please try again later.')
           setFeeCalculating(false)
-          setDeliveryInfo({ supported: false, fee: 0, zone: null, message: 'Delivery is temporarily unavailable.', cod: false, method: null })
           return
         }
 
@@ -323,7 +259,7 @@ export default function Checkout() {
           body: {
             county: formData.county,
             town: formData.town,
-            subtotal: subtotal,
+            subtotal,
           },
           signal: abortController.signal,
         })
@@ -338,21 +274,12 @@ export default function Checkout() {
         setDeliveryMessage(data.message ?? null)
         setCodEligible(data.cod_eligible ?? false)
         setDeliveryMethod(data.delivery_method ?? null)
-        setDeliveryInfo({
-          supported: data.supported ?? false,
-          fee: data.supported ? (data.delivery_fee ?? 0) : 0,
-          zone: data.zone_name ?? null,
-          message: data.message ?? null,
-          cod: data.cod_eligible ?? false,
-          method: data.delivery_method ?? null,
-        })
       } catch (err: any) {
         if (err.name === 'AbortError') return
         if (requestId !== deliveryRequestId.current) return
         setDeliverySupported(false)
         setDeliveryMessage('Delivery is temporarily unavailable. Please try again later.')
         setDeliveryFee(0)
-        setDeliveryInfo({ supported: false, fee: 0, zone: null, message: 'Delivery is temporarily unavailable.', cod: false, method: null })
       } finally {
         if (requestId === deliveryRequestId.current) {
           setFeeCalculating(false)
@@ -361,7 +288,7 @@ export default function Checkout() {
     })()
 
     return () => abortController.abort()
-  }, [formData.county, formData.town, subtotal, getSupabase])
+  }, [formData.county, formData.town, subtotal])
 
   const appliedCouponCode = couponApplied?.code
   useEffect(() => {
@@ -375,7 +302,9 @@ export default function Checkout() {
       if (res?.valid) setCouponApplied({ code: String(res.code), discount: Number(res.discount) || 0 })
       else setCouponApplied(null)
     })
-    return () => { active = false }
+    return () => {
+      active = false
+    }
   }, [appliedCouponCode, subtotal])
 
   useEffect(() => {
@@ -412,22 +341,38 @@ export default function Checkout() {
     void poll().then((done) => {
       if (done) clearInterval(timer)
     })
-    return () => { stopped = true; clearInterval(timer) }
+    return () => {
+      stopped = true
+      clearInterval(timer)
+    }
   }, [orderPlaced, selectedPaymentMode, stkPaymentState, confirmedOrderNumber, formData.phone])
-
-  if (!authReady) {
-    return <CheckoutSkeleton />
-  }
 
   if (items.length === 0 && !orderPlaced) {
     return <Navigate to="/cart" replace />
   }
 
+  const totalUnits = items.reduce((sum, item) => sum + item.quantity, 0)
   const hasSupplierItems = items.some((item) => item.availability === 'supplier')
   const shippingFee = deliveryFee
   const couponDiscount = couponApplied?.discount ?? 0
   const totalAmount = Math.max(0, subtotal - couponDiscount) + shippingFee
-  const previewSettings = useSettingsStore.getState().settings
+  const isNairobiCounty = formData.county === 'Nairobi'
+  const customerFullName = `${formData.firstName.trim()} ${formData.lastName.trim()}`
+  const fullDestination = `${formData.county}, ${formData.town.trim()}${formData.area.trim() ? `, ${formData.area.trim()}` : ''} - ${formData.street.trim() || 'N/A'}`
+
+  const phoneValid = isKenyanPhone(formData.phone)
+  const firstNameInvalid = attemptedSubmit && !formData.firstName.trim()
+  const lastNameInvalid = attemptedSubmit && !formData.lastName.trim()
+  const phoneInvalid = (attemptedSubmit || formData.phone.trim().length > 0) && !phoneValid && attemptedSubmit
+  const townInvalid = attemptedSubmit && !formData.town.trim()
+
+  const showError = (msg: string) => {
+    setErrorMessage(msg)
+    requestAnimationFrame(() => {
+      errorBannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
+  }
+
   const invoicePreview: InvoiceView = {
     invoiceNumber: confirmedOrderNumber ? `PROFORMA ${confirmedOrderNumber}` : 'PROFORMA — PENDING',
     issuedAt: new Date().toISOString(),
@@ -442,7 +387,7 @@ export default function Checkout() {
       location: previewSettings.store_location || undefined,
     },
     customer: {
-      name: `${formData.firstName} ${formData.lastName}`.trim() || 'Customer',
+      name: customerFullName || 'Customer',
       email: formData.email || null,
       phone: formData.phone || undefined,
       deliveryAddress: [formData.street, formData.town, formData.county].filter(Boolean).join(', ') || null,
@@ -460,14 +405,24 @@ export default function Checkout() {
 
   const applyCoupon = async () => {
     const code = couponCode.trim().toUpperCase()
-    if (!code) { setCouponError('Enter a coupon code.'); return }
+    if (!code) {
+      setCouponError('Enter a coupon code.')
+      return
+    }
     const supabase = getSupabase()
-    if (!supabase) { setCouponError('Coupons are temporarily unavailable.'); return }
+    if (!supabase) {
+      setCouponError('Coupons are temporarily unavailable.')
+      return
+    }
     setCouponLoading(true)
     setCouponError(null)
     const { data, error } = await supabase.rpc('validate_coupon', { p_code: code, p_subtotal: subtotal })
     setCouponLoading(false)
-    if (error) { setCouponApplied(null); setCouponError('Coupons are temporarily unavailable. Please try again later.'); return }
+    if (error) {
+      setCouponApplied(null)
+      setCouponError('Coupons are temporarily unavailable. Please try again later.')
+      return
+    }
     const res = data as { valid?: boolean; code?: string; discount?: number; message?: string } | null
     if (res?.valid) {
       setCouponApplied({ code: String(res.code), discount: Number(res.discount) || 0 })
@@ -478,98 +433,99 @@ export default function Checkout() {
     }
   }
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault()
+  const handleSubmit = async (e?: FormEvent) => {
+    e?.preventDefault()
     if (submitting || submissionLock.current) return
+    setAttemptedSubmit(true)
     setErrorMessage(null)
 
     if (!formData.firstName.trim() || !formData.lastName.trim()) {
-      setErrorMessage('Please enter your full customer name.')
+      showError('Please enter your first and last name.')
       return
     }
 
     if (!isKenyanPhone(formData.phone)) {
-      setErrorMessage('Please provide a valid Kenyan phone number (e.g. 0712345678 or 254712345678).')
+      showError('Please enter a valid Kenyan phone number (e.g. 0712 345 678 or 254712345678).')
       return
     }
 
     if (!formData.town.trim()) {
-      setErrorMessage('Please provide your town or neighborhood.')
+      showError('Please enter your town or neighborhood for delivery.')
       return
     }
-    if (feeCalculating || !deliverySupported || !deliveryZoneId) {
-      if (isNairobiCounty) {
-        if (!customerConfirmsDeliveryFee) {
-          setErrorMessage('Please confirm that you understand the delivery fee will be confirmed after order placement.')
-          return
-        }
-      } else {
-        setErrorMessage(deliveryMessage || 'Wait for a supported delivery fee before placing your order.')
+
+    if (feeCalculating) {
+      showError('Still calculating your delivery rate. Please wait a moment and try again.')
+      return
+    }
+
+    if (isNairobiCounty) {
+      if (!customerConfirmsDeliveryFee) {
+        showError('Please confirm that Nairobi delivery fees are confirmed with you after order placement.')
         return
       }
+    } else if (!deliverySupported || !deliveryZoneId) {
+      showError(deliveryMessage || 'Wait for a supported delivery fee before placing your order.')
+      return
     }
+
     if (!canSubmitOrder({ paybillEnabled, stkEnabled, codEligible }, selectedPaymentMode)) {
-      setErrorMessage('Checkout is temporarily unavailable: no payment method is currently offered for your area. Please contact the store or try again later.')
+      showError('Checkout is temporarily unavailable: no payment method is currently offered for your area. Please contact the store or try again later.')
       return
     }
     if (selectedPaymentMode === 'delivery' && !codEligible) {
-      setErrorMessage('Cash on delivery is not available for this location.')
+      showError('Cash on delivery is not available for this location.')
       return
     }
     if (selectedPaymentMode === 'mpesa' && !mpesaAvailable) {
-      setErrorMessage('M-PESA is not available. Please contact the store.')
+      showError('M-PESA is not available. Please contact the store.')
       return
     }
 
     submissionLock.current = true
     setSubmitting(true)
-    setLoading(true)
 
     let productsVerified = false
     try {
       productsVerified = await refreshPrices()
     } catch {
-      setErrorMessage('We could not verify the products in your cart. Please try again before placing the order.')
+      showError('We could not verify the products in your cart. Please try again before placing the order.')
       setSubmitting(false)
-      setLoading(false)
       submissionLock.current = false
       return
     }
+
     if (!productsVerified) {
       const cartStatus = useCartStore.getState()
-      setErrorMessage(cartStatus.error || 'A product is no longer available from the store. Review your cart and try again.')
+      showError(cartStatus.error || 'A product is no longer available from the store. Review your cart and try again.')
       setSubmitting(false)
-      setLoading(false)
       submissionLock.current = false
       return
     }
+
     const refreshedCart = useCartStore.getState()
     const checkoutItems = refreshedCart.items
     const refreshedSubtotal = refreshedCart.totals().subtotal
     if (checkoutItems.length === 0) {
-      setErrorMessage('Your cart no longer has products available from the store. Please return to the shop and add available products.')
+      showError('Your cart no longer has products available from the store. Please return to the shop and add available products.')
       setSubmitting(false)
-      setLoading(false)
       submissionLock.current = false
       return
     }
     if (checkoutItems.some((item) => !isProductUuid(item.product_id))) {
-      setErrorMessage('A cart item could not be matched to a store product. Please remove it and add the product again from the shop.')
+      showError('A cart item could not be matched to a store product. Please remove it and add the product again from the shop.')
       setSubmitting(false)
-      setLoading(false)
       submissionLock.current = false
       return
     }
     if (refreshedSubtotal !== subtotal) {
-      setErrorMessage('Your cart prices or stock were updated. Review the refreshed cart and delivery total before placing the order.')
+      showError('Your cart prices or stock were updated. Review the refreshed total below before placing the order.')
       setSubmitting(false)
-      setLoading(false)
+      submissionLock.current = false
       return
     }
 
     const normalizedPhone = normalizePhone(formData.phone)
-    const customerFullName = `${formData.firstName.trim()} ${formData.lastName.trim()}`
-    const fullDestination = `${formData.county}, ${formData.town.trim()}${formData.area.trim() ? `, ${formData.area.trim()}` : ''} - ${formData.street.trim() || 'N/A'}`
 
     try {
       const supabase = getSupabase()
@@ -658,22 +614,19 @@ export default function Checkout() {
       } catch (dbErr: any) {
         if (/A product in the cart is not available/i.test(dbErr.message || '')) {
           await refreshPrices()
-          setErrorMessage('A product became unavailable before the order was saved. Your cart has been refreshed; please review it and try again.')
+          showError('A product became unavailable before the order was saved. Your cart has been refreshed; please review it and try again.')
         } else {
-          setErrorMessage(dbErr.message || 'Database order placement failed.')
+          showError(dbErr.message || 'Database order placement failed.')
         }
         setSubmitting(false)
-        setLoading(false)
         submissionLock.current = false
         return
       }
-
     } catch (err) {
       console.error('Checkout error:', err)
-      setErrorMessage(err instanceof Error ? err.message : 'Could not complete order placement. Please check your connection.')
+      showError(err instanceof Error ? err.message : 'Could not complete order placement. Please check your connection.')
     } finally {
       setSubmitting(false)
-      setLoading(false)
       submissionLock.current = false
     }
   }
@@ -696,742 +649,897 @@ export default function Checkout() {
     triggerEmailOutbox()
   }
 
+  // Fallback inline confirmation view (shown only if navigation state is retained)
   if (orderPlaced) {
     const waText = `Hello OREMITECH, I just placed order #${confirmedOrderNumber} for delivery to ${formData.county}. Please confirm dispatch.`
     const waLink = supportPhone ? whatsappHref(supportPhone, waText) : null
 
     return (
-      <div className="jumia-page py-12">
-        <div className="wrap max-w-2xl">
-          <div className="jumia-card p-8 text-center">
-            <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-[#E8F5E9]">
-              <CheckCircle2 className="h-10 w-10 text-[#27AE60]" />
+      <div className="min-h-[70vh] bg-[#F4F6FA] py-8 px-3 sm:py-12">
+        <div className="mx-auto max-w-xl rounded-xl border border-slate-200 bg-white p-5 sm:p-8 text-center shadow-xs">
+          <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-50 text-emerald-600">
+            <CheckCircle2 className="h-8 w-8" />
+          </div>
+
+          <h1 className="mt-4 text-xl sm:text-2xl font-extrabold text-[#101d38]">Order Received</h1>
+          <p className="mt-1.5 text-sm text-slate-600">
+            Thank you for shopping with OREMITECH. Your order has been recorded and our team will contact you on {formData.phone}.
+          </p>
+
+          <div className="mt-5 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-left space-y-2 text-xs sm:text-sm">
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-500">Order Number</span>
+              <span className="font-extrabold text-[#1674e8]">{confirmedOrderNumber}</span>
             </div>
-
-            <h1 className="mt-5 text-2xl font-bold text-[#313133]">Order Received Successfully!</h1>
-            <p className="mt-2 text-sm text-[#75757A]">
-              Thank you for shopping with OREMITECH Kenya. Your order has been recorded. We will contact you using the phone number you provided.
-            </p>
-
-            <div className="mt-6 jumia-card p-4 text-left">
-              <div className="flex justify-between text-xs">
-                <span className="font-bold text-[#75757A]">Order Number:</span>
-                <span className="font-extrabold text-[#F68B1E]">{confirmedOrderNumber}</span>
-              </div>
-              <div className="mt-2 flex justify-between text-xs">
-                <span className="font-bold text-[#75757A]">Customer Name:</span>
-                <span className="font-semibold text-[#313133]">{formData.firstName} {formData.lastName}</span>
-              </div>
-              <div className="mt-2 flex justify-between text-xs">
-                <span className="font-bold text-[#75757A]">Contact Phone:</span>
-                <span className="font-semibold text-[#313133]">{formData.phone}</span>
-              </div>
-              <div className="mt-2 flex justify-between text-xs">
-                <span className="font-bold text-[#75757A]">Delivery Destination:</span>
-                <span className="font-semibold text-[#313133]">{formData.county}, {formData.town}</span>
-              </div>
-              <div className="mt-2 flex justify-between border-t border-[#E0E0E0] pt-2 text-sm font-extrabold">
-                <span className="text-[#313133]">Order Total:</span>
-                <span className="text-[#F68B1E]">{formatKES(confirmedOrderTotal ?? totalAmount)}</span>
-              </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-500">Customer</span>
+              <span className="font-semibold text-[#101d38] text-right">{customerFullName}</span>
             </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-500">Phone</span>
+              <span className="font-semibold text-[#101d38] tabular-nums">{formData.phone}</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-500">Destination</span>
+              <span className="font-semibold text-[#101d38] text-right">{formData.county}, {formData.town}</span>
+            </div>
+            <div className="flex justify-between gap-2 border-t border-slate-200 pt-2.5 text-sm font-extrabold">
+              <span className="text-[#101d38]">Order Total</span>
+              <span className="text-[#1674e8] tabular-nums">{formatKES(confirmedOrderTotal ?? totalAmount)}</span>
+            </div>
+          </div>
 
-            {selectedPaymentMode === 'delivery' && (
-              <div className="mt-4 p-3 bg-[#FFF8F0] border border-[#F68B1E] rounded-lg text-xs font-bold text-[#F68B1E]">
-                Payment due on delivery. Your order is not yet paid.
-              </div>
-            )}
+          {selectedPaymentMode === 'delivery' && (
+            <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-800">
+              Payment due on delivery. Your order is not yet marked as paid.
+            </div>
+          )}
 
-            {hasSupplierItems && (
-              <div className="mt-4 p-3 bg-[#FFF8F0] border border-[#F68B1E] rounded-lg text-left text-xs font-semibold text-[#F68B1E]">
-                Notice: Your order includes supplier-verified items. Our team will verify supplier physical availability before concluding final dispatch.
-              </div>
-            )}
+          {hasSupplierItems && (
+            <div className="mt-3 rounded-lg border border-blue-200 bg-blue-50 p-3 text-left text-xs text-[#101d38]">
+              Your order includes supplier-backed items. Our team will verify physical stock availability before dispatch.
+            </div>
+          )}
 
-            {selectedPaymentMode === 'mpesa' && (
-              <div className="mt-4 p-4 bg-[#F1F1F2] rounded-lg text-left text-xs">
-                <p className="font-bold text-[#313133]">M-PESA payment: {stkPaymentState.replace(/_/g, ' ')}</p>
-                <p className="mt-1 text-[#75757A]">{stkPaymentMessage || 'Your order has not been marked paid.'}</p>
-                {(stkPaymentState === 'manual' || stkPaymentState === 'failed') && paybillNumber && !referenceSubmitted && (
-                  <>
-                    <p className="mt-3 text-[#75757A]">PayBill: <strong>{paybillNumber}</strong> · Account: <strong>{confirmedOrderNumber}</strong> · Amount: <strong>{formatKES(confirmedOrderTotal ?? totalAmount)}</strong></p>
-                    <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={submitPaymentReference}>
-                      <input
-                        type="text"
-                        value={paymentReference}
-                        onChange={(event) => setPaymentReference(event.target.value.toUpperCase())}
-                        placeholder="M-PESA transaction code"
-                        className="jumia-input text-xs"
-                        required
-                      />
-                      <button type="submit" className="jumia-btn-secondary !h-10 text-xs font-bold">Submit reference</button>
-                    </form>
-                  </>
-                )}
-                {referenceSubmitted && <p className="mt-2 font-bold text-[#27AE60]">Reference received for staff verification.</p>}
-                {errorMessage && <p className="mt-2 text-[#EB5757]">{errorMessage}</p>}
-              </div>
-            )}
-
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-              {waLink && (
-                <a
-                  href={waLink}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="jumia-btn-secondary text-xs font-bold"
-                >
-                  <WhatsAppIcon className="h-4 w-4" /> Confirm via WhatsApp
-                </a>
+          {selectedPaymentMode === 'mpesa' && (
+            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-left text-xs">
+              <p className="font-bold text-[#101d38]">M-PESA payment: {stkPaymentState.replace(/_/g, ' ')}</p>
+              <p className="mt-1 text-slate-600">{stkPaymentMessage || 'Your order has not been marked paid yet.'}</p>
+              {(stkPaymentState === 'manual' || stkPaymentState === 'failed') && paybillNumber && !referenceSubmitted && (
+                <>
+                  <p className="mt-3 text-slate-600">
+                    PayBill: <strong className="text-[#101d38]">{paybillNumber}</strong> · Account: <strong className="text-[#101d38]">{confirmedOrderNumber}</strong> · Amount:{' '}
+                    <strong className="text-[#101d38]">{formatKES(confirmedOrderTotal ?? totalAmount)}</strong>
+                  </p>
+                  <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={submitPaymentReference}>
+                    <input
+                      type="text"
+                      value={paymentReference}
+                      onChange={(event) => setPaymentReference(event.target.value.toUpperCase())}
+                      placeholder="Enter M-PESA transaction code"
+                      className="input flex-1 text-xs uppercase"
+                      required
+                    />
+                    <button type="submit" className="btn btn-primary !h-10 text-xs font-bold shrink-0">
+                      Submit Reference
+                    </button>
+                  </form>
+                </>
               )}
-              <Link to="/order-tracking" className="jumia-btn-secondary text-xs font-bold">
-                Track Order Status
-              </Link>
-              <Link to="/shop" className="jumia-btn-secondary text-xs font-bold">
-                Back to Shop
-              </Link>
+              {referenceSubmitted && <p className="mt-2 font-bold text-emerald-600">Reference received for staff verification.</p>}
+              {errorMessage && <p className="mt-2 font-semibold text-red-600">{errorMessage}</p>}
             </div>
+          )}
+
+          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+            {waLink && (
+              <a href={waLink} target="_blank" rel="noreferrer" className="btn btn-primary text-xs font-bold gap-2">
+                <WhatsAppIcon className="h-4 w-4" /> Confirm via WhatsApp
+              </a>
+            )}
+            <Link to="/order-tracking" className="btn btn-outline text-xs font-bold">
+              Track Order
+            </Link>
+            <Link to="/shop" className="btn btn-outline text-xs font-bold">
+              Back to Shop
+            </Link>
           </div>
         </div>
       </div>
     )
   }
 
-  const canProceedFromAddress = () => {
-    return formData.firstName.trim() && formData.lastName.trim() && isKenyanPhone(formData.phone) && formData.town.trim()
-  }
+  const noPaymentMethodsOffered = !mpesaAvailable && !codEligible
+  const placeOrderDisabled = submitting || feeCalculating || noPaymentMethodsOffered
 
-  const goToNextStep = () => {
-    if (currentStep === 'address' && canProceedFromAddress()) {
-      setCompletedSteps(prev => new Set(prev).add('address'))
-      setCurrentStep('payment')
-    }
-  }
+  const PromoCodeBox = (
+    <div>
+      <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-600">
+        <Tag className="h-3.5 w-3.5 text-[#1674e8]" />
+        Promo Code
+      </label>
+      {couponApplied ? (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
+          <span className="text-xs font-bold text-emerald-700 truncate">
+            {couponApplied.code} applied (-{formatKES(couponApplied.discount)})
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setCouponApplied(null)
+              setCouponCode('')
+              setCouponError(null)
+            }}
+            className="text-slate-500 hover:text-red-600 text-base font-bold leading-none px-1"
+            aria-label="Remove coupon"
+          >
+            ×
+          </button>
+        </div>
+      ) : (
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={couponCode}
+            onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+            placeholder="Enter promo code"
+            className="input flex-1 !h-10 min-w-0 text-xs font-mono uppercase"
+          />
+          <button
+            type="button"
+            onClick={applyCoupon}
+            disabled={couponLoading}
+            className="btn btn-outline !h-10 px-3.5 text-xs font-bold shrink-0 disabled:opacity-50"
+          >
+            {couponLoading ? '…' : 'Apply'}
+          </button>
+        </div>
+      )}
+      {couponError && <p className="mt-1 text-xs font-semibold text-red-600">{couponError}</p>}
+    </div>
+  )
 
-  const goToPrevStep = () => {
-    if (currentStep === 'payment') setCurrentStep('address')
-  }
-
-  const isNairobiCounty = formData.county === 'Nairobi'
+  const PriceBreakdownRows = (
+    <div className="space-y-2.5 text-sm">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-slate-600">Subtotal ({totalUnits} {totalUnits === 1 ? 'item' : 'items'})</span>
+        <span className="font-bold text-[#101d38] tabular-nums">{formatKES(subtotal)}</span>
+      </div>
+      {couponApplied && (
+        <div className="flex items-center justify-between gap-2 text-emerald-700">
+          <span>Discount ({couponApplied.code})</span>
+          <span className="font-bold tabular-nums">-{formatKES(couponApplied.discount)}</span>
+        </div>
+      )}
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-slate-600 shrink-0">Delivery{deliveryZone ? ` (${deliveryZone})` : ''}</span>
+        {feeCalculating ? (
+          <span className="text-xs font-semibold text-slate-500 text-right">Calculating…</span>
+        ) : !formData.town.trim() ? (
+          <span className="text-xs font-medium text-slate-500 text-right">Enter town above</span>
+        ) : isNairobiCounty ? (
+          <span className="text-xs font-bold text-amber-700 text-right">Confirmed after order</span>
+        ) : deliverySupported ? (
+          <span className="font-bold text-[#101d38] tabular-nums text-right">
+            {deliveryFee === 0 ? 'Free' : formatKES(deliveryFee)}
+          </span>
+        ) : (
+          <span className="text-xs font-semibold text-red-600 text-right">{deliveryMessage || 'Check location'}</span>
+        )}
+      </div>
+      <div className="flex items-center justify-between gap-2 border-t border-slate-200 pt-3 text-base font-extrabold text-[#101d38]">
+        <span>Total</span>
+        <span className="text-lg text-[#1674e8] tabular-nums">{formatKES(totalAmount)}</span>
+      </div>
+    </div>
+  )
 
   return (
-    <div className="checkout-page">
-      <div className="wrap py-6">
-        {/* Progress Steps - 2 steps: Address, Payment */}
-        <div className="hidden lg:flex items-center justify-between mb-8">
-          {(['address', 'payment'] as CheckoutStep[]).map((step, index) => {
-            const isActive = step === currentStep
-            const isCompleted = completedSteps.has(step)
-            const labels = { address: '1. Address', payment: '2. Payment' }
-            const icons = { address: User, payment: CreditCard }
-            const Icon = icons[step]
-            return (
-              <div key={step} className="flex items-center">
-                <div className="flex items-center gap-3">
-                  <div className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold transition-all ${
-                    isCompleted ? 'bg-primary text-white' :
-                    isActive ? 'bg-primary text-white' :
-                    'bg-line text-muted'
-                  }`}>
-                    {isCompleted ? <CheckCircle2 className="h-5 w-5" /> : <Icon className="h-5 w-5" />}
-                  </div>
-                  <span className={`text-sm font-medium ${isActive || isCompleted ? 'text-ink' : 'text-muted'}`}>
-                    {labels[step]}
-                  </span>
-                </div>
-                {index < 1 && (
-                  <div className={`w-20 h-1 mx-4 rounded ${isCompleted ? 'bg-primary' : 'bg-line'}`} />
-                )}
-              </div>
-            )
-          })}
-        </div>
+    <div className="min-h-screen bg-[#F4F6FA] pb-24 lg:pb-12">
+      <div className="wrap py-4 sm:py-6">
+        {/* Compact Checkout Top Header */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Link
+              to="/cart"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-[#101d38] hover:border-[#1674e8] hover:text-[#1674e8] transition-colors shrink-0"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Cart</span>
+            </Link>
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-extrabold text-[#101d38] leading-tight truncate">
+                Checkout
+              </h1>
+              <p className="text-[11px] sm:text-xs text-slate-500 truncate">
+                {isGuest ? 'Guest checkout — no account required' : `Signed in as ${user?.full_name || user?.email || 'Customer'}`}
+              </p>
+            </div>
+          </div>
 
-        {/* Mobile Step Indicator */}
-        <div className="lg:hidden mb-6">
-          <div className="flex items-center justify-between">
-            {(['address', 'payment'] as CheckoutStep[]).map((step, index) => {
-              const isActive = step === currentStep
-              const isCompleted = completedSteps.has(step)
-              const labels = { address: 'Address', payment: 'Payment' }
-              return (
-                <div key={step} className="flex flex-col items-center flex-1">
-                  <div className={`flex items-center justify-center w-10 h-10 rounded-full text-sm font-bold transition-all ${
-                    isCompleted ? 'bg-primary text-white' :
-                    isActive ? 'bg-primary text-white' :
-                    'bg-line text-muted'
-                  }`}>
-                    {isCompleted ? <CheckCircle2 className="h-5 w-5" /> : <span>{index + 1}</span>}
-                  </div>
-                  <span className={`mt-1 text-xs font-medium ${isActive || isCompleted ? 'text-ink' : 'text-muted'}`}>
-                    {labels[step]}
-                  </span>
-                </div>
-              )
-            })}
+          <div className="hidden sm:flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+            <Lock className="h-3.5 w-3.5 text-emerald-600" />
+            <span>Secure OREMITECH Checkout</span>
           </div>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-          {/* LEFT: Checkout Steps */}
-          <div className="lg:col-span-1">
-            {/* Error Message */}
-            {errorMessage && (
-              <div className="mb-4 p-3 bg-error/10 border border-error rounded-lg text-sm text-error">
-                {errorMessage}
+        {/* Mobile Collapsible Order Summary (< lg) */}
+        <div className="mb-4 lg:hidden rounded-xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setMobileSummaryOpen((o) => !o)}
+            className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left hover:bg-slate-50 transition-colors"
+            aria-expanded={mobileSummaryOpen}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <ShoppingBag className="h-4 w-4 text-[#1674e8] shrink-0" />
+              <span className="text-xs font-bold text-[#101d38] truncate">
+                {mobileSummaryOpen ? 'Hide order summary' : 'Show order summary'} ({totalUnits})
+              </span>
+              {mobileSummaryOpen ? (
+                <ChevronUp className="h-4 w-4 text-slate-400 shrink-0" />
+              ) : (
+                <ChevronDown className="h-4 w-4 text-slate-400 shrink-0" />
+              )}
+            </div>
+            <span className="text-sm font-extrabold text-[#1674e8] tabular-nums shrink-0">
+              {formatKES(totalAmount)}
+            </span>
+          </button>
+
+          {mobileSummaryOpen && (
+            <div className="border-t border-slate-200 p-4 space-y-4">
+              <div className="max-h-56 overflow-y-auto divide-y divide-slate-100">
+                {items.map((line) => (
+                  <div key={line.product_id} className="flex items-center gap-2.5 py-2 first:pt-0 last:pb-0">
+                    <img
+                      src={line.image_url || PLACEHOLDER}
+                      alt={line.name}
+                      loading="lazy"
+                      className="h-11 w-11 shrink-0 rounded-lg border border-slate-200 bg-white object-contain p-1"
+                      onError={(e) => {
+                        e.currentTarget.src = PLACEHOLDER
+                      }}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-semibold text-[#101d38] line-clamp-1">{line.name}</p>
+                      <p className="text-[11px] text-slate-500">Qty: {line.quantity}</p>
+                    </div>
+                    <span className="text-xs font-bold text-[#101d38] tabular-nums shrink-0">
+                      {formatKES(line.unit_price * line.quantity)}
+                    </span>
+                  </div>
+                ))}
               </div>
-            )}
+              {PromoCodeBox}
+              {PriceBreakdownRows}
+            </div>
+          )}
+        </div>
 
-            {/* Supplier Notice */}
-            {hasSupplierItems && (
-              <div className="mb-4 p-3 bg-primary/10 border border-primary/20 rounded-lg text-xs font-medium text-primary flex items-start gap-2">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <div>
-                  <span className="font-bold">Supplier-Backed Items:</span> One or more items in your cart are fulfilled through verified suppliers. Dispatch is confirmed following our standard physical verification.
+        {/* Validation / API Error Banner */}
+        {errorMessage && (
+          <div
+            ref={errorBannerRef}
+            role="alert"
+            className="mb-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs sm:text-sm font-medium text-red-700"
+          >
+            <AlertCircle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
+            <span>{errorMessage}</span>
+          </div>
+        )}
+
+        {/* Supplier-backed items notice */}
+        {hasSupplierItems && (
+          <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-blue-200 bg-blue-50/80 px-4 py-3 text-xs text-[#101d38]">
+            <AlertCircle className="mt-0.5 h-4 w-4 text-[#1674e8] shrink-0" />
+            <div>
+              <span className="font-bold">Supplier-Backed Items:</span> One or more items in your order are fulfilled through verified suppliers. Physical availability is confirmed before final dispatch.
+            </div>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} noValidate>
+          <div className="grid gap-6 lg:grid-cols-[1fr_380px] lg:items-start">
+            {/* LEFT COLUMN: Vertical Mobile-First Sections */}
+            <div className="space-y-4 sm:space-y-5 min-w-0">
+              {/* SECTION 1: CUSTOMER & DELIVERY DETAILS */}
+              <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 shadow-xs">
+                <div className="mb-4 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#101d38] text-xs font-extrabold text-white">
+                      1
+                    </span>
+                    <h2 className="text-base font-extrabold text-[#101d38] truncate">Customer &amp; Delivery Details</h2>
+                  </div>
+                  {isGuest && (
+                    <Link to="/login" className="text-[11px] font-bold text-[#1674e8] hover:underline shrink-0">
+                      Sign in
+                    </Link>
+                  )}
                 </div>
-              </div>
-            )}
 
-            {/* STEP 1: ADDRESS */}
-            {currentStep === 'address' && (
-              <div className="card p-5 space-y-6" style={{ animation: 'fadeIn 0.3s ease' }}>
-                <div className="flex items-center justify-between mb-2">
-                  <h2 className="text-lg font-bold text-ink">Delivery Address</h2>
-                  {completedSteps.has('address') && <span className="text-xs text-success flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Completed</span>}
-                </div>
-
-                {savedAddresses.length > 0 && (
-                  <div className="space-y-3 p-3 bg-muted/10 rounded-lg">
-                    <label className="block text-sm font-bold text-muted mb-2">Saved Addresses</label>
+                {/* Saved Addresses selector for authenticated customers */}
+                {savedAddresses.length > 0 && !isGuest && (
+                  <div className="mb-4 space-y-2.5 rounded-xl border border-slate-200 bg-[#F8FAFC] p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-600">Saved Addresses</span>
+                      {selectedAddressId && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedAddressId(null)
+                            setFormData((cur) => ({
+                              ...cur,
+                              firstName: '',
+                              lastName: '',
+                              phone: '',
+                              town: '',
+                              street: '',
+                              area: '',
+                              deliveryNotes: '',
+                            }))
+                          }}
+                          className="inline-flex items-center gap-1 text-xs font-bold text-[#1674e8] hover:underline"
+                        >
+                          <Edit2 className="h-3.5 w-3.5" /> Enter new address
+                        </button>
+                      )}
+                    </div>
                     <div className="space-y-2">
                       {savedAddresses.map((addr) => (
-                        <label key={addr.id} className={`flex items-start gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all ${
-                          selectedAddressId === addr.id ? 'border-primary bg-primary/5' : 'border-line hover:border-primary'
-                        }`}>
+                        <label
+                          key={addr.id}
+                          className={`flex items-start gap-2.5 rounded-lg border p-3 cursor-pointer transition-colors ${
+                            selectedAddressId === addr.id
+                              ? 'border-[#1674e8] bg-blue-50/50'
+                              : 'border-slate-200 bg-white hover:border-slate-300'
+                          }`}
+                        >
                           <input
                             type="radio"
                             name="savedAddress"
                             checked={selectedAddressId === addr.id}
                             onChange={() => applySavedAddress(addr.id)}
-                            className="mt-1 h-4 w-4 text-primary focus:ring-primary"
+                            className="mt-1 h-4 w-4 text-[#1674e8] focus:ring-[#1674e8]"
                           />
-                          <div className="flex-1">
+                          <div className="flex-1 min-w-0 text-xs">
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-ink">{addr.label}</span>
-                              {addr.is_default && <span className="text-xs bg-primary text-white px-2 py-0.5 rounded">Default</span>}
+                              <span className="font-bold text-[#101d38]">{addr.label}</span>
+                              {addr.is_default && (
+                                <span className="rounded bg-[#1674e8] px-1.5 py-0.5 text-[10px] font-bold text-white">Default</span>
+                              )}
                             </div>
-                            <p className="text-sm text-muted mt-1">{addr.recipient_name} · {addr.phone}</p>
-                            <p className="text-sm text-muted">{addr.location}</p>
+                            <p className="mt-0.5 text-slate-600 truncate">{addr.recipient_name} · {addr.phone}</p>
+                            <p className="text-slate-500 break-words">{addr.location}</p>
                           </div>
                         </label>
                       ))}
                     </div>
-                    {selectedAddressId && (
-                      <button
-                        type="button"
-                        onClick={() => { setSelectedAddressId(null); setFormData({ ...formData, firstName: '', lastName: '', phone: '', town: '', street: '', area: '', deliveryNotes: '' }) }}
-                        className="mt-3 text-sm text-primary hover:underline flex items-center gap-1"
-                      >
-                        <Edit2 className="h-4 w-4" /> Use a different address
-                      </button>
-                    )}
                   </div>
                 )}
 
-                {!savedAddresses.length || selectedAddressId === null ? (
-                  <div className="space-y-4">
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div>
-                        <label className="block text-sm font-bold text-muted mb-1">First Name *</label>
+                {(!savedAddresses.length || selectedAddressId === null) && (
+                  <div className="space-y-3.5">
+                    <div className="grid gap-3.5 sm:grid-cols-2">
+                      <div className="min-w-0">
+                        <label htmlFor="checkout-first-name" className="mb-1 block text-xs font-bold text-slate-700">
+                          First Name <span className="text-red-500">*</span>
+                        </label>
                         <input
+                          id="checkout-first-name"
                           type="text"
+                          autoComplete="given-name"
                           required
                           value={formData.firstName}
                           onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
                           placeholder="e.g. Samuel"
-                          className="input"
+                          className={`input !h-11 ${firstNameInvalid ? '!border-red-500' : ''}`}
                         />
+                        {firstNameInvalid && <p className="mt-1 text-[11px] font-medium text-red-600">First name is required.</p>}
                       </div>
-                      <div>
-                        <label className="block text-sm font-bold text-muted mb-1">Last Name *</label>
+
+                      <div className="min-w-0">
+                        <label htmlFor="checkout-last-name" className="mb-1 block text-xs font-bold text-slate-700">
+                          Last Name <span className="text-red-500">*</span>
+                        </label>
                         <input
+                          id="checkout-last-name"
                           type="text"
+                          autoComplete="family-name"
                           required
                           value={formData.lastName}
                           onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
                           placeholder="e.g. Ochieng"
-                          className="input"
+                          className={`input !h-11 ${lastNameInvalid ? '!border-red-500' : ''}`}
                         />
+                        {lastNameInvalid && <p className="mt-1 text-[11px] font-medium text-red-600">Last name is required.</p>}
                       </div>
-                      <div>
-                        <label className="block text-sm font-bold text-muted mb-1">Phone Number *</label>
+
+                      <div className="min-w-0">
+                        <label htmlFor="checkout-phone" className="mb-1 block text-xs font-bold text-slate-700">
+                          M-PESA / Contact Phone <span className="text-red-500">*</span>
+                        </label>
                         <input
+                          id="checkout-phone"
                           type="tel"
+                          inputMode="tel"
+                          autoComplete="tel"
                           required
                           value={formData.phone}
                           onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                           placeholder="0712 345 678"
-                          className="input"
+                          className={`input !h-11 tabular-nums ${phoneInvalid ? '!border-red-500' : ''}`}
                         />
+                        {phoneInvalid ? (
+                          <p className="mt-1 text-[11px] font-medium text-red-600">Enter a valid Kenyan phone number (07XX or 01XX).</p>
+                        ) : (
+                          <p className="mt-1 text-[11px] text-slate-500">Used for delivery contact &amp; M-PESA prompt.</p>
+                        )}
                       </div>
-                      <div>
-                        <label className="block text-sm font-bold text-muted mb-1">Email (Optional)</label>
+
+                      <div className="min-w-0">
+                        <label htmlFor="checkout-email" className="mb-1 block text-xs font-bold text-slate-700">
+                          Email <span className="font-normal text-slate-400">(Optional)</span>
+                        </label>
                         <input
+                          id="checkout-email"
                           type="email"
+                          inputMode="email"
+                          autoComplete="email"
                           value={formData.email}
                           onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                           placeholder="receipt@example.com"
-                          className="input"
+                          className="input !h-11"
                         />
                       </div>
                     </div>
 
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div>
-                        <label className="block text-sm font-bold text-muted mb-1">County *</label>
-                        <select
-                          value={formData.county}
-                          onChange={(e) => setFormData({ ...formData, county: e.target.value })}
-                          className="input appearance-none bg-white cursor-pointer"
-                          style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")", backgroundRepeat: 'no-repeat', backgroundPosition: 'right 12px center', paddingRight: '40px' }}
-                        >
-                          {KENYA_COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                        </select>
+                    <div className="border-t border-slate-100 pt-3.5">
+                      <div className="mb-2.5 flex items-center gap-1.5 text-xs font-bold text-[#101d38]">
+                        <MapPin className="h-3.5 w-3.5 text-[#1674e8]" />
+                        <span>Delivery Destination</span>
                       </div>
-                      <div>
-                        <label className="block text-sm font-bold text-muted mb-1">Town / Neighborhood *</label>
-                        <input
-                          type="text"
-                          required
-                          value={formData.town}
-                          onChange={(e) => setFormData({ ...formData, town: e.target.value })}
-                          placeholder="e.g. Westlands, CBD, Ruiru"
-                          className="input"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-bold text-muted mb-1">Area / Estate</label>
-                        <input
-                          type="text"
-                          value={formData.area}
-                          onChange={(e) => setFormData({ ...formData, area: e.target.value })}
-                          placeholder="e.g. Parklands, Kilimani"
-                          className="input"
-                        />
+
+                      <div className="grid gap-3.5 sm:grid-cols-2">
+                        <div className="min-w-0">
+                          <label htmlFor="checkout-county" className="mb-1 block text-xs font-bold text-slate-700">
+                            County <span className="text-red-500">*</span>
+                          </label>
+                          <select
+                            id="checkout-county"
+                            value={formData.county}
+                            onChange={(e) => setFormData({ ...formData, county: e.target.value })}
+                            className="select !h-11 bg-white cursor-pointer"
+                          >
+                            {KENYA_COUNTIES.map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div className="min-w-0">
+                          <label htmlFor="checkout-town" className="mb-1 block text-xs font-bold text-slate-700">
+                            Town / Neighborhood <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            id="checkout-town"
+                            type="text"
+                            autoComplete="address-level2"
+                            required
+                            value={formData.town}
+                            onChange={(e) => setFormData({ ...formData, town: e.target.value })}
+                            placeholder="e.g. Westlands, CBD, Ruiru"
+                            className={`input !h-11 ${townInvalid ? '!border-red-500' : ''}`}
+                          />
+                          {townInvalid && <p className="mt-1 text-[11px] font-medium text-red-600">Town or neighborhood is required.</p>}
+                        </div>
+
+                        <div className="min-w-0">
+                          <label htmlFor="checkout-area" className="mb-1 block text-xs font-bold text-slate-700">
+                            Estate / Area <span className="font-normal text-slate-400">(Optional)</span>
+                          </label>
+                          <input
+                            id="checkout-area"
+                            type="text"
+                            value={formData.area}
+                            onChange={(e) => setFormData({ ...formData, area: e.target.value })}
+                            placeholder="e.g. Kilimani, Parklands"
+                            className="input !h-11"
+                          />
+                        </div>
+
+                        <div className="min-w-0">
+                          <label htmlFor="checkout-street" className="mb-1 block text-xs font-bold text-slate-700">
+                            Building / Street / Landmark
+                          </label>
+                          <input
+                            id="checkout-street"
+                            type="text"
+                            autoComplete="street-address"
+                            value={formData.street}
+                            onChange={(e) => setFormData({ ...formData, street: e.target.value })}
+                            placeholder="e.g. Apex Tower, 4th Floor"
+                            className="input !h-11"
+                          />
+                        </div>
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-sm font-bold text-muted mb-1">Building / Street / Landmark</label>
-                      <input
-                        type="text"
-                        value={formData.street}
-                        onChange={(e) => setFormData({ ...formData, street: e.target.value })}
-                        placeholder="e.g. Apex Tower, 4th Floor or Near Total Station"
-                        className="input"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-bold text-muted mb-1">Delivery Instructions</label>
+                      <label htmlFor="checkout-notes" className="mb-1 block text-xs font-bold text-slate-700">
+                        Delivery Instructions <span className="font-normal text-slate-400">(Optional)</span>
+                      </label>
                       <textarea
+                        id="checkout-notes"
                         rows={2}
                         value={formData.deliveryNotes}
                         onChange={(e) => setFormData({ ...formData, deliveryNotes: e.target.value })}
                         placeholder="e.g. Call upon arrival at the gate"
-                        className="input"
+                        className="input !h-auto py-2"
                       />
                     </div>
 
-                    {user && (
-                      <label className="flex items-center gap-2 text-sm text-muted">
+                    {!isGuest && authChecked && (
+                      <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={saveAddress}
                           onChange={(e) => setSaveAddress(e.target.checked)}
-                          className="h-4 w-4 rounded border-line text-primary focus:ring-primary"
+                          className="h-4 w-4 rounded border-slate-300 text-[#1674e8] focus:ring-[#1674e8]"
                         />
                         Save this address to my account for faster checkout next time
                       </label>
                     )}
                   </div>
-                ) : null}
+                )}
+              </section>
 
-                {/* Continue Button */}
-                <button
-                  type="button"
-                  onClick={goToNextStep}
-                  disabled={!canProceedFromAddress()}
-                  className="btn btn-primary w-full gap-2"
-                >
-                  Continue to Payment
-                  <ChevronRight className="h-5 w-5" />
-                </button>
-              </div>
-            )}
-
-            {/* STEP 2: PAYMENT */}
-            {currentStep === 'payment' && (
-              <div className="card p-5 space-y-6" style={{ animation: 'fadeIn 0.3s ease' }}>
-                <div className="flex items-center justify-between mb-2">
-                  <h2 className="text-lg font-bold text-ink">Payment Method</h2>
+              {/* SECTION 2: DELIVERY STATUS & PAYMENT METHOD */}
+              <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 shadow-xs space-y-4">
+                <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#101d38] text-xs font-extrabold text-white">
+                    2
+                  </span>
+                  <h2 className="text-base font-extrabold text-[#101d38]">Delivery &amp; Payment</h2>
                 </div>
 
-                {/* Delivery fee info banner */}
-                {deliverySupported && deliveryZone && (
-                  <div className="p-3 bg-primary/5 border border-primary/20 rounded-lg flex items-center gap-3">
-                    <Truck className="h-5 w-5 text-primary shrink-0" />
-                    <div className="flex-1">
-                      <p className="text-sm font-bold text-ink">Delivery to {deliveryZone}</p>
-                      {isNairobiCounty ? (
-                        <p className="text-xs text-warning font-bold">Delivery fee will be confirmed after order placement.</p>
-                      ) : (
-                        <p className="text-xs text-muted">Fee: {formatKES(deliveryFee)} {deliveryFee === 0 ? '(Free)' : ''}</p>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {isNairobiCounty && !customerConfirmsDeliveryFee && (
-                  <div className="p-3 bg-warning/10 border border-warning/20 rounded-lg">
-                    <label className="flex items-start gap-3 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={customerConfirmsDeliveryFee}
-                        onChange={(e) => setCustomerConfirmsDeliveryFee(e.target.checked)}
-                        className="mt-1 h-4 w-4 text-primary focus:ring-primary"
-                      />
-                      <div className="flex-1 text-sm">
-                        <p className="font-bold text-warning">I understand the delivery fee will be confirmed after order placement.</p>
-                        <p className="text-xs text-muted mt-1">The final delivery fee (rider quotation + coordination fee) will be set by OREMITECH and confirmed with you before dispatch.</p>
+                {/* Live Delivery Fee Status */}
+                {formData.town.trim() ? (
+                  <>
+                    {feeCalculating && (
+                      <div className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs text-slate-600">
+                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#1674e8] border-t-transparent shrink-0" />
+                        <span>Checking delivery fee for {formData.town.trim()}, {formData.county}…</span>
                       </div>
-                    </label>
+                    )}
+
+                    {!feeCalculating && deliverySupported && deliveryZone && (
+                      <div className="flex items-start gap-3 rounded-lg border border-blue-200 bg-blue-50/70 px-3.5 py-3">
+                        <Truck className="h-4 w-4 text-[#1674e8] shrink-0 mt-0.5" />
+                        <div className="min-w-0 flex-1 text-xs">
+                          <p className="font-bold text-[#101d38]">Delivery Zone: {deliveryZone}</p>
+                          {isNairobiCounty ? (
+                            <p className="mt-0.5 font-semibold text-amber-700">
+                              Delivery fee will be confirmed with you after order placement.
+                            </p>
+                          ) : (
+                            <p className="mt-0.5 text-slate-600">
+                              Delivery Fee: <strong className="text-[#101d38]">{deliveryFee === 0 ? 'Free' : formatKES(deliveryFee)}</strong>
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {!feeCalculating && !deliverySupported && deliveryMessage && (
+                      <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-700">
+                        {deliveryMessage}
+                      </div>
+                    )}
+
+                    {isNairobiCounty && (
+                      <div
+                        className={`rounded-lg border p-3.5 transition-colors ${
+                          customerConfirmsDeliveryFee
+                            ? 'border-emerald-200 bg-emerald-50/50'
+                            : attemptedSubmit
+                            ? 'border-red-300 bg-red-50/60'
+                            : 'border-amber-200 bg-amber-50/70'
+                        }`}
+                      >
+                        <label className="flex items-start gap-2.5 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={customerConfirmsDeliveryFee}
+                            onChange={(e) => setCustomerConfirmsDeliveryFee(e.target.checked)}
+                            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1674e8] focus:ring-[#1674e8] shrink-0"
+                          />
+                          <div className="text-xs leading-relaxed">
+                            <p className="font-bold text-[#101d38]">
+                              I understand the Nairobi delivery fee will be confirmed after order placement. <span className="text-red-500">*</span>
+                            </p>
+                            <p className="mt-0.5 text-slate-600">
+                              The exact rider fee will be confirmed with you before dispatch.
+                            </p>
+                          </div>
+                        </label>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+                    <Truck className="h-4 w-4 text-slate-400 shrink-0" />
+                    <span>Enter your town or neighborhood above to check delivery availability and rates.</span>
                   </div>
                 )}
 
-                {!deliverySupported && deliveryMessage && (
-                  <div className="p-3 bg-error/10 border border-error/20 rounded-lg text-sm text-error">
-                    {deliveryMessage}
-                  </div>
-                )}
+                {/* Payment Options */}
+                <div className="space-y-2.5">
+                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Select Payment Method</p>
 
-                {!deliverySupported && !deliveryMessage && feeCalculating && (
-                  <div className="p-3 bg-muted/10 border border-muted/20 rounded-lg text-sm text-muted flex items-center gap-2">
-                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                    Calculating delivery fee...
-                  </div>
-                )}
-
-                {!deliverySupported && !deliveryMessage && !feeCalculating && (
-                  <div className="p-3 bg-muted/10 border border-muted/20 rounded-lg text-sm text-muted">
-                    Enter your county and town to see delivery options.
-                  </div>
-                )}
-
-                <div className="space-y-3">
                   {mpesaAvailable && (
-                    <label className={`flex cursor-pointer items-start gap-3 p-3 rounded-lg border-2 transition ${
-                      selectedPaymentMode === 'mpesa' ? 'border-primary bg-primary/5' : 'border-line hover:border-primary'
-                    }`}>
+                    <label
+                      className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3.5 transition-colors ${
+                        selectedPaymentMode === 'mpesa'
+                          ? 'border-[#1674e8] bg-blue-50/40'
+                          : 'border-slate-200 hover:border-slate-300'
+                      }`}
+                    >
                       <input
                         type="radio"
                         name="payment"
                         checked={selectedPaymentMode === 'mpesa'}
                         onChange={() => setSelectedPaymentMode('mpesa')}
-                        className="mt-1 h-4 w-4 text-primary focus:ring-primary"
+                        className="mt-1 h-4 w-4 text-[#1674e8] focus:ring-[#1674e8] shrink-0"
                       />
-                      <Smartphone className="h-6 w-6 text-primary shrink-0" />
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-ink">{stkEnabled ? 'M-PESA STK Push' : 'M-PESA PayBill'}</span>
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary">Recommended</span>
+                      <Smartphone className="h-5 w-5 text-[#1674e8] shrink-0 mt-0.5" />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-bold text-[#101d38]">
+                            {stkEnabled ? 'M-PESA STK Push' : 'M-PESA PayBill'}
+                          </span>
+                          <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-extrabold text-[#1674e8]">
+                            Recommended
+                          </span>
                         </div>
-                        <p className="text-sm text-muted mt-1">
+                        <p className="mt-1 text-xs text-slate-600 leading-relaxed">
                           {stkEnabled
-                            ? 'We will send a payment request to your phone. Enter your M-PESA PIN to complete.'
-                            : 'Pay to the PayBill number, then enter your transaction reference.'}
+                            ? 'After you place the order, we send an M-PESA prompt to your phone. Enter your PIN to pay.'
+                            : 'Pay via the OREMITECH PayBill details shown below, then submit your M-PESA code.'}
                         </p>
                       </div>
                     </label>
                   )}
 
                   {codEligible && (
-                    <label className={`flex cursor-pointer items-start gap-3 p-3 rounded-lg border-2 transition ${
-                      selectedPaymentMode === 'delivery' ? 'border-primary bg-primary/5' : 'border-line hover:border-primary'
-                    }`}>
+                    <label
+                      className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3.5 transition-colors ${
+                        selectedPaymentMode === 'delivery'
+                          ? 'border-[#1674e8] bg-blue-50/40'
+                          : 'border-slate-200 hover:border-slate-300'
+                      }`}
+                    >
                       <input
                         type="radio"
                         name="payment"
                         checked={selectedPaymentMode === 'delivery'}
                         onChange={() => setSelectedPaymentMode('delivery')}
-                        className="mt-1 h-4 w-4 text-primary focus:ring-primary"
+                        className="mt-1 h-4 w-4 text-[#1674e8] focus:ring-[#1674e8] shrink-0"
                       />
-                      <Send className="h-6 w-6 text-primary shrink-0" />
-                      <div className="flex-1">
-                        <span className="font-bold text-ink">Pay on Delivery</span>
-                        <p className="text-sm text-muted mt-1">Pay with cash or M-PESA when your order arrives. Available for eligible Nairobi deliveries.</p>
+                      <Send className="h-5 w-5 text-[#1674e8] shrink-0 mt-0.5" />
+                      <div className="flex-1 min-w-0">
+                        <span className="text-sm font-bold text-[#101d38]">Pay on Delivery</span>
+                        <p className="mt-1 text-xs text-slate-600">
+                          Pay with cash or M-PESA when your order arrives.
+                        </p>
                       </div>
                     </label>
                   )}
 
-                  {!codEligible && isNairobiCounty && deliverySupported && (
-                  <div className="p-3 bg-warning/10 border border-warning/20 rounded-lg text-sm text-warning">
-                    <XCircle className="h-4 w-4 inline mr-1" />
-                    Cash on Delivery is not available for this location or order amount.
-                  </div>
-                )}
-
                   {!codEligible && !isNairobiCounty && deliverySupported && (
-                  <div className="p-3 bg-warning/10 border border-warning/20 rounded-lg text-sm text-warning">
-                    <XCircle className="h-4 w-4 inline mr-1" />
-                    Orders outside Nairobi require payment before processing. Please complete your M-PESA payment to confirm your order.
-                  </div>
-                )}
+                    <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800">
+                      <XCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                      <span>Orders outside Nairobi require M-PESA payment before dispatch.</span>
+                    </div>
+                  )}
 
-                  {!mpesaAvailable && !codEligible && (
-                    <div className="p-3 bg-error/10 border border-error/20 rounded-lg text-sm text-error">
-                      Checkout is temporarily unavailable: no payment method is currently offered for your area. Please contact the store or try again later.
+                  {noPaymentMethodsOffered && (
+                    <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-700">
+                      Checkout is temporarily unavailable: no payment method is currently active for your area. Please contact OREMITECH for assistance.
                     </div>
                   )}
                 </div>
 
                 {/* M-PESA PayBill Instructions */}
                 {selectedPaymentMode === 'mpesa' && paybillEnabled && (
-                  <div className="p-4 bg-muted/10 rounded-lg text-xs space-y-2">
-                    <p className="font-bold text-ink flex items-center gap-2">
-                      <Phone className="h-4 w-4 text-primary" /> M-PESA PayBill Instructions
+                  <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 text-xs space-y-2">
+                    <p className="flex items-center gap-1.5 font-bold text-[#101d38]">
+                      <Phone className="h-3.5 w-3.5 text-[#1674e8]" /> M-PESA PayBill Details
                     </p>
-                    <div className="space-y-2 text-xs">
-                      <div className="flex justify-between">
-                        <span className="text-muted">PayBill Number:</span>
-                        <span className="font-bold text-ink bg-white border border-line px-2 py-0.5 rounded">{paybillNumber || 'Not configured'}</span>
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500">PayBill Number</span>
+                        <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono font-bold text-[#101d38]">
+                          {paybillNumber}
+                        </span>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted">Account Number:</span>
-                        <span className="font-bold text-ink bg-white border border-line px-2 py-0.5 rounded">{confirmedOrderNumber || formData.phone}</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500">Account Number</span>
+                        <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono font-bold text-[#101d38] truncate max-w-[180px]">
+                          {confirmedOrderNumber || formData.phone || 'Your Order No.'}
+                        </span>
                       </div>
                       {paybill.business_name && (
-                        <div className="flex justify-between">
-                          <span className="text-muted">Business Name:</span>
-                          <span className="font-bold text-ink bg-white border border-line px-2 py-0.5 rounded">{paybill.business_name}</span>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-slate-500">Business Name</span>
+                          <span className="font-bold text-[#101d38] text-right">{paybill.business_name}</span>
                         </div>
                       )}
-                      <div className="flex justify-between">
-                        <span className="text-muted">Amount (KES):</span>
-                        <span className="font-bold text-ink">{formatKES(totalAmount)}</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500">Amount</span>
+                        <span className="font-extrabold text-[#1674e8] tabular-nums">{formatKES(totalAmount)}</span>
                       </div>
                     </div>
-                    {paybill.instructions && <p className="mt-2 whitespace-pre-wrap text-muted">{paybill.instructions}</p>}
-                    <p className="mt-2 text-muted">
-                      STK Push is sent after order creation. If it cannot be started, the confirmation screen will provide these PayBill details and a transaction-code form.
-                    </p>
+                    {paybill.instructions && <p className="pt-1 whitespace-pre-wrap text-slate-600">{paybill.instructions}</p>}
                   </div>
                 )}
 
-                {/* Security Badges */}
-                <div className="flex flex-wrap gap-3 pt-2">
-                  <div className="flex items-center gap-2 text-sm text-muted">
-                    <Lock className="h-4 w-4 text-success" />
-                    <span>Secure Payment</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-muted">
-                    <ShieldCheck className="h-4 w-4 text-success" />
-                    <span>PCI DSS Compliant</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-muted">
-                    <CreditCard className="h-4 w-4 text-success" />
-                    <span>Encrypted Transactions</span>
-                  </div>
-                </div>
-
-                {/* Navigation Buttons */}
-                <div className="flex gap-3 pt-2">
+                {/* Mobile Promo Code & Totals Summary Card (before bottom CTA) */}
+                <div className="lg:hidden border-t border-slate-100 pt-4 space-y-4">
+                  {PromoCodeBox}
+                  {PriceBreakdownRows}
                   <button
                     type="button"
-                    onClick={goToPrevStep}
-                    className="btn btn-outline flex-1"
+                    onClick={() => setShowPreview(true)}
+                    className="btn btn-outline w-full !h-10 gap-2 text-xs font-bold"
                   >
-                    <ChevronLeft className="h-5 w-5" />
-                    Back
+                    <Printer className="h-4 w-4" />
+                    Preview Order Summary / Proforma
+                  </button>
+                </div>
+
+                {/* Trust Footer */}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-100 pt-3 text-[11px] font-medium text-slate-500">
+                  <span className="inline-flex items-center gap-1">
+                    <Lock className="h-3.5 w-3.5 text-emerald-600" /> Secure Checkout
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" /> Transparent KSh Pricing
+                  </span>
+                </div>
+              </section>
+            </div>
+
+            {/* RIGHT COLUMN: DESKTOP STICKY ORDER SUMMARY */}
+            <aside className="hidden lg:block">
+              <div className="sticky top-24 rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <h2 className="text-base font-extrabold text-[#101d38]">Order Summary</h2>
+                  <span className="text-xs font-bold text-slate-500">
+                    {totalUnits} {totalUnits === 1 ? 'item' : 'items'}
+                  </span>
+                </div>
+
+                <div className="max-h-60 space-y-2.5 overflow-y-auto pr-1 divide-y divide-slate-100">
+                  {items.map((line) => (
+                    <div key={line.product_id} className="flex items-center gap-3 pt-2.5 first:pt-0">
+                      <img
+                        src={line.image_url || PLACEHOLDER}
+                        alt={line.name}
+                        loading="lazy"
+                        className="h-11 w-11 shrink-0 rounded-lg border border-slate-200 bg-white object-contain p-1"
+                        onError={(e) => {
+                          e.currentTarget.src = PLACEHOLDER
+                        }}
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-semibold text-[#101d38] line-clamp-1">{line.name}</p>
+                        {line.specs && <p className="text-[11px] text-slate-400 truncate">{line.specs}</p>}
+                        <p className="text-[11px] text-slate-500">Qty: {line.quantity}</p>
+                      </div>
+                      <span className="shrink-0 text-xs font-bold text-[#101d38] tabular-nums">
+                        {formatKES(line.unit_price * line.quantity)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="border-t border-slate-100 pt-4">{PromoCodeBox}</div>
+
+                <div className="border-t border-slate-100 pt-4">{PriceBreakdownRows}</div>
+
+                <p className="text-center text-[11px] text-slate-400">
+                  Pending order summary — payment is verified separately.
+                </p>
+
+                <button
+                  type="submit"
+                  disabled={placeOrderDisabled}
+                  className="btn btn-primary w-full !h-12 text-sm font-extrabold shadow-sm"
+                >
+                  {submitting ? 'Placing Order…' : `Place Order · ${formatKES(totalAmount)}`}
+                </button>
+
+                <p className="text-center text-[11px] text-slate-500 leading-relaxed">
+                  By placing your order, you agree to OREMITECH Kenya{' '}
+                  <Link to="/policies/terms" className="text-[#1674e8] hover:underline">
+                    Terms of Service
+                  </Link>{' '}
+                  and{' '}
+                  <Link to="/policies/returns" className="text-[#1674e8] hover:underline">
+                    Returns Policy
+                  </Link>
+                  .
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => setShowPreview(true)}
+                  className="btn btn-outline w-full !h-10 gap-2 text-xs font-bold"
+                >
+                  <Printer className="h-4 w-4" />
+                  Review Order Summary / Proforma
+                </button>
+              </div>
+            </aside>
+          </div>
+
+          {/* Mobile Sticky Bottom Checkout Bar */}
+          <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-xs px-3 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(16,29,56,0.08)]">
+            <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                  Total{isNairobiCounty ? ' (+ delivery TBD)' : ''}
+                </p>
+                <p className="text-base font-extrabold text-[#101d38] tabular-nums truncate">
+                  {formatKES(totalAmount)}
+                </p>
+              </div>
+              <button
+                type="submit"
+                disabled={placeOrderDisabled}
+                className="btn btn-primary !h-11 px-5 text-sm font-extrabold shrink-0"
+              >
+                {submitting ? 'Placing…' : 'Place Order'}
+              </button>
+            </div>
+          </div>
+        </form>
+
+        {/* Proforma Preview Modal */}
+        {showPreview && (
+          <div
+            className="fixed inset-0 z-50 overflow-y-auto bg-black/60 p-3 sm:p-4"
+            onClick={() => setShowPreview(false)}
+            role="dialog"
+            aria-modal="true"
+          >
+            <div className="mx-auto max-w-3xl rounded-xl bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
+                <h2 className="text-sm sm:text-base font-bold text-[#101d38]">Order Summary / Proforma</h2>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => printInvoice(invoicePreview)}
+                    className="btn btn-outline !h-9 text-xs font-bold gap-1.5"
+                  >
+                    <Printer className="h-4 w-4" /> Print / Save PDF
+                  </button>
+                  <button type="button" onClick={() => setShowPreview(false)} className="btn btn-primary !h-9 text-xs font-bold">
+                    Close
                   </button>
                 </div>
               </div>
-            )}
-          </div>
-
-          {/* RIGHT: ORDER SUMMARY */}
-          <div className="lg:col-span-1">
-            <div className="sticky top-24 card p-5 space-y-5" style={{ animation: 'fadeIn 0.3s ease' }}>
-              <h3 className="text-base font-bold text-ink">Order Summary ({items.length} {items.length === 1 ? 'item' : 'items'})</h3>
-
-              <div className="max-h-60 space-y-3 overflow-y-auto border-b border-line pb-4">
-                {items.map((line) => (
-                  <div key={line.product_id} className="flex items-center gap-3">
-                    <img
-                      src={line.image_url || PLACEHOLDER}
-                      alt={line.name}
-                      loading="lazy"
-                      className="h-10 w-10 shrink-0 rounded border border-line bg-white object-contain p-1"
-                      onError={(e) => { e.currentTarget.src = PLACEHOLDER }}
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-muted truncate">{line.name}</p>
-                      <p className="text-xs text-muted">Qty: {line.quantity}</p>
-                    </div>
-                    <span className="shrink-0 font-bold text-ink">
-                      {formatKES(line.unit_price * line.quantity)}
-                    </span>
-                  </div>
-                ))}
+              <div className="p-3 sm:p-4 overflow-x-auto">
+                <InvoiceDocument view={{ ...invoicePreview, isProforma: true }} />
               </div>
-
-              {/* Coupon */}
-              <div>
-                <label className="text-xs font-bold text-muted block mb-2">Promo Code</label>
-                {couponApplied ? (
-                  <div className="flex items-center justify-between gap-2 p-3 bg-success/10 border border-success/20 rounded-lg">
-                    <span className="font-bold text-success text-sm">
-                      {couponApplied.code} applied · -{formatKES(couponApplied.discount)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => { setCouponApplied(null); setCouponCode(''); setCouponError(null) }}
-                      className="text-muted hover:text-error text-lg leading-none"
-                      aria-label="Remove coupon"
-                    >
-                      ×
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex gap-2">
-                    <input
-                      value={couponCode}
-                      onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                      placeholder="Enter code"
-                      className="input flex-1 text-xs font-mono uppercase"
-                    />
-                    <button
-                      type="button"
-                      onClick={applyCoupon}
-                      disabled={couponLoading}
-                      className="btn btn-outline !h-11 px-3 text-xs font-bold disabled:opacity-50"
-                    >
-                      {couponLoading ? '…' : 'Apply'}
-                    </button>
-                  </div>
-                )}
-                {couponError && <p className="mt-1 text-xs font-semibold text-error">{couponError}</p>}
-              </div>
-
-              {/* Price Breakdown */}
-              <div className="space-y-3 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted">Items Subtotal</span>
-                  <span className="font-bold text-ink">{formatKES(subtotal)}</span>
-                </div>
-                {couponApplied && (
-                  <div className="flex justify-between text-success">
-                    <span>Discount ({couponApplied.code})</span>
-                    <span className="font-bold">-{formatKES(couponApplied.discount)}</span>
-                  </div>
-                )}
-                {deliverySupported && deliveryZone && (
-                  <div className="flex justify-between">
-                    <span className="text-muted">Delivery ({deliveryZone})</span>
-                    {isNairobiCounty ? (
-                      <span className="font-bold text-warning">TBD — confirmed after order</span>
-                    ) : (
-                      <span className="font-bold text-ink">{formatKES(deliveryFee)}</span>
-                    )}
-                  </div>
-                )}
-                {!deliverySupported && deliveryMessage && (
-                  <div className="flex justify-between text-xs text-error">
-                    <span>Delivery</span>
-                    <span className="font-bold text-error">{deliveryMessage}</span>
-                  </div>
-                )}
-                {!deliverySupported && !deliveryMessage && feeCalculating && (
-                  <div className="flex justify-between text-xs text-muted">
-                    <span>Delivery</span>
-                    <span className="font-bold text-muted">Calculating…</span>
-                  </div>
-                )}
-                <div className="flex justify-between border-t border-line pt-3 text-lg font-extrabold text-ink">
-                  <span>Total</span>
-                  <span className="text-primary">{formatKES(totalAmount)}</span>
-                </div>
-              </div>
-
-              <p className="text-[10px] text-muted text-center">
-                This is a payment-pending document, not proof of payment.
-              </p>
-
-              {/* Place Order Button */}
-              <button
-                type="button"
-                onClick={handleSubmit}
-                disabled={loading || submitting || feeCalculating || !canProceedFromAddress() || selectedPaymentMode === 'none' || (isNairobiCounty && !customerConfirmsDeliveryFee)}
-                className="btn btn-primary w-full gap-2 text-base !h-12"
-              >
-                {loading || submitting ? 'Placing Order…' : 'Confirm Order'}
-              </button>
-
-              <p className="text-center text-[10px] text-muted">
-                By placing your order, you agree to OREMITECH Kenya{' '}
-                <Link to="/policies/terms" className="text-primary hover:underline">Terms of Service</Link>{' '}
-                and{' '}
-                <Link to="/policies/returns" className="text-primary hover:underline">Returns Policy</Link>
-              </p>
-
-              {/* Proforma Preview Button */}
-              <button
-                type="button"
-                onClick={() => setShowPreview(true)}
-                className="btn btn-outline w-full gap-2"
-              >
-                <Printer className="h-5 w-5" />
-                Review Order Summary / Proforma
-              </button>
             </div>
           </div>
-        </div>
+        )}
       </div>
-
-      {/* Mobile Sticky Bottom Bar */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-line shadow-lg p-3 z-50">
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={loading || submitting || feeCalculating || !canProceedFromAddress() || selectedPaymentMode === 'none' || (isNairobiCounty && !customerConfirmsDeliveryFee)}
-            className="btn btn-primary w-full gap-2 text-base !h-12"
-          >
-          {loading || submitting ? 'Placing Order…' : `Confirm Order - ${formatKES(totalAmount)}`}
-        </button>
-      </div>
-
-      {/* Mobile Bottom Padding */}
-      <div className="lg:hidden h-20" />
-
-      {/* Proforma Preview Modal */}
-      {showPreview && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 p-4" onClick={() => setShowPreview(false)} role="dialog" aria-modal="true">
-          <div className="bg-white rounded-lg max-w-3xl mx-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-4 py-3 border-b border-line">
-              <h2 className="text-base font-semibold text-ink">Order summary</h2>
-              <div className="flex gap-2">
-                <button type="button" onClick={() => printInvoice(invoicePreview)} className="btn btn-outline !h-9 text-xs font-bold gap-2">
-                  <Printer className="h-4 w-4" /> Print / Save PDF
-                </button>
-                <button type="button" onClick={() => setShowPreview(false)} className="btn btn-primary !h-9 text-xs font-bold">Close</button>
-              </div>
-            </div>
-            <div className="p-4">
-              <InvoiceDocument view={{ ...invoicePreview, isProforma: true }} />
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

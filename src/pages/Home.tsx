@@ -5,10 +5,10 @@ import type { CatalogueProduct } from '@/lib/domain'
 import RecentlyViewed from '@/components/RecentlyViewed'
 import ShopByCategory from '@/components/ShopByCategory'
 import HeroSlider from '@/components/HeroSlider'
-import CollectionSection, { CountdownPill } from '@/components/CollectionSection'
+import CollectionSection from '@/components/CollectionSection'
+import BrandStrip from '@/components/BrandStrip'
 import { getSupabase } from '@/lib/supabase'
-import { Truck, ShieldCheck, BadgeCheck, ChevronRight, Zap, CreditCard } from 'lucide-react'
-import { formatKES } from '@/lib/commerce'
+import { Truck, ShieldCheck, BadgeCheck, ChevronRight, CreditCard } from 'lucide-react'
 import { CORE_CATEGORIES, normalizeCategorySlug } from '@/lib/categories'
 
 const C = {
@@ -17,7 +17,7 @@ const C = {
   pale: '#EAF2FF',
   neutral: '#F8FAFC',
   tint: '#E9EEF6',
-  navy: '#101828',
+  navy: '#101820',
   electric: '#087BFF',
   amber: '#F59E0B',
   jumiaBg: '#F1F1F2',
@@ -39,7 +39,7 @@ const PLACEHOLDER = '/images/products/laptop-placeholder.svg'
 const CATEGORY_CARDS = [
   { slug: 'laptops', name: 'Laptops', desc: 'Business, student & gaming', to: '/shop?category=laptops', image: 'https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=600&h=400&fit=crop' },
   { slug: 'desktops', name: 'Desktops & Workstations', desc: 'Towers & all-in-one PCs', to: '/shop?category=desktops', image: 'https://images.unsplash.com/photo-1526336618465-29325072796e?w=600&h=400&fit=crop' },
-  { slug: 'monitors', name: 'Monitors & Displays', desc: 'Full HD, QHD & 4K', to: '/shop?category=monitors', image: 'https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?w=600&h=400&fit=crop' },
+  { slug: 'monitors', name: 'Monitors & Displays', desc: 'Full HD, QHD & 4K', to: '/shop?category=monitors', image: 'https://images.unsplash.com/photo-1527443224154-c4a3942d43acf?w=600&h=400&fit=crop' },
   { slug: 'storage-devices', name: 'Storage & SSDs', desc: 'NVMe, SATA & external', to: '/shop?category=storage-devices', image: 'https://images.unsplash.com/photo-1591447883140-5e24bf4d4383?w=600&h=400&fit=crop' },
   { slug: 'computer-accessories', name: 'Accessories', desc: 'Chargers, bags & docks', to: '/shop?category=computer-accessories', image: 'https://images.unsplash.com/photo-1588977373148-f26929ba35cf?w=600&h=400&fit=crop' },
   { slug: 'input-devices', name: 'Keyboards & Mice', desc: 'Wireless & mechanical', to: '/shop?category=input-devices', image: 'https://images.unsplash.com/photo-1587829741301-dc798b93a407?w=600&h=400&fit=crop' },
@@ -186,6 +186,22 @@ export default function Home() {
     }))
     .filter((s) => s.items.length > 0)
 
+  const promoProducts: CatalogueProduct[] =
+    flashSales.length > 0
+      ? flashSales
+          .map((f) => {
+            const p = published.find((x) => x.id === f.product_id)
+            if (!p || seen.has(p.id)) return null
+            seen.add(p.id)
+            return {
+              ...p,
+              selling_price: Number(f.promo_price) || p.selling_price,
+              comparison_price: Math.max(Number(p.comparison_price) || 0, p.selling_price),
+            }
+          })
+          .filter((p): p is CatalogueProduct => p !== null)
+      : []
+
   const repImage = (slug: string) =>
     published.find((p) => normalizeCategorySlug(p.category_slug) === slug && p.image_url)?.image_url || PLACEHOLDER
 
@@ -198,16 +214,16 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F1F1F2] pb-20 sm:pb-16">
+    <div className="min-h-screen bg-[#F1F1F2] pb-20 sm:pb-12">
       {/* 1. HERO */}
       <HeroSlider />
 
-      {/* 2. SLIM ASSURANCE STRIP (Jumia / AliExpress Trust Bar) */}
-      <div className="wrap mt-4">
-        <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-line bg-white p-3 shadow-xs sm:grid-cols-4 sm:gap-4">
+      {/* 2. SLIM ASSURANCE STRIP */}
+      <div className="wrap mt-2.5 sm:mt-3">
+        <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-line bg-white p-2.5 shadow-xs sm:grid-cols-4 sm:gap-4 sm:p-3">
           <div className="flex items-center gap-2.5">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-              <BadgeCheck className="h-5 w-5" />
+            <span className="grid h-8 w-8 sm:h-9 sm:w-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+              <BadgeCheck className="h-4 w-4 sm:h-5 sm:w-5" />
             </span>
             <div className="min-w-0">
               <p className="truncate text-xs font-extrabold text-ink">Verified Tech Specs</p>
@@ -215,8 +231,8 @@ export default function Home() {
             </div>
           </div>
           <div className="flex items-center gap-2.5">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-50 text-success">
-              <Truck className="h-5 w-5" />
+            <span className="grid h-8 w-8 sm:h-9 sm:w-9 shrink-0 place-items-center rounded-lg bg-emerald-50 text-success">
+              <Truck className="h-4 w-4 sm:h-5 sm:w-5" />
             </span>
             <div className="min-w-0">
               <p className="truncate text-xs font-extrabold text-ink">Nationwide Delivery</p>
@@ -224,8 +240,8 @@ export default function Home() {
             </div>
           </div>
           <div className="flex items-center gap-2.5">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-amber-50 text-amber-600">
-              <CreditCard className="h-5 w-5" />
+            <span className="grid h-8 w-8 sm:h-9 sm:w-9 shrink-0 place-items-center rounded-lg bg-amber-50 text-amber-600">
+              <CreditCard className="h-4 w-4 sm:h-5 sm:w-5" />
             </span>
             <div className="min-w-0">
               <p className="truncate text-xs font-extrabold text-ink">M-PESA &amp; COD</p>
@@ -233,8 +249,8 @@ export default function Home() {
             </div>
           </div>
           <div className="flex items-center gap-2.5">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-cyan/10 text-sky-700">
-              <ShieldCheck className="h-5 w-5" />
+            <span className="grid h-8 w-8 sm:h-9 sm:w-9 shrink-0 place-items-center rounded-lg bg-cyan/10 text-sky-700">
+              <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5" />
             </span>
             <div className="min-w-0">
               <p className="truncate text-xs font-extrabold text-ink">Order Tracking</p>
@@ -301,10 +317,10 @@ export default function Home() {
         />
       )}
 
-      {/* 8. STICKY SCROLLING CATEGORY JUMP BAR (colorful active category title while scrolling) */}
+      {/* 8. STICKY SCROLLING CATEGORY JUMP BAR */}
       {categorySections.length > 0 && (
-        <div className="sticky top-[104px] md:top-[126px] z-30 mt-6 border-y border-line bg-white/95 backdrop-blur-md shadow-xs">
-          <div className="wrap flex items-center gap-2 overflow-x-auto no-scrollbar py-2.5">
+        <div className="sticky top-[128px] md:top-[84px] z-30 mt-3.5 sm:mt-4 border-y border-line bg-white/95 backdrop-blur-md shadow-xs">
+          <div className="wrap flex items-center gap-2 overflow-x-auto no-scrollbar py-2">
             <span className="shrink-0 text-[10px] font-extrabold uppercase tracking-wider text-muted">
               Browse:
             </span>
@@ -315,7 +331,7 @@ export default function Home() {
                   key={sec.key}
                   type="button"
                   onClick={() => scrollToCategory(sec.key)}
-                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-all whitespace-nowrap ${
+                  className={`shrink-0 rounded-full px-3.5 py-1 text-xs font-extrabold transition-all whitespace-nowrap ${
                     active ? 'text-white shadow-sm scale-[1.02]' : 'border border-line bg-page text-ink hover:border-primary/40'
                   }`}
                   style={active ? { background: sec.headerGradient } : undefined}
@@ -328,7 +344,7 @@ export default function Home() {
         </div>
       )}
 
-      {/* 9. CATEGORY SECTIONS — each with clean colored gradient title header */}
+      {/* 9. CATEGORY SECTIONS */}
       {categorySections.map((section) => (
         <CollectionSection
           key={section.key}
@@ -373,7 +389,7 @@ export default function Home() {
         return (
           <div key={section.id}>
             {section.banner_image && section.layout === 'banner' && (
-              <div className="wrap mt-6">
+              <div className="wrap mt-3.5 sm:mt-4">
                 <Link to={section.banner_link || '/shop'} className="block overflow-hidden rounded-xl border border-line shadow-xs">
                   <img src={section.banner_image} alt={section.title} loading="lazy" className="max-h-72 w-full object-cover" />
                 </Link>
@@ -395,11 +411,11 @@ export default function Home() {
         )
       })}
 
-      {/* 12. POPULAR CATEGORIES GRID (canonical core categories only — no broken slugs) */}
-      <section className="wrap mt-8">
+      {/* 12. POPULAR CATEGORIES GRID */}
+      <section className="wrap mt-3.5 sm:mt-4">
         <div className="overflow-hidden rounded-xl border border-line bg-white shadow-xs">
           <div
-            className="flex items-center justify-between gap-3 px-4 py-3 text-white"
+            className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-white sm:px-4"
             style={{ background: 'linear-gradient(90deg, #101820 0%, #087BFF 100%)' }}
           >
             <div>
@@ -410,12 +426,12 @@ export default function Home() {
               All categories →
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-3 p-3 sm:grid-cols-3 sm:p-4 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-2.5 p-2.5 sm:grid-cols-3 sm:gap-3 sm:p-3.5 lg:grid-cols-6">
             {CATEGORY_CARDS.map((cat) => (
               <Link
                 key={cat.slug}
                 to={cat.to}
-                className="group flex flex-col overflow-hidden rounded-xl border border-line bg-white text-left shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-primary hover:shadow-md"
+                className="group flex flex-col overflow-hidden rounded-xl border border-line bg-white text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary hover:shadow-md"
               >
                 <div className="aspect-[4/3] w-full overflow-hidden border-b border-line bg-slate-50">
                   <img
@@ -428,7 +444,7 @@ export default function Home() {
                     }}
                   />
                 </div>
-                <div className="p-3">
+                <div className="p-2.5 sm:p-3">
                   <p className="font-display text-xs font-bold text-ink group-hover:text-primary">{cat.name}</p>
                   <p className="mt-0.5 text-[10px] text-muted line-clamp-1">{cat.desc}</p>
                 </div>
@@ -439,49 +455,52 @@ export default function Home() {
       </section>
 
       {/* 13. SHOP BY TOP BRANDS */}
-      <section className="wrap mt-8">
-        <div className="rounded-xl border border-ink/10 bg-tint p-3 shadow-xs sm:p-4">
-          <div className="flex items-center justify-between gap-3 pb-3">
+      <section className="wrap mt-3.5 sm:mt-4">
+        <div className="rounded-xl border border-ink/10 bg-tint p-3 shadow-xs sm:p-3.5">
+          <div className="flex items-center justify-between gap-3 pb-2.5">
             <div className="min-w-0">
-              <h2 className="inline-flex rounded-lg bg-primary px-3 py-1.5 font-display text-base font-extrabold text-white shadow-xs sm:text-lg">
+              <h2 className="inline-flex rounded-lg bg-primary px-3 py-1 font-display text-base font-extrabold text-white shadow-xs sm:text-lg">
                 Shop by Brand
               </h2>
-              <p className="mt-1.5 truncate text-[11px] text-muted sm:text-xs">Leading enterprise and consumer electronics manufacturers.</p>
+              <p className="mt-1 truncate text-[11px] text-muted sm:text-xs">Leading enterprise and consumer electronics manufacturers.</p>
             </div>
             <Link to="/shop" className="link-pill">All brands →</Link>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
             {TOP_BRANDS.map((b) => (
               <Link
                 key={b.slug}
                 to={`/shop?brand=${b.slug}`}
-                className="flex items-center justify-between rounded-xl border border-line bg-white p-3.5 shadow-xs transition hover:border-primary hover:shadow-sm"
+                className="flex items-center justify-between rounded-xl border border-line bg-white p-3 shadow-xs transition hover:border-primary hover:shadow-sm"
               >
-                <div>
+                <div className="min-w-0">
                   <p className="font-display text-sm font-bold text-ink">{b.name}</p>
-                  <p className="text-[10px] text-muted">{b.tag}</p>
+                  <p className="text-[10px] text-muted truncate">{b.tag}</p>
                 </div>
-                <ChevronRight className="h-4 w-4 text-slate-400" />
+                <ChevronRight className="h-4 w-4 text-slate-400 shrink-0" />
               </Link>
             ))}
           </div>
         </div>
       </section>
 
-      {/* 14. SHOP BY USE (collections — database-driven) */}
+      {/* 13b. MOVING BRAND STRIP */}
+      <BrandStrip />
+
+      {/* 14. SHOP BY USE */}
       {collections.length > 0 && (
-        <section className="wrap mt-8">
-          <div className="rounded-xl border border-line bg-white p-3 shadow-xs sm:p-4">
-            <div className="flex items-center justify-between gap-3 pb-3">
+        <section className="wrap mt-3.5 sm:mt-4">
+          <div className="rounded-xl border border-line bg-white p-3 shadow-xs sm:p-3.5">
+            <div className="flex items-center justify-between gap-3 pb-2.5">
               <div className="min-w-0">
-                <h2 className="inline-flex rounded-lg bg-ink px-3 py-1.5 font-display text-base font-extrabold text-white shadow-xs sm:text-lg">
+                <h2 className="inline-flex rounded-lg bg-ink px-3 py-1 font-display text-base font-extrabold text-white shadow-xs sm:text-lg">
                   Shop by Use
                 </h2>
-                <p className="mt-1.5 truncate text-[11px] text-muted sm:text-xs">Find the right device for how you work and study.</p>
+                <p className="mt-1 truncate text-[11px] text-muted sm:text-xs">Find the right device for how you work and study.</p>
               </div>
               <Link to="/shop" className="link-pill">Shop all →</Link>
             </div>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
               {collections.map((u) => {
                 const count = published.filter((p) => Array.isArray(p.collections) && p.collections.includes(u.name)).length
                 if (count === 0) return null
@@ -489,9 +508,9 @@ export default function Home() {
                   <Link
                     key={u.slug}
                     to={`/shop?collection=${u.slug}`}
-                    className="group flex items-center gap-3 rounded-xl border border-line bg-white p-3 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary hover:shadow-md"
+                    className="group flex items-center gap-2.5 sm:gap-3 rounded-xl border border-line bg-white p-2.5 sm:p-3 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary hover:shadow-md"
                   >
-                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-line bg-slate-50">
+                    <div className="h-14 w-14 sm:h-16 sm:w-16 shrink-0 overflow-hidden rounded-lg border border-line bg-slate-50">
                       <img
                         src={u.image_url || repImage('laptops') || PLACEHOLDER}
                         alt={u.name}
@@ -503,7 +522,7 @@ export default function Home() {
                       />
                     </div>
                     <div className="min-w-0">
-                      <p className="font-display text-sm font-bold text-ink group-hover:text-primary">{u.name}</p>
+                      <p className="font-display text-xs sm:text-sm font-bold text-ink group-hover:text-primary truncate">{u.name}</p>
                       <p className="mt-0.5 text-[11px] text-muted line-clamp-2">{u.description}</p>
                       <span className="text-[10px] font-bold text-muted">{count} product{count !== 1 ? 's' : ''}</span>
                     </div>
@@ -515,72 +534,29 @@ export default function Home() {
         </section>
       )}
 
-      {/* 15. FLASH SALES */}
-      {flashSales.length > 0 && (
-        <section className="wrap mt-8">
-          <div className="rounded-xl border border-white/10 p-4 shadow-xs sm:p-5" style={{ background: C.navy }}>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <span className="h-7 w-1.5 shrink-0 rounded-full" style={{ background: C.amber }} aria-hidden="true" />
-                <div className="min-w-0">
-                  <h2 className="flex items-center gap-1.5 truncate font-display text-lg font-extrabold text-white sm:text-xl">
-                    <Zap className="h-4 w-4" style={{ color: C.amber }} /> Flash Sales
-                  </h2>
-                  <p className="truncate text-[11px] text-slate-300 sm:text-xs">Limited-time prices while the timer runs.</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <CountdownPill endsAt={flashSales[0].ends_at} dark />
-                <Link to="/shop?offers=1" className="inline-flex min-h-9 items-center gap-1 rounded-full bg-white px-3.5 text-xs font-extrabold text-primary">
-                  All offers <ChevronRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </div>
-            <div className="product-row-track mt-4">
-              {flashSales.map((f) => {
-                const p = published.find((x) => x.id === f.product_id)
-                if (!p || seen.has(p.id)) return null
-                seen.add(p.id)
-                return (
-                  <div key={f.id} className="product-row-card">
-                    <div className="market-card group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-white shadow-xs">
-                      <Link to={`/product/${p.slug}`} className="relative block aspect-square border-b border-line bg-white p-3">
-                        <img
-                          src={p.image_url || PLACEHOLDER}
-                          alt={p.name}
-                          loading="lazy"
-                          className="h-full w-full object-contain"
-                          onError={(e) => {
-                            e.currentTarget.src = PLACEHOLDER
-                          }}
-                        />
-                      </Link>
-                      <div className="flex flex-1 flex-col gap-1.5 p-3">
-                        <Link to={`/product/${p.slug}`} className="line-clamp-2 min-h-[2.4em] text-xs font-semibold text-ink hover:text-primary">
-                          {p.name}
-                        </Link>
-                        <div className="flex items-baseline gap-1.5">
-                          <span className="text-base font-extrabold text-ink">{formatKES(f.promo_price)}</span>
-                          <span className="text-[11px] text-muted line-through">{formatKES(p.selling_price)}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        </section>
+      {/* 15. FLASH SALES (consistent ProductCard + countdown) */}
+      {promoProducts.length > 0 && (
+        <CollectionSection
+          title="Flash Sales"
+          subtitle="Limited-time prices while the timer runs."
+          to="/shop?offers=1"
+          ctaLabel="All offers"
+          products={promoProducts}
+          background={C.navy}
+          headerGradient="linear-gradient(90deg, #101820 0%, #DC2626 100%)"
+          accentColor={C.amber}
+          countdownEndsAt={flashSales[0]?.ends_at}
+        />
       )}
 
       <RecentlyViewed />
 
-      <div className="wrap mt-8">
-        <div className="flex flex-col gap-3 rounded-xl border border-line bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-muted">Questions about an order or a product?</p>
+      <div className="wrap mt-3.5 sm:mt-4">
+        <div className="flex flex-col gap-3 rounded-xl border border-line bg-white p-3.5 sm:p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs sm:text-sm text-muted">Questions about an order or a product?</p>
           <Link
             to="/contact"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-extrabold text-white transition-colors hover:bg-primary-hover"
+            className="inline-flex w-fit items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-extrabold text-white transition-colors hover:bg-primary-hover"
           >
             Contact Us →
           </Link>
@@ -588,34 +564,34 @@ export default function Home() {
       </div>
 
       {/* EDUCATIONAL / BUYING GUIDES */}
-      <section className="wrap mt-8">
-        <div className="rounded-xl border border-line bg-white p-6 shadow-xs sm:p-8">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <section className="wrap mt-3.5 sm:mt-4">
+        <div className="rounded-xl border border-line bg-white p-4 shadow-xs sm:p-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="font-display text-xl font-bold text-ink">Learn &amp; Buy Smarter</h2>
-              <p className="mt-1 text-xs text-muted">Guides and answers to help you choose the right laptop, storage and accessories.</p>
+              <h2 className="font-display text-lg sm:text-xl font-bold text-ink">Learn &amp; Buy Smarter</h2>
+              <p className="mt-0.5 text-xs text-muted">Guides and answers to help you choose the right laptop, storage and accessories.</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link to="/laptop-finder" className="btn btn-primary !h-10 text-xs font-bold">Laptop Finder</Link>
-              <Link to="/blog" className="btn btn-primary !h-10 text-xs font-bold">Visit the Blog</Link>
-              <Link to="/faq" className="btn btn-outline !h-10 text-xs font-bold">Buying FAQs</Link>
+              <Link to="/laptop-finder" className="btn btn-primary !h-9 text-xs font-bold">Laptop Finder</Link>
+              <Link to="/blog" className="btn btn-primary !h-9 text-xs font-bold">Visit the Blog</Link>
+              <Link to="/faq" className="btn btn-outline !h-9 text-xs font-bold">Buying FAQs</Link>
             </div>
           </div>
         </div>
       </section>
 
       {/* WHY CHOOSE OREMITECH */}
-      <section className="wrap mt-8">
-        <div className="rounded-xl border border-line bg-white p-6 shadow-xs sm:p-8">
-          <div className="mx-auto mb-8 max-w-xl text-center">
-            <h2 className="font-display text-xl font-bold text-ink">Why Buy From OREMITECH?</h2>
+      <section className="wrap mt-3.5 sm:mt-4">
+        <div className="rounded-xl border border-line bg-white p-4 shadow-xs sm:p-6">
+          <div className="mx-auto mb-5 max-w-xl text-center">
+            <h2 className="font-display text-lg sm:text-xl font-bold text-ink">Why Buy From OREMITECH?</h2>
             <p className="mt-1 text-xs text-muted">Kenyan technology marketplace committed to verified hardware specifications and transparent pricing.</p>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-3">
-            <div className="flex items-start gap-4">
-              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-blue-50 text-primary">
-                <BadgeCheck className="h-6 w-6" />
+          <div className="grid gap-5 md:grid-cols-3">
+            <div className="flex items-start gap-3.5">
+              <div className="grid h-10 w-10 sm:h-11 sm:w-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-primary">
+                <BadgeCheck className="h-5 w-5" />
               </div>
               <div>
                 <h3 className="font-display text-sm font-bold text-ink">Verified Specifications</h3>
@@ -625,9 +601,9 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="flex items-start gap-4">
-              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-slate-100 text-ink">
-                <Truck className="h-6 w-6" />
+            <div className="flex items-start gap-3.5">
+              <div className="grid h-10 w-10 sm:h-11 sm:w-11 shrink-0 place-items-center rounded-xl bg-slate-100 text-ink">
+                <Truck className="h-5 w-5" />
               </div>
               <div>
                 <h3 className="font-display text-sm font-bold text-ink">Delivery Options at Checkout</h3>
@@ -637,9 +613,9 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="flex items-start gap-4">
-              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-blue-50 text-primary">
-                <ShieldCheck className="h-6 w-6" />
+            <div className="flex items-start gap-3.5">
+              <div className="grid h-10 w-10 sm:h-11 sm:w-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-primary">
+                <ShieldCheck className="h-5 w-5" />
               </div>
               <div>
                 <h3 className="font-display text-sm font-bold text-ink">Clear Order Tracking</h3>
@@ -657,11 +633,11 @@ export default function Home() {
 
 function HomeSkeleton() {
   return (
-    <div className="wrap mt-8">
+    <div className="wrap mt-3.5 sm:mt-4">
       <div className="rounded-xl border border-line bg-white p-3 shadow-xs sm:p-4">
         <div className="h-6 w-40 rounded bg-slate-200" />
         <p className="mt-2 text-xs text-muted">Loading products…</p>
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="overflow-hidden rounded-xl border border-line bg-white">
               <div className="aspect-square w-full bg-slate-100" />

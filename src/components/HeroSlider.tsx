@@ -169,6 +169,20 @@ export default function HeroSlider({ slides: slidesProp }: { slides?: HeroSlideD
     touchStartX.current = null
   }
 
+  // Track which slides have been rendered (for lazy loading on desktop)
+  const [renderedIndexes, setRenderedIndexes] = useState<Set<number>>(new Set([0]))
+  
+  // Add index to rendered set when it becomes visible
+  useEffect(() => {
+    setRenderedIndexes(prev => {
+      const next = new Set(prev)
+      next.add(index)
+      // Also pre-render next slide for smooth transition
+      next.add((index + 1) % count)
+      return next
+    })
+  }, [index, count])
+
   if (count === 0) return null
 
   return (
@@ -205,15 +219,17 @@ export default function HeroSlider({ slides: slidesProp }: { slides?: HeroSlideD
         {/* TABLET / DESKTOP (>=sm): crossfade + arrows */}
         <div className="hidden sm:block">
           <div className="relative h-[300px] lg:h-[380px]">
-            {slides.map((s, i) => (
-              <div
-                key={s.id}
-                className={`absolute inset-0 transition-opacity duration-500 ${i === index ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'}`}
-                aria-hidden={i !== index}
-              >
-                {renderSlide(s, false)}
-              </div>
-            ))}
+            {slides.map((s, i) => 
+              renderedIndexes.has(i) ? (
+                <div
+                  key={s.id}
+                  className={`absolute inset-0 transition-opacity duration-500 ${i === index ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'}`}
+                  aria-hidden={i !== index}
+                >
+                  {renderSlide(s, false)}
+                </div>
+              ) : null
+            )}
           </div>
 
           {count > 1 && (
@@ -291,14 +307,35 @@ export default function HeroSlider({ slides: slidesProp }: { slides?: HeroSlideD
   }
 
   function renderImage(s: HeroSlideData, mobile: boolean) {
+    // Mobile: ~780px wide, Desktop: full width. Use 780x439 (16:9) as reference.
+    const imgWidth = mobile ? 780 : 1200
+    const imgHeight = mobile ? 439 : 675
     return (
       <Link to={s.link} className={mobile ? 'relative block w-full' : 'relative block h-full w-full'}>
         {mobile ? (
-          <img src={s.mobile_image || s.image} alt={s.title} loading="eager" decoding="async" className="h-auto w-full" />
+          <img 
+            src={s.mobile_image || s.image} 
+            alt={s.title} 
+            loading="eager" 
+            decoding="async" 
+            fetchPriority="high" 
+            width={imgWidth}
+            height={imgHeight}
+            className="h-auto w-full" 
+          />
         ) : (
           <picture>
             {s.mobile_image && <source media="(max-width: 640px)" srcSet={s.mobile_image} />}
-            <img src={s.image} alt={s.title} loading="eager" decoding="async" className="h-full w-full object-cover" />
+            <img 
+              src={s.image} 
+              alt={s.title} 
+              loading="eager" 
+              decoding="async" 
+              fetchPriority="high" 
+              width={imgWidth}
+              height={imgHeight}
+              className="h-full w-full object-cover" 
+            />
           </picture>
         )}
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/35 p-4 text-center text-white">
@@ -334,7 +371,7 @@ export default function HeroSlider({ slides: slidesProp }: { slides?: HeroSlideD
         </div>
         <div className="relative hidden lg:flex lg:w-[46%] items-center justify-center bg-black/20 p-6">
           {s.image ? (
-            <img src={s.image} alt={s.title} className="h-full w-full object-contain" />
+            <img src={s.image} alt={s.title} loading="eager" decoding="async" fetchPriority="high" className="h-full w-full object-contain" />
           ) : products.length === 1 ? (
             <div className="relative flex flex-col items-center">
               <div className="absolute h-40 w-40 rounded-full bg-white/10 blur-2xl" />

@@ -17,6 +17,7 @@ const fallback: PublicSettings = {
   payment_announcement_enabled: 'true',
   payment_announcement_title: 'Secure Payment Options Coming Soon',
   payment_announcement_body: "We're putting the finishing touches on our payment options to make shopping with OREMITECH even more convenient. In the meantime, you can explore our products and add your favourites to your shopping cart. Your cart will remain saved so you can continue when checkout becomes available.",
+  menu_links: '[]',
 }
 
 interface SettingsState {
