@@ -117,7 +117,7 @@ export default function ProductCard({ product, priority = false }: { product: Ca
       </div>
 
       {/* Product Information */}
-      <div className="flex flex-1 flex-col gap-1.5 p-3">
+       <div className="flex flex-1 flex-col gap-1.5 p-3">
         {/* Brand + Category */}
         <div className="flex items-center justify-between gap-1 text-[10px] font-extrabold uppercase tracking-wider text-muted">
           <span className="truncate">{product.brand_name || 'Verified'}</span>
@@ -129,18 +129,18 @@ export default function ProductCard({ product, priority = false }: { product: Ca
         </div>
 
         {/* Title */}
-        <h3 className="line-clamp-2 min-h-[3rem] text-xs font-semibold leading-snug text-ink sm:text-sm">
+        <h3 className="line-clamp-2 min-h-[2.5rem] text-xs font-semibold leading-snug text-ink sm:min-h-[3rem] sm:text-sm">
           <Link to={`/product/${product.slug}`} className="transition-colors hover:text-primary">
             {product.name}
           </Link>
         </h3>
 
         {/* Rating stars */}
-        <RatingStars rating={product.rating} count={product.review_count} starClass="h-3 w-3" />
+        <RatingStars rating={product.rating} count={product.review_count} starClass="h-3 w-3 sm:h-3.5 sm:w-3.5" />
 
         {/* Hardware Specifications Snippet */}
         {specs && (
-          <p className="line-clamp-1 rounded border border-primary/10 bg-primary/5 px-2 py-1 text-[11px] font-medium text-primary">
+          <p className="line-clamp-1 rounded border border-primary/10 bg-primary/5 px-2 py-1 text-[10px] font-medium text-primary sm:text-[11px]">
             {specs}
           </p>
         )}
@@ -152,13 +152,8 @@ export default function ProductCard({ product, priority = false }: { product: Ca
               {formatKES(product.selling_price)}
             </span>
             {product.comparison_price && product.comparison_price > product.selling_price && (
-              <span className="text-sm text-muted line-through tabular-nums">
+              <span className="text-xs text-muted line-through tabular-nums sm:text-sm">
                 {formatKES(product.comparison_price)}
-              </span>
-            )}
-            {savings > 0 && (
-              <span className="inline-flex items-center gap-1 font-bold text-jumia-red">
-                Save {formatKES(savings)}
               </span>
             )}
           </div>
@@ -179,17 +174,15 @@ export default function ProductCard({ product, priority = false }: { product: Ca
           type="button"
           onClick={handleAddToCart}
           disabled={isOut}
-          className={`mt-1.5 flex h-11 w-full items-center justify-center gap-1.5 rounded-lg text-xs font-black transition-all active:scale-[0.98] ${
-            isOut
-              ? 'cursor-not-allowed bg-slate-100 text-slate-400'
-              : added
-                ? 'bg-jumia-green text-white shadow-xs'
-                : 'bg-primary text-white shadow-xs hover:bg-primary-hover'
-          }`}
+          className={`mt-2 flex h-9 w-full items-center justify-center gap-1.5 rounded-lg text-[11px] font-black transition-all active:scale-[0.98] sm:h-11 sm:text-xs`}
+          style={{
+            backgroundColor: isOut ? '#E2E8F0' : added ? '#10B981' : undefined,
+            color: isOut ? '#94A3B8' : added ? '#FFFFFF' : undefined
+          }}
         >
           {added ? (
             <>
-              <Check className="h-3.5 w-3.5" /> Added to Cart
+              <Check className="h-3.5 w-3.5" /> Added
             </>
           ) : (
             <>

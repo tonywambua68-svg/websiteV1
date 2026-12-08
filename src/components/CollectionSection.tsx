@@ -148,7 +148,7 @@ export default function CollectionSection({
 
         {/* Product List */}
         <div className="p-3 sm:p-4">
-          {asCarousel ? (
+          {asCarousel && typeof window !== 'undefined' && window.innerWidth >= 640 ? (
             <div ref={trackRef} className="product-row-track">
               {products.map((p, i) => (
                 <div key={p.id} className="product-row-card">

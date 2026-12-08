@@ -196,7 +196,8 @@ export default function AdminBusinessEnquiries() {
         h2{font-size:15px;margin:22px 0 6px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
         table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #E2E8F0;padding:8px;text-align:left}
         th{background:#F4F6F8;font-size:11px;text-transform:uppercase;color:#64748B}
-        .totals{margin-top:14px;margin-left:auto;width:280px}.totals div{display:flex;justify-content:space-between;padding:5px 0}
+        .totals{margin-top:14px;margin-left:auto;width:100%;max-width:280px}.totals 
+div{display:flex;justify-content:space-between;padding:5px 0}
         .grand{font-weight:800;font-size:15px;border-top:2px solid #101820;margin-top:4px;padding-top:8px}
         .foot{margin-top:28px;border-top:1px solid #E2E8F0;padding-top:12px;font-size:11px;color:#64748B}
         @media print{body{padding:0}}

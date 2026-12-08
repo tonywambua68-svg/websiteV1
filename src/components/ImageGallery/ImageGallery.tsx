@@ -378,31 +378,31 @@ export default function ImageGallery({ images, mainImg, setMainImg, onZoomOpen, 
             </>
           )}
 
-          <div
-            className="relative max-w-[90vw] max-h-[85vh]"
-            onClick={(e) => e.stopPropagation()}
-            onMouseDown={handleLightboxPanStart}
-            onMouseMove={handleLightboxPanMove}
-            onMouseUp={handleLightboxPanEnd}
-            onMouseLeave={handleLightboxPanEnd}
-            onTouchStart={handleLightboxPanStart}
-            onTouchMove={handleLightboxPanMove}
-            onTouchEnd={handleLightboxPanEnd}
-            onWheel={handleLightboxWheel}
-          >
-            <img
-              src={images[lightboxIndex].url}
-              alt={images[lightboxIndex].alt}
-              className="max-w-full max-h-[80vh] object-contain rounded-lg"
-              style={{
-                transform: `scale(${lightboxZoom}) translate(${lightboxPan.x / lightboxZoom}px, ${lightboxPan.y / lightboxZoom}px)`,
-                transformOrigin: 'center center',
-                transition: lightboxZoom > 1 ? 'none' : 'transform 0.2s ease',
-                cursor: lightboxZoom > 1 ? 'grab' : 'zoom-in',
-              }}
-              onError={(e) => { e.currentTarget.src = '/images/products/laptop-placeholder.svg' }}
-            />
-          </div>
+           <div
+             className="relative max-w-full max-h-[85vh]"
+             onClick={(e) => e.stopPropagation()}
+             onMouseDown={handleLightboxPanStart}
+             onMouseMove={handleLightboxPanMove}
+             onMouseUp={handleLightboxPanEnd}
+             onMouseLeave={handleLightboxPanEnd}
+             onTouchStart={handleLightboxPanStart}
+             onTouchMove={handleLightboxPanMove}
+             onTouchEnd={handleLightboxPanEnd}
+             onWheel={handleLightboxWheel}
+           >
+             <img
+               src={images[lightboxIndex].url}
+               alt={images[lightboxIndex].alt}
+               className="max-w-full max-h-[80vh] object-contain rounded-lg"
+               style={{
+                 transform: `scale(${lightboxZoom}) translate(${lightboxPan.x / lightboxZoom}px, ${lightboxPan.y / lightboxZoom}px)`,
+                 transformOrigin: 'center center',
+                 transition: lightboxZoom > 1 ? 'none' : 'transform 0.2s ease',
+                 cursor: lightboxZoom > 1 ? 'grab' : 'zoom-in',
+               }}
+               onError={(e) => { e.currentTarget.src = '/images/products/laptop-placeholder.svg' }}
+             />
+           </div>
 
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-4 text-white text-sm">
             <div className="flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-full backdrop-blur-sm">
