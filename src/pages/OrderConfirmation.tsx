@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams, useNavigate } from 'react-router-dom'
+import posthog from 'posthog-js'
 import { CheckCircle2, Clock3, Download, Mail, PackageCheck, Truck } from 'lucide-react'
 import { getSupabase } from '@/lib/supabase'
 import { formatKES, normalizePhone } from '@/lib/commerce'
@@ -198,16 +199,23 @@ export default function OrderConfirmation() {
       body: { phone: normalizePhone(phone), order_id: orderId },
     }).then(({ data, error }) => {
       if (error) {
+        posthog.logger.error('mpesa stk push request failed', { order_id: orderId, outcome: 'invoke_error' })
         setStkMessage('We could not confirm whether the payment request reached Safaricom. Your order is safe. Check its status before trying to pay again.')
       } else if (data?.started) {
+        posthog.logger.info('mpesa stk push started', { order_id: orderId })
         setPaymentStatus('pending')
         setStkMessage(data.CustomerMessage || 'Payment prompt sent. Enter your M-PESA PIN, then wait for payment confirmation.')
       } else if (data?.safeToPayManually) {
+        posthog.logger.warn('mpesa stk push unavailable', { order_id: orderId, outcome: 'manual_paybill' })
         setStkMessage(data.message || 'The payment prompt is unavailable. You may pay by PayBill and submit the transaction code for verification.')
       } else {
+        posthog.logger.warn('mpesa stk push status uncertain', { order_id: orderId, outcome: 'uncertain' })
         setStkMessage(data?.message || 'Payment status is uncertain. Check order tracking before attempting payment again.')
       }
-    }).catch(() => setStkMessage('We could not confirm payment request status. Your order is safe; check its status before paying again.'))
+    }).catch(() => {
+      posthog.logger.error('mpesa stk push request failed', { order_id: orderId, outcome: 'request_exception' })
+      setStkMessage('We could not confirm payment request status. Your order is safe; check its status before paying again.')
+    })
   }, [order])
 
   // --- Send order confirmation email ---
@@ -256,6 +264,15 @@ export default function OrderConfirmation() {
       attempts += 1
       const { data } = await supabase.rpc('track_order', { p_number: order.order_number, p_phone: normalizePhone(phone) })
       if (stopped || !data?.found) return attempts >= 12
+      // Capture only when the status changes, not on every poll.
+      if (data.payment_status !== paymentStatus && (data.payment_status === 'confirmed' || data.payment_status === 'failed')) {
+        posthog.capture(data.payment_status === 'confirmed' ? 'mpesa_payment_confirmed' : 'mpesa_payment_failed', {
+          order_id: order.order_id,
+          order_number: order.order_number,
+          total: order.total,
+          currency: order.currency || 'KES',
+        })
+      }
       if (data.payment_status) setPaymentStatus(String(data.payment_status))
       return data.payment_status === 'confirmed' || data.payment_status === 'failed' || attempts >= 12
     }
