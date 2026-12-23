@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import posthog from 'posthog-js'
 import { getSupabase } from '@/lib/supabase'
 import { triggerEmailOutbox } from '@/lib/emailTrigger'
 import { useAuthStore } from '@/store/authStore'
@@ -99,6 +100,7 @@ export default function ReturnsCentre() {
     const { data, error } = await supabase.rpc('submit_return', { p_order_id: orderId, p_items: items, p_reason: reason, p_details: details, p_resolution: resolution })
     setBusy(false)
     if (error) return setMsg(error.message)
+    posthog.capture('return_request_submitted', { order_id: orderId, item_count: items.length, reason, resolution })
     setMsg(`Request ${(data as any).reference} submitted.`)
     setOrderId(''); setSelected({}); setDetails('')
     triggerEmailOutbox()

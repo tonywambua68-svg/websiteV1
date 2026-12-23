@@ -1,5 +1,6 @@
 import { useState, FormEvent, useEffect, useRef } from 'react'
 import { useNavigate, Link, Navigate } from 'react-router-dom'
+import posthog from 'posthog-js'
 import { useCartStore } from '@/store/cartStore'
 import { useAuthStore } from '@/store/authStore'
 import { useSettingsStore } from '@/store/settingsStore'
@@ -427,6 +428,12 @@ export default function Checkout() {
     if (res?.valid) {
       setCouponApplied({ code: String(res.code), discount: Number(res.discount) || 0 })
       setCouponCode(String(res.code))
+      posthog.capture('coupon_applied', {
+        coupon_code: String(res.code),
+        discount: Number(res.discount) || 0,
+        subtotal,
+        currency: 'KES',
+      })
     } else {
       setCouponApplied(null)
       setCouponError(res?.message || 'That coupon cannot be applied.')
@@ -580,6 +587,18 @@ export default function Checkout() {
         if (!isProductUuid(orderId) || !orderNumber || !Number.isFinite(confirmedTotal)) {
           throw new Error('The store response was incomplete. Your order may have been recorded; retrying safely will check the same order.')
         }
+        posthog.capture('order_placed', {
+          order_id: orderId,
+          order_number: orderNumber,
+          total: confirmedTotal,
+          currency: 'KES',
+          item_count: checkoutItems.reduce((sum, item) => sum + item.quantity, 0),
+          payment_method: selectedPaymentMode === 'mpesa' ? 'mpesa_paybill' : 'cash_on_delivery',
+          coupon_applied: Boolean(couponApplied),
+          is_outside_nairobi: isOutsideNairobi,
+          is_guest: isGuest,
+        })
+        posthog.logger.info('checkout order placed', { order_id: orderId })
         setConfirmedOrderNumber(orderNumber)
         setConfirmedOrderTotal(confirmedTotal)
         setReferenceSubmitted(false)
@@ -612,6 +631,12 @@ export default function Checkout() {
         navigate(`/order-confirmation/${encodeURIComponent(orderNumber)}`, { replace: true, state: orderState })
         return
       } catch (dbErr: any) {
+        posthog.capture('order_placement_failed', {
+          payment_method: selectedPaymentMode === 'mpesa' ? 'mpesa_paybill' : 'cash_on_delivery',
+          reason: /A product in the cart is not available/i.test(dbErr.message || '') ? 'product_unavailable' : 'other',
+        })
+        // Only the database error code: the message may echo what the customer typed.
+        posthog.logger.error('checkout order placement failed', { error_code: String(dbErr?.code || 'unknown') })
         if (/A product in the cart is not available/i.test(dbErr.message || '')) {
           await refreshPrices()
           showError('A product became unavailable before the order was saved. Your cart has been refreshed; please review it and try again.')

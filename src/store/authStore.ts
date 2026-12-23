@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import posthog from 'posthog-js'
 import { getSupabase } from '@/lib/supabase'
 import type { Profile } from '@/lib/domain'
 import { errorText } from '@/lib/commerce'
@@ -76,6 +77,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return false
     }
     await get().refreshProfile()
+    if (get().isAuthenticated) posthog.capture('user_logged_in')
     return get().isAuthenticated
   },
 
@@ -96,7 +98,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ error: classified.message, errorCode: classified.code, isLoading: false })
       return false
     }
+    // Supabase returns a user with no identities when the email is already registered.
+    const isNewAccount = data.user?.identities?.length !== 0
     if (!data.session) {
+      if (isNewAccount) posthog.capture('user_signed_up', { requires_email_confirmation: true })
       set({
         error: 'Account created. Confirm the email if confirmation is enabled, then sign in. New accounts are customers until an owner assigns a staff role.',
         errorCode: null,
@@ -105,6 +110,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return false
     }
     await get().refreshProfile()
+    if (isNewAccount) posthog.capture('user_signed_up', { requires_email_confirmation: false })
     return get().isAuthenticated
   },
 

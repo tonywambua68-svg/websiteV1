@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
+import posthog from 'posthog-js'
 import { Search, ChevronDown, Laptop, X, Tag } from 'lucide-react'
 import { useProductStore } from '@/store/productStore'
 import type { CatalogueProduct } from '@/lib/domain'
@@ -76,6 +77,12 @@ export default function SearchBox({ onNavigate, placeholder = 'Search laptops, H
     event.preventDefault()
     const term = query.trim()
     if (!term && !category) return
+    // The typed text is user input, so only its shape is sent.
+    posthog.capture('product_searched', {
+      has_term: Boolean(term),
+      term_length: term.length,
+      category: category || null,
+    })
     onNavigate?.()
     setIsOpen(false)
     const params = new URLSearchParams()

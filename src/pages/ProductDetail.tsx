@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom'
+import posthog from 'posthog-js'
 import { useProductStore } from '@/store/productStore'
 import { useCartStore } from '@/store/cartStore'
 import { useWishlistStore } from '@/store/wishlistStore'
@@ -636,6 +637,7 @@ export default function ProductDetail() {
     try {
       const { error } = await supabase.from('product_reviews').insert({ product_id: product!.id, user_id: user.id, rating: reviewRating, body: reviewBody.trim() })
       if (error) throw error
+      posthog.capture('product_review_submitted', { product_id: product!.id, rating: reviewRating })
       setReviewFeedback('Thanks! Your review is pending approval before it appears.')
       setReviewRating(0)
       setReviewBody('')
@@ -659,6 +661,7 @@ export default function ProductDetail() {
     try {
       const { error } = await supabase.from('customer_inquiries').insert({ name: enqName.trim(), phone: enqPhone.trim() || null, message: enqMessage.trim(), product_id: product!.id })
       if (error) throw error
+      posthog.capture('product_enquiry_submitted', { product_id: product!.id })
       setEnqFeedback('Your enquiry has been logged. We\'ll contact you shortly.')
       setEnqName(''); setEnqPhone(''); setEnqMessage('')
     } catch (err: any) {

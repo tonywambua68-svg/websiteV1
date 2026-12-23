@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import posthog from 'posthog-js'
 import { getSupabase } from '@/lib/supabase'
 import { asCatalogue, type CatalogueProduct } from '@/lib/domain'
 import { availableUnits, clampQuantity, lineTotal, specSummary } from '@/lib/commerce'
@@ -79,6 +80,16 @@ export const useCartStore = create<CartState>()(
           isDrawerOpen: openDrawer,
           lastAddedItem: line,
         })
+        const addedQuantity = nextQty - (existing?.quantity ?? 0)
+        if (addedQuantity > 0) {
+          posthog.capture('product_added_to_cart', {
+            product_id: product.id,
+            quantity: addedQuantity,
+            unit_price: line.unit_price,
+            currency: 'KES',
+            availability: product.availability,
+          })
+        }
         await get().syncToServer()
         void trackActivity({
           eventType: 'cart_updated',
@@ -111,6 +122,15 @@ export const useCartStore = create<CartState>()(
       },
 
       removeItem: async (productId) => {
+        const removed = get().items.find((item) => item.product_id === productId)
+        if (removed) {
+          posthog.capture('product_removed_from_cart', {
+            product_id: productId,
+            quantity: removed.quantity,
+            unit_price: removed.unit_price,
+            currency: 'KES',
+          })
+        }
         set({ items: get().items.filter((item) => item.product_id !== productId), error: null })
         await get().syncToServer()
         void trackActivity({

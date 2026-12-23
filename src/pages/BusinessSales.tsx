@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import posthog from 'posthog-js'
 import {
   Building2, GraduationCap, Briefcase, Landmark, MonitorPlay, FlaskConical,
   Wifi, Laptop, Plus, Trash2, CheckCircle2, ArrowRight, ShieldCheck, FileText,
@@ -109,6 +110,12 @@ export default function BusinessSales() {
     }))
     const { error: itemErr } = await supabase.from('bulk_enquiry_items').insert(itemRows)
     if (itemErr) { setError(itemErr.message); setState('idle'); return }
+
+    posthog.capture('business_enquiry_submitted', {
+      organisation_type: form.organisation_type || null,
+      line_count: itemRows.length,
+      total_quantity: itemRows.reduce((sum, row) => sum + row.quantity, 0),
+    })
 
     setReference(ref)
     setState('done')
